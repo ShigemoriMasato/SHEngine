@@ -1,4 +1,4 @@
-#include "SRVManager.h"
+#include "../SRVManager.h"
 
 SRVManager::SRVManager(DXDevice* device, int num) : maxCount(num), descriptorSizeSRV(device->GetDescriptorSizeSRV()) {
 

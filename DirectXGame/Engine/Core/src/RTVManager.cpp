@@ -1,4 +1,4 @@
-#include "RTVManager.h"
+#include "../RTVManager.h"
 
 RTVManager::RTVManager(DXDevice* device, int num) : maxCount(num), descriptorSizeRTV(device->GetDescriptorSizeRTV()) {
 

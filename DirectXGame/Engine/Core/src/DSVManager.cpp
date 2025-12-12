@@ -1,4 +1,4 @@
-#include "DSVManager.h"
+#include "../DSVManager.h"
 
 DSVManager::DSVManager(DXDevice* device, int num) : maxCount(num), descriptorSizeDSV(device->GetDescriptorSizeDSV()) {
 
