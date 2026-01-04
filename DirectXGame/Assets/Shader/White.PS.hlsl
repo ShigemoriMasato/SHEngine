@@ -14,6 +14,6 @@ struct PSOutput
 PSOutput main(VSOutput input)
 {
     PSOutput output;
-    output.color = float4(1.0, 0.0, 1.0, 1.0); // マゼンタ
+    output.color = float4(1.0f, 1.0f, 1.0f, 1.0f);
     return output;
 }
