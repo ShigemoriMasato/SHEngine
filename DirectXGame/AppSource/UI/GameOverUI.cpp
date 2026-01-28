@@ -2,10 +2,6 @@
 #include"Utility/Easing.h"
 #include"FpsCount.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
-
 void GameOverUI::Initialize(DrawData drawData, KeyManager* keyManager, const std::string& fontName, DrawData fontDrawData, FontLoader* fontLoader) {
 	keyManager_ = keyManager;
 
@@ -82,12 +78,6 @@ void GameOverUI::Draw(Window* window, const Matrix4x4& vpMatrix) {
 	retryFontObject_->Draw(window, vpMatrix);
 
 	selectFontObject_->Draw(window, vpMatrix);
-
-	ImGui::Begin("tst");
-	ImGui::DragFloat3("gpos", &gameOverFontObject_->transform_.position.x, 1.0f);
-	ImGui::DragFloat3("rpos", &retryFontObject_->transform_.position.x, 1.0f);
-	ImGui::DragFloat3("spos", &selectFontObject_->transform_.position.x, 1.0f);
-	ImGui::End();
 }
 
 void GameOverUI::InUpdate() {
