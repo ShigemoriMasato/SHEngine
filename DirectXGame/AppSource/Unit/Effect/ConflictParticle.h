@@ -8,7 +8,7 @@ public:
 	// 1つのパーティクルがもつデータ
 	struct ParticleData {
 		Transform transform; // トラスフォーム
-		Vector3 velocity; // 速度
+		Vector3 velocity;    // 速度
 		Vector4 color;       // 色
 		float lifeTime;      // 生存時間
 		float currentTime;   // 現在の時間
