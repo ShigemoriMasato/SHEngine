@@ -30,6 +30,8 @@ public:
 
 	Vector3 pos_;
 
+	Vector2 range_ = { 100.0f,50.0f };
+
 	bool isLoop_ = false;
 
 	int texture_ = 0;
