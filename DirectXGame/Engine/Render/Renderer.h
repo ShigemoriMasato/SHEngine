@@ -45,7 +45,7 @@ namespace SHEngine {
 		// @brief ラスタライザーIDをセットする。デフォルトはPSO::RasterizerID::Fill。
 		void SetRasterizer(PSO::RasterizerID id) { rasterizerID_ = id; }
 		// @brief プリミティブトポロジーをセットする。デフォルトはD3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST。
-		void SetTopology(D3D12_PRIMITIVE_TOPOLOGY topology) { topology_ = topology; }
+		void SetTopology(PSO::Topology topology) { topology_ = topology; }
 		// @brief スワップチェーン用かどうかをセットする。デフォルトはfalse。
 		void SetUseTexture(bool use) { isUseTexture_ = use; }
 		// @brief Samplerの設定
@@ -74,7 +74,7 @@ namespace SHEngine {
 		/// @brief ラスタライザーID
 		PSO::RasterizerID rasterizerID_ = PSO::RasterizerID::Fill;
 		/// @brief プリミティブトポロジー
-		D3D12_PRIMITIVE_TOPOLOGY topology_ = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+		PSO::Topology topology_ = PSO::Topology::Triangle;
 		/// @brief スワップチェーン用かどうか
 		bool isSwapChain_ = false;
 		/// @brief 画像を使用するかどうか
