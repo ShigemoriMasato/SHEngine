@@ -1,5 +1,6 @@
 #include "ResourceRegistry.h"
 #include <Assets/Texture/TextureManager.h>
+#include <Assets/Model/ModelManager.h>
 #include <algorithm>
 #include <format>
 #include <map>
@@ -41,6 +42,12 @@ namespace {
 		static constexpr uint8_t kAllViewFilter = uint8_t(BufferType::CBV) | uint8_t(BufferType::SRV) | uint8_t(BufferType::UAV);
 		uint8_t viewFilter = kAllViewFilter;
 		ResourceRef focused;	// Valueウィンドウに表示する対象
+
+		// Modelウィンドウ
+		ModelManager* modelManager = nullptr;
+		std::vector<std::string> modelNames;	// Assets/Model/ を探した結果(更新ボタンで探し直す)
+		bool modelNamesSearched = false;
+		std::string focusedModel;				// Valueウィンドウに表示するモデル(空ならfocusedを表示)
 	};
 
 	RegistryState& State() {
@@ -138,6 +145,10 @@ SlotRequest SlotRequest::FromTexture(const ShaderTextureBinding& binding) {
 
 void ResourceRegistry::SetTextureManager(TextureManager* textureManager) {
 	State().textureManager = textureManager;
+}
+
+void ResourceRegistry::SetModelManager(ModelManager* modelManager) {
+	State().modelManager = modelManager;
 }
 
 // ============================================================
@@ -258,6 +269,21 @@ void ResourceRegistry::SetResourceHidden(ResourceID id, bool hidden) {
 
 ResourceID ResourceRegistry::RegisterExternal(const std::string& groupName, const std::string& name, GPUBuffer* buffer) {
 	return AddResource(FindOrCreateVirtualGroup(groupName), buffer, name, false, true);
+}
+
+bool ResourceRegistry::ContainsResource(ResourceID id) {
+	auto& state = State();
+	return state.resources.find(id) != state.resources.end();
+}
+
+bool ResourceRegistry::ContainsResource(GroupID group, const std::string& name) {
+	auto& state = State();
+	for (const auto& [id, entry] : state.resources) {
+		if (entry.group == group && entry.name == name) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // ============================================================
@@ -436,6 +462,7 @@ namespace {
 		std::string text = (focused ? "> " : "  ") + label;
 		if (ImGui::Selectable(text.c_str(), focused)) {
 			state.focused = ref;
+			state.focusedModel.clear();
 			if (state.isSelecting && state.onSelected) {
 				auto callback = std::move(state.onSelected);
 				ResourceRegistry::CancelSelection();
@@ -712,10 +739,168 @@ namespace {
 		}
 	}
 
+	// ---- Model ----
+
+	// モデル一覧のフォルダ(ツリーの1階層)
+	struct ModelFolder {
+		std::map<std::string, ModelFolder> folders;
+		std::vector<std::pair<std::string, std::string>> items;	// (表示名, モデル名)
+	};
+
+	void DrawModelItem(const std::string& label, const std::string& name) {
+		auto& state = State();
+		const bool focused = state.focusedModel == name;
+		const bool loaded = state.modelManager && state.modelManager->IsLoaded(name);
+
+		ImGui::PushID(name.c_str());
+		std::string text = (focused ? "> " : "  ") + label;
+		if (!loaded) {
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+		}
+		if (ImGui::Selectable(text.c_str(), focused)) {
+			state.focusedModel = name;
+			state.focused = ResourceRef{};
+		}
+		if (!loaded) {
+			ImGui::PopStyleColor();
+		}
+		if (ImGui::IsItemHovered() && !loaded) {
+			ImGui::SetTooltip("未読み込み(選択すると読み込みます)");
+		}
+		// 部品エディタのモデル欄などへドラッグできるようにする
+		if (ImGui::BeginDragDropSource()) {
+			ImGui::SetDragDropPayload(ResourceRegistry::kModelDragDropPayload, name.data(), name.size());
+			ImGui::TextUnformatted(name.c_str());
+			ImGui::EndDragDropSource();
+		}
+		ImGui::PopID();
+	}
+
+	void DrawModelFolder(const std::string& name, const ModelFolder& folder) {
+		if (ImGui::TreeNodeEx(name.c_str(), ImGuiTreeNodeFlags_None)) {
+			for (const auto& [childName, child] : folder.folders) {
+				DrawModelFolder(childName, child);
+			}
+			for (const auto& [label, modelName] : folder.items) {
+				DrawModelItem(label, modelName);
+			}
+			ImGui::TreePop();
+		}
+	}
+
+	void DrawModelWindow() {
+		auto& state = State();
+
+		ImGui::Begin("Model##ResourceRegistry");
+
+		if (!state.modelNamesSearched) {
+			state.modelNames = ModelManager::SearchModelNames();
+			state.modelNamesSearched = true;
+		}
+		if (ImGui::SmallButton("一覧を更新")) {
+			state.modelNames = ModelManager::SearchModelNames();
+		}
+		ImGui::SameLine();
+		ImGui::TextDisabled("Assets/Model/  %zu 個", state.modelNames.size());
+		ImGui::Separator();
+
+		// "GameObject/Player" → GameObject > Player
+		ModelFolder root;
+		for (const std::string& name : state.modelNames) {
+			ModelFolder* current = &root;
+			size_t begin = 0;
+			size_t slash = name.find('/');
+			while (slash != std::string::npos) {
+				current = &current->folders[name.substr(begin, slash - begin)];
+				begin = slash + 1;
+				slash = name.find('/', begin);
+			}
+			current->items.emplace_back(name.substr(begin), name);
+		}
+
+		ImGui::BeginChild("ModelList");
+		for (const auto& [childName, child] : root.folders) {
+			DrawModelFolder(childName, child);
+		}
+		for (const auto& [label, modelName] : root.items) {
+			DrawModelItem(label, modelName);
+		}
+		ImGui::EndChild();
+
+		ImGui::End();
+	}
+
+	void DrawModelValue(const std::string& name) {
+		auto& state = State();
+		if (!state.modelManager) {
+			ImGui::TextDisabled("ModelManagerが設定されていません");
+			return;
+		}
+		const ModelData* model = state.modelManager->GetModelData(name);
+		if (!model) {
+			ImGui::TextDisabled("読み込みに失敗しました: %s", name.c_str());
+			return;
+		}
+
+		size_t vertexCount = 0;
+		size_t indexCount = 0;
+		for (const Mesh& mesh : model->meshes) {
+			vertexCount += mesh.position.size();
+			indexCount += mesh.indices.size();
+		}
+		Vector3 boundsMin, boundsMax;
+		const bool hasBounds = CalcModelBounds(*model, boundsMin, boundsMax);
+
+		if (ImGui::BeginTable("ModelHeader", 2, ImGuiTableFlags_BordersInner)) {
+			PropertyRow(name.c_str(), std::format("{} 頂点", vertexCount));
+			ImGui::EndTable();
+		}
+
+		// ドラッグで部品エディタなどへ渡せるように、Valueウィンドウからもドラッグできるようにする
+		ImGui::Button("ドラッグして使う");
+		if (ImGui::BeginDragDropSource()) {
+			ImGui::SetDragDropPayload(ResourceRegistry::kModelDragDropPayload, name.data(), name.size());
+			ImGui::TextUnformatted(name.c_str());
+			ImGui::EndDragDropSource();
+		}
+
+		if (ImGui::BeginTable("ModelProperty", 2, ImGuiTableFlags_BordersInner | ImGuiTableFlags_RowBg)) {
+			PropertyRow("Full Path", "Assets/Model/" + name);
+			PropertyRow("Mesh", std::to_string(model->meshes.size()));
+			PropertyRow("Vertex", std::to_string(vertexCount));
+			PropertyRow("Triangle", std::to_string(indexCount / 3));
+			PropertyRow("Material", std::to_string(model->materials.size()));
+			PropertyRow("Node", std::to_string(model->nodes.size()));
+			PropertyRow("Joint", std::to_string(model->skeleton.joints.size()));
+			if (hasBounds) {
+				PropertyRow("Bounds Min", std::format("{:.3f}, {:.3f}, {:.3f}", boundsMin.x, boundsMin.y, boundsMin.z));
+				PropertyRow("Bounds Max", std::format("{:.3f}, {:.3f}, {:.3f}", boundsMax.x, boundsMax.y, boundsMax.z));
+				PropertyRow("Size", std::format("{:.3f} x {:.3f} x {:.3f}",
+					boundsMax.x - boundsMin.x, boundsMax.y - boundsMin.y, boundsMax.z - boundsMin.z));
+			}
+			ImGui::EndTable();
+		}
+
+		if (!model->meshes.empty() && ImGui::TreeNode("Meshes")) {
+			for (size_t i = 0; i < model->meshes.size(); ++i) {
+				const Mesh& mesh = model->meshes[i];
+				ImGui::BulletText("%s  (頂点 %zu / 三角形 %zu)", mesh.name.empty() ? "(no name)" : mesh.name.c_str(),
+					mesh.position.size(), mesh.indices.size() / 3);
+			}
+			ImGui::TreePop();
+		}
+	}
+
 	void DrawValueWindow() {
 		auto& state = State();
 
 		ImGui::Begin("Value##ResourceRegistry");
+
+		if (!state.focusedModel.empty()) {
+			DrawModelValue(state.focusedModel);
+			ImGui::End();
+			return;
+		}
 
 		GPUBuffer* buffer = ResourceRegistry::Resolve(state.focused);
 		if (!buffer) {
@@ -737,6 +922,7 @@ namespace {
 void ResourceRegistry::DrawImGui() {
 #ifdef USE_IMGUI
 	DrawResourceWindow();
+	DrawModelWindow();
 	DrawValueWindow();
 #endif
 }

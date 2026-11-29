@@ -8,6 +8,8 @@ struct SpaceInput {
 	Vector2 move = { 0.0f, 0.0f };
 	// 上下移動。+1で上昇、-1で下降
 	float vertical = 0.0f;
+	// 調べる(押した瞬間だけtrue)
+	bool interact = false;
 
 	// マウスの移動量(ピクセル)。マウス視点操作が無効なフレームは0
 	Vector2 lookMouse = { 0.0f, 0.0f };

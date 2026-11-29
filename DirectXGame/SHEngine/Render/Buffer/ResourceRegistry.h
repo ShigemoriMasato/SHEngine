@@ -9,6 +9,7 @@
 namespace SHEngine {
 
 	class TextureManager;
+	class ModelManager;
 
 	using ResourceID = uint32_t;
 	using GroupID = uint32_t;
@@ -83,6 +84,8 @@ namespace SHEngine {
 
 		// @brief テクスチャ一覧の取得元を設定する(Engineが設定する)
 		static void SetTextureManager(TextureManager* textureManager);
+		// @brief モデル一覧(Modelウィンドウ)の取得元を設定する(Engineが設定する)
+		static void SetModelManager(ModelManager* modelManager);
 
 		// ---- グループ (BufferContainerから呼ばれる) ----
 
@@ -104,6 +107,8 @@ namespace SHEngine {
 		static void MoveResource(ResourceID id, GroupID group);
 		static void RenameResource(ResourceID id, const std::string& name);
 		static void SetResourceHidden(ResourceID id, bool hidden);
+		static bool ContainsResource(ResourceID id);
+		static bool ContainsResource(GroupID group, const std::string& name);
 
 		// @brief BufferContainer以外が所有するバッファを登録する(カメラなど)。所有者が破棄する前にRemoveResourceすること
 		// @param groupName 登録先の仮想グループ名
@@ -131,6 +136,9 @@ namespace SHEngine {
 
 		// @brief Resourceウィンドウの項目をドラッグしたときのImGuiのペイロード名(中身はResourceRef)
 		static constexpr const char* kDragDropPayload = "SH_RESOURCE_REF";
+		// @brief Modelウィンドウの項目をドラッグしたときのImGuiのペイロード名
+		// @note 中身はモデル名の文字列(終端の '\0' を含まない。長さは DataSize)。ModelManager::GetModelData に渡せる
+		static constexpr const char* kModelDragDropPayload = "SH_MODEL_NAME";
 
 		// ---- 選択 (ノード画面のスロット → リソース画面) ----
 
@@ -142,6 +150,7 @@ namespace SHEngine {
 		// ---- ImGui ----
 
 		// @brief Barrierでテクスチャを描画するか否かが切り替わるため、ImGui描画直前で呼ぶ必要がある。
+		// @note Resource / Value / Model ウィンドウを描画する
 		static void DrawImGui();
 	};
 

@@ -1,7 +1,8 @@
 #include "SpaceGame.h"
 #include <Common/KeyConfig/KeyManager.h>
 #include <Tool/ImGui/ImGuiWindowManager.h>
-#include <Game/ShootingGame/Common/GameMath.h>
+#include <Space/SpaceGame/Common/GameMath.h>
+#include <Space/SpaceGame/Zone/Events/SampleZoneEvent.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -27,8 +28,18 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	const ModelData* sphere = modelManager->GetModelData(SHEngine::TestModel::Sphere);
 	playerRenderer_.Initialize(sphere, 1);
 	playerInstances_.resize(1);
-	guideRenderer_.Initialize(sphere, kGuideMaxCount);
-	guideInstances_.reserve(kGuideMaxCount);
+	guideGrid_.Initialize(sphere);
+
+	// ゾーン
+	ZoneContext zoneContext;
+	zoneContext.engine = engine_;
+	zoneContext.keyManager = keyManager_;
+	zoneContext.imguiManager = imguiManager_;
+	zoneContext.player = &player_;
+	zoneContext.camera = &cameraController_;
+	zoneContext.input = &inputState_;
+	zoneManager_.Initialize(zoneContext, sphere, player_.GetPosition());
+	RegisterZones();
 
 	// ImGuiManagerに描画関数を登録する
 	imguiManager_->Add([&]() {
@@ -38,16 +49,46 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 		player_.DrawImGui();
 		}, "Player");
 	imguiManager_->Add([&]() {
-		DrawGuideImGui();
+		guideGrid_.DrawImGui();
 		}, "Guide");
+	imguiManager_->Add([&]() {
+		zoneManager_.DrawEditorImGui();
+		}, "Zone");
+}
+
+void SpaceGame::RegisterZones() {
+	// 配置(位置・半径・高さ・クールダウン)はEditorで編集でき、ここの値はファイルに無いときの既定値になる
+	SpaceZoneLayout sample1;
+	sample1.position = { 0.0f, -2.0f, 20.0f };
+	sample1.radius = 5.0f;
+	sample1.height = 5.0f;
+	sample1.cooldown = 3.0f;
+	zoneManager_.AddZone<SampleZoneEvent>("Sample1", sample1);
+
+	SpaceZoneLayout sample2;
+	sample2.position = { 25.0f, -2.0f, 45.0f };
+	sample2.radius = 6.0f;
+	sample2.height = 8.0f;
+	sample2.cooldown = 5.0f;
+	zoneManager_.AddZone<SampleZoneEvent>("Sample2", sample2);
 }
 
 void SpaceGame::Update(float deltaTime) {
 	inputState_ = MakeInput();
 
 	// 移動方向は「現在のカメラの向き」基準にする(前フレームのカメラで決め、その後カメラを更新する)
-	player_.Update(deltaTime, ToWorldMove(inputState_.move), inputState_.vertical);
+	// ゾーンのイベントがプレイヤー操作を奪っている間は移動入力を0にする(速度は減衰して止まる)
+	Vector2 moveWorld = ToWorldMove(inputState_.move);
+	float vertical = inputState_.vertical;
+	if (zoneManager_.TakesPlayerControl()) {
+		moveWorld = { 0.0f, 0.0f };
+		vertical = 0.0f;
+	}
+	player_.Update(deltaTime, moveWorld, vertical);
 	cameraController_.Update(deltaTime, player_.GetPosition(), inputState_);
+
+	// プレイヤー移動の後に判定する。Interactしたフレームはイベントの開始だけ行う
+	zoneManager_.Update(deltaTime, inputState_);
 
 	UpdateRenderers();
 }
@@ -55,10 +96,13 @@ void SpaceGame::Update(float deltaTime) {
 void SpaceGame::Draw() {
 	const Camera* camera = cameraController_.GetCamera();
 
-	if (showGuide_) {
-		guideRenderer_.Draw(directContext_, camera);
-	}
+	guideGrid_.Draw(directContext_, camera);
+	zoneManager_.Draw(directContext_, camera);
 	playerRenderer_.Draw(directContext_, camera);
+}
+
+void SpaceGame::DrawViewportImGui() {
+	zoneManager_.DrawGizmo(cameraController_.GetCamera());
 }
 
 void SpaceGame::DrawImGui() {
@@ -71,6 +115,7 @@ void SpaceGame::DrawImGui() {
 	ImGui::Text("Position: %.2f, %.2f, %.2f", position.x, position.y, position.z);
 	ImGui::End();
 #endif
+	zoneManager_.DrawImGui();
 }
 
 InputDevice SpaceGame::GetActiveDevice() const {
@@ -81,6 +126,7 @@ void SpaceGame::SaveConfigs() const {
 	// 調整値だけを保存する(実行中状態は保存しない)。初回はファイルが既定値で作られる
 	player_.SaveConfig();
 	cameraController_.SaveConfig();
+	zoneManager_.Save();
 }
 
 SpaceInput SpaceGame::MakeInput() const {
@@ -107,6 +153,9 @@ SpaceInput SpaceGame::MakeInput() const {
 
 	// ================- 上昇・下降 -================
 	input.vertical = (key[Key::Ascend] ? 1.0f : 0.0f) - (key[Key::Descend] ? 1.0f : 0.0f);
+
+	// ================- 調べる -================
+	input.interact = key[Key::Interact];
 
 	// ================- 視点 -================
 	input.lookStick = keyManager_->GetRightStick();
@@ -150,33 +199,6 @@ void SpaceGame::UpdateRenderers() {
 		playerRenderer_.SetInstances(playerInstances_);
 	}
 
-	// 目印の格子
-	guideInstances_.clear();
-	if (showGuide_) {
-		const float scale = guideRadius_ / guideRenderer_.GetModelRadius();
-		for (int y = -kGuideHalfCountY; y <= kGuideHalfCountY; ++y) {
-			for (int z = -kGuideHalfCountXZ; z <= kGuideHalfCountXZ; ++z) {
-				for (int x = -kGuideHalfCountXZ; x <= kGuideHalfCountXZ; ++x) {
-					ModelInstance& instance = guideInstances_.emplace_back();
-					const Vector3 position = {
-						static_cast<float>(x) * guideSpacing_,
-						static_cast<float>(y) * guideSpacing_,
-						static_cast<float>(z) * guideSpacing_
-					};
-					instance.world = GameMath::MakeWorldMatrix(scale, Matrix4x4::Identity(), position);
-					instance.color = { 0.4f, 0.4f, 0.4f, 1.0f };
-					instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
-				}
-			}
-		}
-	}
-	guideRenderer_.SetInstances(guideInstances_);
-}
-
-void SpaceGame::DrawGuideImGui() {
-#ifdef USE_IMGUI
-	ImGui::Checkbox("Show Guide", &showGuide_);
-	ImGui::DragFloat("Spacing", &guideSpacing_, 0.1f, 0.5f, 1000.0f);
-	ImGui::DragFloat("Radius", &guideRadius_, 0.01f, 0.01f, 10.0f);
-#endif
+	// 目印の格子はプレイヤーを中心に並べ直す
+	guideGrid_.Update(player_.GetPosition());
 }

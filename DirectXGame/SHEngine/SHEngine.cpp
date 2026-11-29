@@ -30,6 +30,7 @@ SHEngine::Engine::~Engine() {
 	}
 
 	ResourceRegistry::SetTextureManager(nullptr);
+	ResourceRegistry::SetModelManager(nullptr);
 	PostEffectContext::StaticFinalize();
 	AudioManager::GetInstance()->Finalize();
 	imGuiWrapper_->Finalize();
@@ -62,6 +63,7 @@ void Engine::Initialize(HINSTANCE hInstance) {
 
 	modelManager_ = std::make_unique<ModelManager>();
 	modelManager_->Initialize(textureManager_.get());
+	ResourceRegistry::SetModelManager(modelManager_.get());
 
 	input_ = std::make_unique<Input>();
 	input_->Initialize(hInstance);

@@ -43,3 +43,7 @@ void SpaceScene::Draw() {
 
 	DefaultPostDraw();
 }
+
+void SpaceScene::DrawViewportImGui() {
+	spaceGame_->DrawViewportImGui();
+}

@@ -192,7 +192,8 @@ namespace SHEngine {
 		// @param outSource リンク先のノード(既定を使った場合はnullptr)
 		GPUBuffer* ResolvePin(GraphNode& node, const GraphPinKey& key, bool writable, const ComputeArguments& arguments, GraphNode** outSource = nullptr);
 		// @brief Dispatchするスレッドグループ数を計算する。0なら実行しない
-		void ComputeGroupCount(GraphNode& node, const ComputeArguments& arguments, uint32_t outGroups[3]);
+		// @param outClampedAxis 上限(各軸65535グループ)を超えて切り詰めた軸 (0~2)。超えていなければ-1
+		void ComputeGroupCount(GraphNode& node, const ComputeArguments& arguments, uint32_t outGroups[3], int* outClampedAxis = nullptr);
 
 		// ---- 保存 ----
 

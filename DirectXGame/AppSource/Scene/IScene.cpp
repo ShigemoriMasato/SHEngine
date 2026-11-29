@@ -1,6 +1,7 @@
 #include "IScene.h"
 #include <Render/Buffer/ResourceRegistry.h>
 #include <Compute/Graph/ComputeGraph.h>
+#include <Core/ImGuiWrapper.h>
 
 void IScene::DefaultPreDraw() {
 	auto display = commonData_->display.get();
@@ -18,6 +19,9 @@ void IScene::DefaultPostDraw() {
 	display->DrawImGui();
 
 #ifdef USE_IMGUI
+	ImGuizmo::OriginalSetRect(display);
+	DrawViewportImGui();
+
 	ImGui::Begin("System");
 	float deltatime = engine_->GetDeltaTime();
 	ImGui::Text("FPS: %.2f", 1.0f / deltatime);

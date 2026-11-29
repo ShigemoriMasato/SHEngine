@@ -4,10 +4,12 @@
 #include <vector>
 
 #include <Common/KeyConfig/InputDevice.h>
-#include <Game/ShootingGame/Render/InstancedModelRenderer.h>
+#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Space/SpaceGame/Render/InfiniteGuideGrid.h>
 #include <Space/SpaceGame/SpaceInput.h>
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
+#include <Space/SpaceGame/Zone/SpaceZoneManager.h>
 
 class KeyManager;
 class ImGuiWindowManager;
@@ -29,6 +31,8 @@ public:
 
 	void Draw();
 	void DrawImGui();
+	/// @brief ゲーム画面(Display)の上に重ねるImGui。Displayの描画の後に呼ぶ
+	void DrawViewportImGui();
 
 	const Camera* GetCamera() const { return cameraController_.GetCamera(); }
 
@@ -47,7 +51,9 @@ private:
 	Vector2 ToWorldMove(const Vector2& move) const;
 
 	void UpdateRenderers();
-	void DrawGuideImGui();
+
+	/// @brief ゾーンを登録する。ゾーンを増やすときはここに AddZone を足す
+	void RegisterZones();
 
 	// ================- 外部(非所有) -================
 	SHEngine::Engine* engine_ = nullptr;
@@ -60,19 +66,13 @@ private:
 	SpacePlayer player_;
 	SpaceCameraController cameraController_;
 	SpaceInput inputState_{};
+	// 緑のエリア。イベントへ player_ / cameraController_ / inputState_ を渡すため、それらより後に宣言する
+	SpaceZoneManager zoneManager_;
 
 	// ================- 描画 -================
 	InstancedModelRenderer playerRenderer_;
 	std::vector<ModelInstance> playerInstances_;
 
-	// 何も無い空間だと移動が分からないため、目印の小さな球を格子状に並べる(デバッグ用, 保存しない)
-	InstancedModelRenderer guideRenderer_;
-	std::vector<ModelInstance> guideInstances_;
-	bool showGuide_ = true;
-	float guideSpacing_ = 10.0f;
-	float guideRadius_ = 0.08f;
-	static constexpr int kGuideHalfCountXZ = 5;	// XZ方向に -5～5 の11個
-	static constexpr int kGuideHalfCountY = 2;	// Y方向に -2～2 の5個
-	static constexpr uint32_t kGuideMaxCount =
-		(kGuideHalfCountXZ * 2 + 1) * (kGuideHalfCountXZ * 2 + 1) * (kGuideHalfCountY * 2 + 1);
+	// 何も無い空間だと移動が分からないため、プレイヤー周辺に目印の格子を無限に続いて見せる(デバッグ用, 保存しない)
+	InfiniteGuideGrid guideGrid_;
 };

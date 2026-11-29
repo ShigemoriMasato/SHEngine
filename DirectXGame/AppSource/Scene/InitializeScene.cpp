@@ -1,7 +1,6 @@
 #include "InitializeScene.h"
 #include <imgui/imgui.h>
 #include <Test/TestScene.h>
-#include <Game/GameScene.h>
 #include <Space/SpaceScene.h>
 #include <Particle/EmitFunc/InnerModel.h>
 
@@ -109,6 +108,9 @@ void InitializeScene::Initialize() {
 	keyManager->SetKey(Key::Descend, DIK_LCONTROL, KeyState::Hold);
 	keyManager->SetButton(Key::Descend, XBoxController::kLeftTrigger, KeyState::Hold);
 
+	keyManager->SetKey(Key::Interact, DIK_E, KeyState::Trigger);
+	keyManager->SetButton(Key::Interact, XBoxController::kA, KeyState::Trigger);
+
 	keyManager->SetStickDeadZone(0.2f, 0.25f);
 
 	//================================================================================
@@ -143,9 +145,8 @@ void InitializeScene::Initialize() {
 
 std::unique_ptr<IScene> InitializeScene::Update() {
 	//更新処理
-	return std::make_unique<TestScene>();
 	return std::make_unique<SpaceScene>();
-	return std::make_unique<GameScene>();
+	return std::make_unique<TestScene>();
 	return nullptr;
 }
 

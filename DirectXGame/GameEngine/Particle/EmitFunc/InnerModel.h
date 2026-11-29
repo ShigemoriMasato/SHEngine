@@ -56,14 +56,22 @@ namespace Particle::InnerModel {
 		double buildMilliseconds = 0.0;
 	};
 
-	/// @brief emitter のパーティクルをモデル内部に一様な乱数位置で配置する、一度だけ実行される処理を追加する
+	/// @brief trigger に「パーティクルをモデル内部に一様な乱数位置で配置する」処理を設定する(実行はしない)
+	/// @note 設定するもの: 引数(EmitConfig / Cells / Triangles / AliasProbability / AliasIndex)の Bind、数 "EmitCount"、
+	///       グラフが空のときの既定のディスパッチ。実行は呼び出し側で行う
+	///         - Emitter の Trigger なら emitter->Request(名前) (次の Emitter::Update で1回実行)
+	///         - それ以外なら trigger->Fire(context)
+	///       同じ trigger で2回目以降に呼んだ場合は、Bind 済みのバッファ(要素数が足りるもの)を使い回し、中身だけ書き換える
+	/// @param trigger 実行に使う Trigger。パーティクルのバッファ(u0~u3 など)は既定として Bind 済みであること
+	///                (Emitter::CreateTrigger で作ったものなら設定済み)
 	/// @param container 処理で使うGPUBufferの作成先。処理が実行されるまで (最低でも数フレーム) 生存している必要がある
-	/// @param emitCount 配置するパーティクル数。0以下、またはエミッターの数を超える場合はエミッターの全パーティクル
+	/// @param emitCount 配置するパーティクル数。trigger に数 "Particles" がある場合(Emitter の Trigger)は、それを上限にする。
+	///                  0以下なら "Particles" の数(無ければ何もしない)
 	/// @param modelData 配置先のモデル。八分木が未作成/古い場合はここで作成する (重い)
 	/// @param scale 配置したパーティクルのスケール
 	/// @param color 配置したパーティクルの色
-	/// @return 処理を追加できたか (モデルの八分木が作れなかった場合は false)
-	bool EmitInnerModel(Emitter* emitter, SHEngine::BufferContainer* container, int emitCount, const ModelData* modelData,
+	/// @return 設定できたか (モデルの八分木が作れなかった場合は false)
+	bool EmitInnerModel(SHEngine::ComputeTrigger* trigger, SHEngine::BufferContainer* container, int emitCount, const ModelData* modelData,
 		float scale = 1.0f, const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
 
 	/// @brief 八分木を計算してバイナリに保存する

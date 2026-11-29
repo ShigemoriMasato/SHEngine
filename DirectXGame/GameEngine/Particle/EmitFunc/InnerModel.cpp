@@ -1,4 +1,5 @@
 #include "InnerModel.h"
+#include "EmitFuncUtility.h"
 
 // BinaryManager の std::vector 登録処理 (RegisterValue<std::vector<T>>) に size_t -> uint32_t の暗黙変換警告(C4267)があり、
 // 警告をエラーとして扱う設定ではインスタンス化した時点でビルドが通らないため、ここでのみ抑制する。
@@ -420,9 +421,9 @@ namespace {
 	}
 }
 
-bool Particle::InnerModel::EmitInnerModel(Emitter* emitter, SHEngine::BufferContainer* container, int emitCount, const ModelData* modelData,
+bool Particle::InnerModel::EmitInnerModel(SHEngine::ComputeTrigger* trigger, SHEngine::BufferContainer* container, int emitCount, const ModelData* modelData,
 	float scale, const Vector4& color) {
-	if (!emitter || !container || !modelData) {
+	if (!trigger || !container || !modelData) {
 		return false;
 	}
 
@@ -434,8 +435,17 @@ bool Particle::InnerModel::EmitInnerModel(Emitter* emitter, SHEngine::BufferCont
 		}
 	}
 
-	const uint32_t particleCount = emitter->GetParticleCount();
-	const uint32_t count = (emitCount <= 0) ? particleCount : std::min(uint32_t(emitCount), particleCount);
+	// 数 "Particles"(Emitter が設定するパーティクル数)があれば、それを上限にする
+	const auto& counts = trigger->GetArguments().counts;
+	const auto particlesIt = counts.find("Particles");
+	const bool hasParticleCount = particlesIt != counts.end();
+	uint32_t count = 0;
+	if (emitCount > 0) {
+		count = hasParticleCount ? std::min(uint32_t(emitCount), particlesIt->second) : uint32_t(emitCount);
+	} else if (hasParticleCount) {
+		count = particlesIt->second;
+	}
+	trigger->SetCount("EmitCount", count);
 	if (count == 0) {
 		return true;
 	}
@@ -465,11 +475,12 @@ bool Particle::InnerModel::EmitInnerModel(Emitter* emitter, SHEngine::BufferCont
 		volume.triangles.push_back({ 0.0f, 0.0f, 0.0f });
 	}
 
-	auto* configBuffer = container->Create(BufferType::CBV, sizeof(EmitConfig), 1, BufferNum::Single, "EmitConfig");
-	auto* cellBuffer = container->Create(BufferType::SRV, sizeof(Cell), uint32_t(volume.cells.size()), BufferNum::Single, "Cell");
-	auto* triangleBuffer = container->Create(BufferType::SRV, sizeof(Vector3), uint32_t(volume.triangles.size()), BufferNum::Single, "Triangle");
-	auto* probabilityBuffer = container->Create(BufferType::SRV, sizeof(float), uint32_t(volume.aliasProbability.size()), BufferNum::Single, "Probability");
-	auto* aliasBuffer = container->Create(BufferType::SRV, sizeof(uint32_t), uint32_t(volume.aliasIndex.size()), BufferNum::Single, "Alias");
+	// Bind に使う引数名でバッファを探す(2回目以降は Bind 済みのものを使い回す)。バッファの名前は以前と同じにしておく
+	auto* configBuffer = Particle::EmitFunc::ReuseOrCreate(trigger, container, BufferType::CBV, sizeof(EmitConfig), 1, "EmitConfig", "EmitConfig");
+	auto* cellBuffer = Particle::EmitFunc::ReuseOrCreate(trigger, container, BufferType::SRV, sizeof(Cell), uint32_t(volume.cells.size()), "Cells", "Cell");
+	auto* triangleBuffer = Particle::EmitFunc::ReuseOrCreate(trigger, container, BufferType::SRV, sizeof(Vector3), uint32_t(volume.triangles.size()), "Triangles", "Triangle");
+	auto* probabilityBuffer = Particle::EmitFunc::ReuseOrCreate(trigger, container, BufferType::SRV, sizeof(float), uint32_t(volume.aliasProbability.size()), "AliasProbability", "Probability");
+	auto* aliasBuffer = Particle::EmitFunc::ReuseOrCreate(trigger, container, BufferType::SRV, sizeof(uint32_t), uint32_t(volume.aliasIndex.size()), "AliasIndex", "Alias");
 
 	configBuffer->CopyBuffer(&config, sizeof(config));
 	cellBuffer->CopyBuffer(volume.cells.data(), sizeof(Cell) * volume.cells.size());
@@ -477,11 +488,25 @@ bool Particle::InnerModel::EmitInnerModel(Emitter* emitter, SHEngine::BufferCont
 	probabilityBuffer->CopyBuffer(volume.aliasProbability.data(), sizeof(float) * volume.aliasProbability.size());
 	aliasBuffer->CopyBuffer(volume.aliasIndex.data(), sizeof(uint32_t) * volume.aliasIndex.size());
 
-	// b0: パーティクル数, t0: indexList, u0~u3: position/rotation/scale/color は AddTriggerProcess が登録済み
-	SHEngine::ComputeObject* process = emitter->AddTriggerProcess("EmitFunc/InnerModel");
-	process->SetGPUBuffers(BufferType::CBV, 1, { configBuffer });
-	process->SetGPUBuffers(BufferType::SRV, 1, { cellBuffer, triangleBuffer, probabilityBuffer, aliasBuffer });
-	process->SetExecuteNum(int(count), 128);
+	// b0: パーティクル数, t0: indexList, u0~u3: position/rotation/scale/color は trigger に既定として割り当て済みのものを使う
+	using SHEngine::SlotRequest;
+	trigger->Bind("EmitConfig", configBuffer);
+	trigger->Bind("Cells", cellBuffer);
+	trigger->Bind("Triangles", triangleBuffer);
+	trigger->Bind("AliasProbability", probabilityBuffer);
+	trigger->Bind("AliasIndex", aliasBuffer);
+
+	// 保存データ(ComputeGraphウィンドウで編集・保存したもの)がなければ既定のグラフを作る
+	if (SHEngine::ComputeGraph* graph = trigger->GetGraph(); graph->HasNoDispatch()) {
+		auto id = graph->AppendDispatch("Particle/EmitFunc/InnerModel.CS.hlsl", "EmitCount");
+		graph->ConnectArgument(id, SlotRequest::Type::CBV, 1, "EmitConfig");
+		graph->ConnectArgument(id, SlotRequest::Type::SRV, 1, "Cells");
+		graph->ConnectArgument(id, SlotRequest::Type::SRV, 2, "Triangles");
+		graph->ConnectArgument(id, SlotRequest::Type::SRV, 3, "AliasProbability");
+		graph->ConnectArgument(id, SlotRequest::Type::SRV, 4, "AliasIndex");
+	}
+
+	// 実行は呼び出し側に任せる(Emitter::Request / ComputeTrigger::Fire)
 	return true;
 }
 
