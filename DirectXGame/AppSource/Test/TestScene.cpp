@@ -1,45 +1,96 @@
 #include "TestScene.h"
 #include <Render/Buffer/ResourceRegistry.h>
 #include <Compute/Graph/ComputeGraph.h>
+#include <algorithm>
+
+TestScene::TestScene() {
+}
 
 TestScene::~TestScene() {
 	Save();
 }
 
 void TestScene::Initialize() {
-	debugCamera_ = std::make_unique<DebugCamera>();
-	debugCamera_->Initialize(input_);
+	// GPUリソースの作成(作成済みなら何もしない)
+	SystemInitialize();
 
-	gameCamera_ = std::make_unique<Camera>();
+	// ↓↓↓ ここから下は呼ぶたびに状態を初期化する(GPUリソースは作らない) ==============
+
 	gameCamera_->SetProjectionMatrix(PerspectiveFovDesc());
 
 	orthoCamera_.SetProjectionMatrix(OrthographicDesc());
 	orthoCamera_.MakeMatrix();
 
-	grid_ = std::make_unique<Grid>();
-	grid_->Initialize();
+	debugCamera_->Initialize(input_);
+
+	bezierEditor_ = std::make_unique<BezierEditor>();
+	pathProfileEditor_ = std::make_unique<PathProfileEditor>(textureManager_, modelManager_, bezierEditor_.get());
+
+	// エディタを作り直したので Revision が変わっている。次の UpdatePathEmit で設定し直す
+	pathRevision_ = UINT32_MAX;
+	profileRevision_ = UINT32_MAX;
+	pathEmitDirty_ = true;
 
 	// ===================== 超えられない壁 =================================
 
-	curveBinders_.resize(2);
-	curveBinders_[0].BindVector3("Test1", &testParam_);
-	curveBinders_[1].BindFloat("Test2", &testParam2_);
-
-	curveEditor_.SetBinder(&curveBinders_[0]);
-	curveEditor_.SetBinder(&curveBinders_[1]);
-
-	container_ = std::make_unique<SHEngine::BufferContainer>();
-	container_->SetName("FillModel");
-
-	particleSystem_.Initialize(computeContext_);
 	particleSystem_.SetCamera(debugCamera_.get());
-	emitter_ = particleSystem_.CreateEmitter(1024 * 1024, computeContext_, "FillModel");
-	auto* update = emitter_->SetUpdateGraph("Update");
 
-	auto model = modelManager_->GetModelData("Gear");
-	Particle::InnerModel::EmitInnerModel(emitter_, container_.get(), 1024 * 1024, model, 0.01f, {0.3f, 0.3f, 0.3f, 0.3f});
+	// モデル内部への配置を、次のエミッターの更新で1回実行する(処理の中身は SystemInitialize で Trigger に設定済み)
+	emitter_->Request("InnerModel");
 
-	InitializeGraphTest();
+	deltaTime_ = container_->Create(BufferType::CBV, sizeof(float));
+	deltaTime_->SetName("DeltaTime");
+}
+ 
+void TestScene::SystemInitialize() {
+	// 何回呼んでもGPUリソースを作り直さないよう、作成済みのものは飛ばす
+
+	// Camera はコンストラクタで定数バッファを作る
+	if (!debugCamera_) {
+		debugCamera_ = std::make_unique<DebugCamera>();
+	}
+	if (!gameCamera_) {
+		gameCamera_ = std::make_unique<Camera>();
+	}
+
+	if (!grid_) {
+		grid_ = std::make_unique<Grid>();
+		grid_->Initialize();
+	}
+
+	if (!container_) {
+		container_ = std::make_unique<SHEngine::BufferContainer>();
+		container_->SetName("FillModel");
+	}
+
+	// パーティクル。ParticleSystem::Initialize はフリーリストを初期化するので、エミッターを作る前に1回だけ呼ぶ
+	if (!emitter_) {
+		particleSystem_.Initialize(computeContext_);
+		emitter_ = particleSystem_.CreateEmitter(1024 * 1024, computeContext_, "FillModel");
+		auto* update = emitter_->SetUpdateGraph("Update");
+
+		// モデル内部への配置。処理(バッファとグラフ)を Trigger に設定するだけで、実行は Initialize で Request する
+		auto* innerModel = emitter_->CreateTrigger("InnerModel");
+		auto model = modelManager_->GetModelData("Gear");
+		Particle::InnerModel::EmitInnerModel(innerModel, container_.get(), 1024 * 1024, model, 0.01f, { 0.3f, 0.3f, 0.3f, 0.3f });
+		container_->Create(BufferType::SRV_UAV, sizeof(Vector3), emitter_->GetParticleCount(), BufferNum::Single, "BasePosition");
+
+		// Sphere (PushAside/Sphere.CS.hlsl の t1 / b1)
+		sphereBuffer_ = container_->Create(BufferType::SRV, sizeof(Sphere), kMaxSphereCount, BufferNum::MatchSwapChain, "Spheres");
+		sphereConfigBuffer_ = container_->Create(BufferType::CBV, sizeof(Config), 1, BufferNum::MatchSwapChain, "SphereConfig");
+		container_->Create(BufferType::SRV_UAV, sizeof(Vector3), emitter_->GetParticleCount(), BufferNum::Single, "Stress");
+		update->Bind("Spheres", sphereBuffer_);
+		update->Bind("SphereConfig", sphereConfigBuffer_);
+	} else {
+		emitter_->Request("InnerModel");
+	}
+
+	// 曲線 + 部品構成。中身(曲線・部品構成)は UpdatePathEmit で選んだものを設定する。パーティクルは初期状態で scale 0 (非表示)
+	if (!pathEmitter_) {
+		pathContainer_ = container_->CreateChild("PathEmit");
+		pathEmitter_ = particleSystem_.CreateEmitter(kPathParticleCount, computeContext_, "PathEmit");
+		pathEmitter_->CreateTrigger("Path");
+	}
 }
 
 std::unique_ptr<IScene> TestScene::Update() {
@@ -49,22 +100,37 @@ std::unique_ptr<IScene> TestScene::Update() {
 	auto key = commonData_->keyManager->GetKeyStates();
 	float deltaTime = engine_->GetDeltaTime();
 
+	deltaTime_->CopyBuffer(&deltaTime, sizeof(float));
+
+	if (key[Key::Debug1]) {
+		SystemInitialize();
+	}
+
 	grid_->Update(debugCamera_->GetCenter());
+
+	// UpdateGraphで使うので、パーティクルの更新より先に送る
+	UpdateSpheres();
 
 	particleSystem_.Update(computeContext_);
 
-	UpdateGraphTest();
+	bezierEditor_->Update();
+	bezierEditor_->DrawWindow();
+	pathProfileEditor_->Update();
+	pathProfileEditor_->DrawWindow();
+
+	// エディタの編集を反映する(Request は次の particleSystem_.Update で実行される)
+	UpdatePathEmit();
 
 	// ===================== 超えられない壁 =================================
 
 	commonData_->display->DrawImGui();
 	ImGuizmo::OriginalSetRect(commonData_->display.get());
 
+	// Displayの描画の後に呼ぶ(Displayの上に曲線とギズモを重ねる)
+	bezierEditor_->DrawViewport(debugCamera_.get(), commonData_->display.get());
+	pathProfileEditor_->DrawViewport(debugCamera_.get(), commonData_->display.get());
+
 	// ===================== 超えられない壁 =================================
-
-	curveEditor_.Update(deltaTime);
-
-	curveEditor_.DrawWindow();
 
 	return nullptr;
 }
@@ -107,6 +173,157 @@ void TestScene::Draw() {
 	window->ToPresent(directContext_);
 }
 
+void TestScene::UpdateSpheres() {
+#ifdef USE_IMGUI
+	ImGui::Begin("Sphere");
+	ImGui::Text("数: %d / %u", int(spheres_.size()), kMaxSphereCount);
+	ImGui::BeginDisabled(spheres_.size() >= kMaxSphereCount);
+	if (ImGui::Button("追加")) {
+		spheres_.push_back({ { 0.0f, 0.0f, 0.0f }, 1.0f });
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	ImGui::BeginDisabled(spheres_.empty());
+	if (ImGui::Button("すべて削除")) {
+		spheres_.clear();
+	}
+	ImGui::EndDisabled();
+
+	ImGui::DragFloat("ignoreSpeed", &sphereConfig_.ignoreSpeed, 0.01f);
+
+	int eraseIndex = -1;
+	for (int i = 0; i < int(spheres_.size()); ++i) {
+		ImGui::PushID(i);
+		ImGui::SeparatorText(std::format("Sphere {}", i).c_str());
+		ImGui::DragFloat3("center", &spheres_[i].center.x, 0.05f);
+		ImGui::DragFloat("radius", &spheres_[i].radius, 0.01f, 0.0f, FLT_MAX);
+		if (ImGui::Button("削除")) {
+			eraseIndex = i;
+		}
+		ImGui::PopID();
+	}
+	if (eraseIndex >= 0) {
+		spheres_.erase(spheres_.begin() + eraseIndex);
+	}
+	ImGui::End();
+#endif
+
+	sphereConfig_.sphereCount = int(spheres_.size());
+	sphereConfigBuffer_->CopyBuffer(&sphereConfig_, sizeof(sphereConfig_));
+	if (!spheres_.empty()) {
+		sphereBuffer_->CopyBuffer(spheres_.data(), sizeof(Sphere) * spheres_.size());
+	}
+}
+
+void TestScene::UpdatePathEmit() {
+	const std::vector<std::string> pathNames = bezierEditor_->GetPathNames();
+	const std::vector<std::string> profileNames = pathProfileEditor_->GetProfileNames();
+
+	// 未選択・削除された場合は先頭を使う
+	auto keepValid = [this](std::string& current, const std::vector<std::string>& names) {
+		if (std::find(names.begin(), names.end(), current) == names.end()) {
+			current = names.empty() ? std::string() : names.front();
+			pathEmitDirty_ = true;
+		}
+		};
+	keepValid(pathName_, pathNames);
+	keepValid(profileName_, profileNames);
+
+	bool clearRequested = false;
+
+#ifdef USE_IMGUI
+	ImGui::Begin("PathEmit");
+
+	auto combo = [this](const char* label, std::string& current, const std::vector<std::string>& names) {
+		if (ImGui::BeginCombo(label, current.empty() ? "(なし)" : current.c_str())) {
+			for (const std::string& name : names) {
+				if (ImGui::Selectable(name.c_str(), name == current)) {
+					current = name;
+					pathEmitDirty_ = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+		};
+	combo("曲線", pathName_, pathNames);
+	combo("部品構成", profileName_, profileNames);
+
+	ImGui::Checkbox("編集に合わせて更新", &pathAutoUpdate_);
+	if (ImGui::Button("配置")) {
+		pathEmitDirty_ = true;
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("クリア")) {
+		clearRequested = true;
+	}
+
+	ImGui::SeparatorText("設定");
+	pathEmitDirty_ |= ImGui::DragFloat("パーティクルのスケール", &pathDesc_.particleScale, 0.0005f, 0.0f, 10.0f, "%.4f");
+	int maxAttempts = int(pathDesc_.maxAttempts);
+	if (ImGui::DragInt("引き直し回数 (連続)", &maxAttempts, 1.0f, 1, 256)) {
+		pathDesc_.maxAttempts = uint32_t(std::max(maxAttempts, 1));
+		pathEmitDirty_ = true;
+	}
+	int seed = int(pathDesc_.seed);
+	if (ImGui::InputInt("乱数の種 (0 = 毎回ランダム)", &seed)) {
+		pathDesc_.seed = uint32_t(std::max(seed, 0));
+		pathEmitDirty_ = true;
+	}
+
+	ImGui::SeparatorText("結果");
+	if (pathEmitted_) {
+		ImGui::Text("使用: %u / %u", pathInfo_.continuousCount + pathInfo_.periodicCount, pathInfo_.capacity);
+		ImGui::Text("連続 %u / 周期 %u", pathInfo_.continuousCount, pathInfo_.periodicCount);
+		if (pathInfo_.truncated) {
+			ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "足りません (必要 %u)。後ろの部品を削りました", pathInfo_.requiredCount);
+		}
+		if (pathInfo_.skippedPartCount > 0) {
+			ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "テクスチャ/モデルが見つからない部品: %u (ログを参照)", pathInfo_.skippedPartCount);
+		}
+	} else {
+		ImGui::TextDisabled("未配置");
+	}
+
+	ImGui::End();
+#endif
+
+	const BezierFrameLUT* lut = bezierEditor_->GetLUT(pathName_);
+	const PathProfile* profile = pathProfileEditor_->GetProfile(profileName_);
+	if (!lut || lut->IsEmpty() || !profile) {
+		return;
+	}
+
+	SHEngine::ComputeTrigger* trigger = pathEmitter_->GetTrigger("Path");
+
+	// 空の部品構成で設定すると、全パーティクルが余りとして隠される
+	if (clearRequested) {
+		if (Particle::PathEmit::SetupPathEmit(trigger, pathContainer_, *lut, PathProfile{}, textureManager_, modelManager_, pathDesc_, &pathInfo_)) {
+			pathEmitter_->Request("Path");
+		}
+		pathAutoUpdate_ = false;	// すぐ配置し直さないように止める
+		pathEmitDirty_ = false;
+		pathEmitted_ = false;
+		return;
+	}
+
+	const uint32_t pathRevision = bezierEditor_->GetRevision(pathName_);
+	const uint32_t profileRevision = pathProfileEditor_->GetRevision(profileName_);
+	if (pathAutoUpdate_ && (pathRevision != pathRevision_ || profileRevision != profileRevision_)) {
+		pathEmitDirty_ = true;
+	}
+	if (!pathEmitDirty_) {
+		return;
+	}
+	pathEmitDirty_ = false;
+	pathRevision_ = pathRevision;
+	profileRevision_ = profileRevision;
+
+	if (Particle::PathEmit::SetupPathEmit(trigger, pathContainer_, *lut, *profile, textureManager_, modelManager_, pathDesc_, &pathInfo_)) {
+		pathEmitter_->Request("Path");
+		pathEmitted_ = true;
+	}
+}
+
 void TestScene::Save() {
 	BinaryManager bin;
 	const std::string fileName = basePath_ + currentFileName_ + extension_;
@@ -126,153 +343,4 @@ void TestScene::Load() {
 		return;
 	}
 
-}
-
-// ===================== ComputeGraphのテスト =================================
-
-void TestScene::InitializeGraphTest() {
-	using namespace SHEngine;
-
-	// Resourceウィンドウでは "GraphTest" グループに出てくる
-	graphTestContainer_ = std::make_unique<BufferContainer>(8, "GraphTest");
-	fillConfigBuffer_ = graphTestContainer_->Create(BufferType::CBV, sizeof(FillConfig), 1, BufferNum::MatchSwapChain, "FillConfig");
-	addConfigBuffer_ = graphTestContainer_->Create(BufferType::CBV, sizeof(AddConfig), 1, BufferNum::MatchSwapChain, "AddConfig");
-	inputBuffer_ = graphTestContainer_->Create(BufferType::SRV, sizeof(float), kGraphTestCount, BufferNum::MatchSwapChain, "Input");
-	// UAVは毎フレーム同じリソースを使うようにSingleにする
-	outputBuffer_ = graphTestContainer_->Create(BufferType::SRV_UAV, sizeof(float), kGraphTestCount, BufferNum::Single, "Output");
-	counterBuffer_ = graphTestContainer_->Create(BufferType::UAV, sizeof(uint32_t), kGraphTestCount, BufferNum::Single, "Counter");
-	pairBuffer_ = graphTestContainer_->Create(BufferType::UAV, sizeof(float) * 2, kGraphTestCount, BufferNum::Single, "Pair(stride8)");
-
-	float input[kGraphTestCount];
-	for (uint32_t i = 0; i < kGraphTestCount; ++i) {
-		input[i] = float(i);
-	}
-	inputBuffer_->CopyBuffer(input, sizeof(input));
-
-	outputReadBack_ = std::make_unique<ReadBackBuffer>(sizeof(float) * kGraphTestCount);
-
-	// グラフは "Assets/Binary/ComputeGraph/Test/GraphTest.bin" に保存される
-	graphTrigger_ = std::make_unique<ComputeTrigger>("Test/GraphTest");
-	graphTrigger_->Bind("Output", outputBuffer_);
-	graphTrigger_->Bind("Counter", counterBuffer_);
-	graphTrigger_->SetCount("Count", kGraphTestCount);
-}
-
-void TestScene::UpdateGraphTest() {
-	// 前回までの結果(数フレーム前にコピーしたもの)
-	std::memcpy(outputValues_, outputReadBack_->GetData(computeContext_), sizeof(outputValues_));
-
-#ifdef USE_IMGUI
-	ImGui::Begin("ComputeGraphTest");
-	ImGui::TextDisabled("Trigger: \"%s\"", graphTrigger_->GetName().c_str());
-	if (ImGui::Button("見本グラフを作る (Fill -> Add)")) {
-		BuildSampleGraph();
-	}
-	ImGui::SameLine();
-	ImGui::TextDisabled("(?)");
-	if (ImGui::IsItemHovered()) {
-		ImGui::SetTooltip("今あるノードを消して、Fill → Add の順に実行するグラフを作ります。\n保存はComputeGraphウィンドウの「保存」で行います。");
-	}
-	ImGui::Checkbox("毎フレームFire", &fireEveryFrame_);
-	ImGui::SameLine();
-	bool fireOnce = ImGui::Button("1回Fire");
-	ImGui::Checkbox("同一フレームで2回Fire (CBV書き換え警告の確認)", &fireTwice_);
-
-	ImGui::SeparatorText("FillConfig (b0)");
-	ImGui::DragFloat("scale", &fillConfig_.scale, 0.1f);
-	ImGui::DragFloat("offset", &fillConfig_.offset, 0.1f);
-	int count = int(fillConfig_.count);
-	if (ImGui::SliderInt("count", &count, 0, int(kGraphTestCount))) {
-		fillConfig_.count = uint32_t(count);
-	}
-	ImGui::SeparatorText("AddConfig (b0)");
-	ImGui::DragFloat("add", &addConfig_.add, 1.0f);
-
-	ImGui::SeparatorText("Output (ReadBack)");
-	ImGui::TextDisabled("Fill: input[i] * scale + offset → Add: + add");
-	if (ImGui::BeginTable("Output", 8, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit)) {
-		for (uint32_t i = 0; i < 32; ++i) {
-			ImGui::TableNextColumn();
-			ImGui::Text("%.1f", outputValues_[i]);
-		}
-		ImGui::EndTable();
-	}
-	ImGui::End();
-#else
-	bool fireOnce = false;
-#endif
-
-	fillConfigBuffer_->CopyBuffer(&fillConfig_, sizeof(fillConfig_));
-	addConfigBuffer_->CopyBuffer(&addConfig_, sizeof(addConfig_));
-
-	if (!fireEveryFrame_ && !fireOnce) {
-		return;
-	}
-
-	graphTrigger_->Fire(computeContext_);
-	if (fireTwice_) {
-		// Fire(使用)した後に同じフレームで書き換える → 警告が出る(GPU上では両方とも後の値になる)
-		FillConfig second = fillConfig_;
-		second.offset += 1000.0f;
-		fillConfigBuffer_->CopyBuffer(&second, sizeof(second));
-		graphTrigger_->Fire(computeContext_);
-	}
-
-	outputReadBack_->Copy(outputBuffer_, computeContext_);
-}
-
-void TestScene::BuildSampleGraph() {
-	using namespace SHEngine;
-
-	ComputeGraph* graph = graphTrigger_->GetGraph();
-
-	// Trigger以外を消す
-	std::vector<GraphNodeID> removeIDs;
-	for (const auto& [id, node] : graph->GetNodes()) {
-		if (node.kind != GraphNodeKind::Trigger) removeIDs.push_back(id);
-	}
-	for (GraphNodeID id : removeIDs) {
-		graph->RemoveNode(id);
-	}
-
-	auto addResource = [&](GPUBuffer* buffer, const Vector2& position) -> GraphNodeID {
-		GraphNode& node = graph->AddNode(GraphNodeKind::Resource, position);
-		node.resource = ResourceRef::Buffer(graphTestContainer_->GetResourceID(buffer));
-		node.resourceName = ResourceRegistry::GetPersistentName(node.resource);
-		return node.id;
-		};
-
-	// Fill: 数はコードからSetCountした "Count"
-	GraphNodeID fill = graph->AddNode(GraphNodeKind::Dispatch, { 320.0f, 60.0f }).id;
-	{
-		GraphNode& node = *graph->GetNode(fill);
-		node.shaderName = "Test/GraphTest/Fill.CS.hlsl";
-		node.dispatchMode = DispatchMode::ArgumentCount;
-		node.countArgument = "Count";
-	}
-	// Add: 数はu0につながったバッファの要素数
-	GraphNodeID add = graph->AddNode(GraphNodeKind::Dispatch, { 680.0f, 60.0f }).id;
-	{
-		GraphNode& node = *graph->GetNode(add);
-		node.shaderName = "Test/GraphTest/Add.CS.hlsl";
-		node.dispatchMode = DispatchMode::ResourceCount;
-		node.countPin = { SlotRequest::Type::UAV, 0, "output" };
-	}
-
-	GraphNodeID fillConfig = addResource(fillConfigBuffer_, { 40.0f, 200.0f });
-	GraphNodeID input = addResource(inputBuffer_, { 40.0f, 290.0f });
-	GraphNodeID addConfig = addResource(addConfigBuffer_, { 420.0f, 300.0f });
-	GraphNodeID output = graph->AddNode(GraphNodeKind::Argument, { 40.0f, 380.0f }).id;
-	graph->GetNode(output)->argumentName = "Output";
-
-	graph->SetNext(graph->GetTriggerNode()->id, fill);
-	graph->SetNext(fill, add);
-
-	graph->Connect(fillConfig, fill, { SlotRequest::Type::CBV, 0, "FillConfig" });
-	graph->Connect(input, fill, { SlotRequest::Type::SRV, 0, "input" });
-	graph->Connect(output, fill, { SlotRequest::Type::UAV, 0, "output" });
-	graph->Connect(addConfig, add, { SlotRequest::Type::CBV, 0, "AddConfig" });
-	graph->Connect(output, add, { SlotRequest::Type::UAV, 0, "output" });
-
-	graph->RefreshAllPins();
 }

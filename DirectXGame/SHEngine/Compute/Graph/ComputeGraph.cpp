@@ -422,8 +422,9 @@ GPUBuffer* ComputeGraph::ResolvePin(GraphNode& node, const GraphPinKey& key, boo
 	return binding ? binding->buffer : nullptr;
 }
 
-void ComputeGraph::ComputeGroupCount(GraphNode& node, const ComputeArguments& arguments, uint32_t outGroups[3]) {
+void ComputeGraph::ComputeGroupCount(GraphNode& node, const ComputeArguments& arguments, uint32_t outGroups[3], int* outClampedAxis) {
 	outGroups[0] = outGroups[1] = outGroups[2] = 0;
+	if (outClampedAxis) *outClampedAxis = -1;
 
 	uint32_t threads[3] = { 0, 1, 1 };
 	switch (node.dispatchMode) {
@@ -461,7 +462,11 @@ void ComputeGraph::ComputeGroupCount(GraphNode& node, const ComputeArguments& ar
 		}
 	}
 	for (int i = 0; i < 3; ++i) {
-		outGroups[i] = std::min(outGroups[i], kMaxGroupCount);
+		if (outGroups[i] > kMaxGroupCount) {
+			// 上限を超えた分は実行されない。シェーダー側でYに分けた通し番号を扱えないことが多いので、自動では分けずに警告する
+			if (outClampedAxis && *outClampedAxis < 0) *outClampedAxis = i;
+			outGroups[i] = kMaxGroupCount;
+		}
 	}
 }
 
@@ -515,7 +520,8 @@ void ComputeGraph::Execute(ICommandContext* context, const ComputeArguments& arg
 		}
 
 		uint32_t groups[3];
-		ComputeGroupCount(node, arguments, groups);
+		int clampedAxis = -1;
+		ComputeGroupCount(node, arguments, groups, &clampedAxis);
 		if (groups[0] == 0 || groups[1] == 0 || groups[2] == 0) {
 			// 数が0のときは実行しないだけ(エラーではない)
 			node.status.clear();
@@ -528,7 +534,14 @@ void ComputeGraph::Execute(ICommandContext* context, const ComputeArguments& arg
 		object->SetThreadGroupSize(int(groups[0]), int(groups[1]), int(groups[2]));
 		object->Execute(context);
 
-		node.status.clear();
+		if (clampedAxis >= 0) {
+			// 実行はするが、上限を超えた分のスレッドは実行されていない
+			static constexpr const char* kAxisName[3] = { "X", "Y", "Z" };
+			SetStatus(node, std::format("{}のスレッドグループ数が上限({})を超えたため、超えた分は実行されていません (numthreads {}={})",
+				kAxisName[clampedAxis], kMaxGroupCount, kAxisName[clampedAxis], node.numThreads[clampedAxis]));
+		} else {
+			node.status.clear();
+		}
 		node.lastExecuteFrame = GPUBuffer::GetCurrentFrame();
 	}
 }
@@ -772,9 +785,13 @@ void ComputeTrigger::BindDefault(BufferType bufferType, uint32_t registerIndex, 
 }
 
 void ComputeTrigger::Fire(ICommandContext* context) {
+	Fire(context, arguments_);
+}
+
+void ComputeTrigger::Fire(ICommandContext* context, const ComputeArguments& arguments) {
 	if (!graph_ || !context) {
 		return;
 	}
 	lastFireFrame_ = GPUBuffer::GetCurrentFrame();
-	graph_->Execute(context, arguments_);
+	graph_->Execute(context, arguments);
 }

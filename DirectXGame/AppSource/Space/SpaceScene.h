@@ -14,6 +14,10 @@ public:
 	std::unique_ptr<IScene> Update() override;
 	void Draw() override;
 
+protected:
+
+	void DrawViewportImGui() override;
+
 private:
 
 	// 1フレームのdeltaTimeの上限(秒)。ヒッチ時の大移動を防ぐ

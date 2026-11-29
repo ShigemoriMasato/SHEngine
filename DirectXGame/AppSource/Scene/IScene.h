@@ -34,6 +34,10 @@ protected:
 	void DefaultPreDraw();
 	void DefaultPostDraw();
 
+	/// @brief DefaultPostDraw の中で、Display(ゲーム画面)のImGui描画の直後に呼ばれる。
+	/// ギズモなどゲーム画面の上に重ねるものはここで描く(ImGuizmoの描画範囲は設定済み)
+	virtual void DrawViewportImGui() {}
+
 	CommonData* commonData_ = nullptr;
 
 	SHEngine::TextureManager* textureManager_ = nullptr;

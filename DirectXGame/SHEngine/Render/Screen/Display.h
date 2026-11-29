@@ -73,6 +73,10 @@ namespace SHEngine::Screen {
 		bool IsHovering();
 		bool IsForcus();
 
+		// @brief Displayを描画したImGuiウィンドウのDrawList。Displayの上に重ねて描画するときに使う(DrawImGuiの後に呼ぶこと)
+		// @return まだ描画していない、またはImGuiを使っていないときはnullptr
+		ImDrawList* GetImGuiDrawList() const { return imguiDrawList_; }
+
 		Vector2 GetPos() override { return imguiPos_; }
 		Vector2 GetSize() override { return { imguiWidth_, imguiHeight_ }; }
 
@@ -105,6 +109,7 @@ namespace SHEngine::Screen {
 		float imguiHeight_ = 0;
 
 		Vector2 imguiPos_ = { 0.0f, 0.0f };
+		ImDrawList* imguiDrawList_ = nullptr;
 
 		bool isOffScreen_ = true;
 		bool unordered_ = false;

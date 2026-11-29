@@ -18,59 +18,6 @@ Particle::Emitter::Emitter(uint32_t emitterID, uint32_t particleCount, Data* dat
 	processor->Allocate(indexList_, emitterID_, countBuffer_, countNum_, icc);
 }
 
-SHEngine::ComputeObject* Particle::Emitter::AddProcess(std::string shaderPath, uint32_t* output) {
-	int id = nextProcessID_++;
-	auto process = std::make_unique<SHEngine::ComputeObject>("ParticleProcess: " + std::to_string(id));
-
-	process->SetGPUBuffer(BufferType::CBV, 0, countBuffer_);
-	process->SetGPUBuffer(BufferType::SRV, 0, indexList_);
-	process->SetGPUBuffers(BufferType::UAV, 0, { data_->positions, data_->rotations, data_->scales, data_->colors });
-
-	process->SetShader("Particle/" + shaderPath + ".CS.hlsl");
-
-	if (output) {
-		*output = id;
-	}
-
-	processes_[id] = std::move(process);
-	return processes_[id].get();
-}
-
-SHEngine::ComputeObject* Particle::Emitter::AddTriggerProcess(std::string shaderPath) {
-	auto process = std::make_unique<SHEngine::ComputeObject>("ParticleProcess: Trigger");
-
-	process->SetGPUBuffer(BufferType::CBV, 0, countBuffer_);
-	process->SetGPUBuffer(BufferType::SRV, 0, indexList_);
-	process->SetGPUBuffers(BufferType::UAV, 0, { data_->positions, data_->rotations, data_->scales, data_->colors });
-
-	process->SetShader("Particle/" + shaderPath + ".CS.hlsl");
-
-	auto output = process.get();
-	triggerProcesses_.push_back(std::move(process));
-	return output;
-}
-
-
-
-std::unique_ptr<SHEngine::ComputeObject> Particle::Emitter::AddOprionalProcess(std::string shaderPath) {
-	auto process = std::make_unique<SHEngine::ComputeObject>("ParticleProcess: Optional");
-
-	process->SetGPUBuffer(BufferType::CBV, 0, countBuffer_);
-	process->SetGPUBuffer(BufferType::SRV, 0, indexList_);
-	process->SetGPUBuffers(BufferType::UAV, 0, { data_->positions, data_->rotations, data_->scales, data_->colors });
-
-	process->SetShader("Particle/" + shaderPath + ".CS.hlsl");
-
-	return process;
-}
-
-void Particle::Emitter::EraseProcess(uint32_t id) {
-	const auto& it = processes_.find(id);
-	if (it != processes_.end()) {
-		processes_.erase(it);
-	}
-}
-
 void Particle::Emitter::Update(uint32_t processorKey, ICC* icc) {
 	if (processorKey != processorKey_) {
 		return;
@@ -80,21 +27,11 @@ void Particle::Emitter::Update(uint32_t processorKey, ICC* icc) {
 		return;
 	}
 
-	for (auto& triggerProcess : triggerProcesses_) {
-		triggerProcess->Execute(icc);
-	}
-
-	triggerProcesses_.clear();
-
-	// Requestされたグラフ(1回だけ)
-	for (SHEngine::ComputeTrigger* trigger : requests_) {
-		trigger->Fire(icc);
+	// Requestされたグラフ(1回だけ)。Request時点の引数で実行する
+	for (auto& request : requests_) {
+		request.trigger->Fire(icc, request.arguments);
 	}
 	requests_.clear();
-
-	for (auto& [id, process] : processes_) {
-		process->Execute(icc);
-	}
 
 	if (updateTrigger_) {
 		updateTrigger_->Fire(icc);
@@ -109,7 +46,7 @@ SHEngine::ComputeTrigger* Particle::Emitter::CreateTrigger(const std::string& tr
 
 	auto trigger = std::make_unique<SHEngine::ComputeTrigger>("Particle/" + name_ + "/" + triggerName);
 
-	// AddProcessと同じ割り当てを、何もつながっていないピンの既定にする
+	// パーティクル共通のバッファを、何もつながっていないピンの既定にする
 	trigger->BindDefault(BufferType::CBV, 0, countBuffer_, "ParticleCount");
 	trigger->BindDefault(BufferType::SRV, 0, indexList_, "IndexList");
 	trigger->BindDefault(BufferType::UAV, 0, data_->positions, "Positions");
@@ -148,7 +85,8 @@ void Particle::Emitter::Request(const std::string& triggerName) {
 		logger->error("Particle::Emitter({})::Request: \"{}\" はCreateTriggerされていません", name_, triggerName);
 		return;
 	}
-	requests_.push_back(trigger);
+	// 引数を写し取っておく(この後にBindし直されても、このRequestはこの時点のバッファで実行する)
+	requests_.push_back({ trigger, trigger->GetArguments() });
 }
 
 void Particle::Emitter::SetParentMatrix(const Matrix4x4& matrix) {

@@ -34,6 +34,8 @@ namespace SHEngine {
 
 		// @brief グラフに設定されたComputeShaderを順に実行する
 		void Fire(ICommandContext* context);
+		// @brief 指定した引数でグラフを実行する(GetArgumentsで写し取っておいた引数で、後から実行する場合など)
+		void Fire(ICommandContext* context, const ComputeArguments& arguments);
 
 		const std::string& GetName() const { return name_; }
 		const ComputeArguments& GetArguments() const { return arguments_; }

@@ -6,7 +6,7 @@
 class ParticleSystem {
 public:
 
-	ParticleSystem(uint32_t particleCount, bool isCube = false);
+	ParticleSystem(uint32_t particleCount, bool isCube = false, const std::string& parent = "");
 
 	void Initialize(ICC* icc);
 	void Update(ICC* icc);

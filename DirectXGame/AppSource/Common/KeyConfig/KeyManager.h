@@ -36,6 +36,7 @@ enum class Key {
 
 	Ascend,//上昇キー(Hold)
 	Descend,//下降キー(Hold)
+	Interact,//ゾーンなどを調べるキー(Trigger)
 
 	// Debug -===========
 

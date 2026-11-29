@@ -106,6 +106,7 @@ void SHEngine::Screen::Display::DrawImGui() {
 
 			auto drawList = ImGui::GetWindowDrawList();
 			ImGuizmo::SetDrawlist(drawList);
+			imguiDrawList_ = drawList;
 		}
 
 		ImGui::End();
@@ -156,6 +157,7 @@ const ImGuiPayload* SHEngine::Screen::Display::DrawImGuiWithDD(std::string key) 
 
 			auto drawList = ImGui::GetWindowDrawList();
 			ImGuizmo::SetDrawlist(drawList);
+			imguiDrawList_ = drawList;
 		}
 
 		ImGui::End();

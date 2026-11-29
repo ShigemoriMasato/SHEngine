@@ -14,7 +14,7 @@ namespace Particle {
 		Emitter(uint32_t emitterID, uint32_t particleCount, Data* data, FreeList* freeList, Processor* processor, ICC* icc, SHEngine::BufferContainer* container, const std::string& name);
 
 		// ---- ComputeGraph ----
-		// 作成したComputeTriggerには、AddProcessと同じ割り当てが既定として設定される。
+		// 作成したComputeTriggerには、パーティクル共通のバッファが既定として設定される。
 		//   b0: ParticleCount / t0: IndexList / u0: Positions / u1: Rotations / u2: Scales / u3: Colors
 		// 同じ名前の引数としてもBindされ、数 "Particles" (このエミッターのパーティクル数) もSetCountされる。
 		// それ以外のバッファは、返されたComputeTriggerにBindする。
@@ -26,31 +26,15 @@ namespace Particle {
 		SHEngine::ComputeTrigger* GetTrigger(const std::string& triggerName) const;
 		// @brief 毎フレームUpdateで実行するグラフを設定する(なければ作成する)
 		SHEngine::ComputeTrigger* SetUpdateGraph(const std::string& triggerName);
-		// @brief 次のUpdateで1回だけグラフを実行する(AddTriggerProcessのグラフ版)。Processorの準備前に呼んでもよい
+		// @brief 次のUpdateで1回だけグラフを実行する。Processorの準備前に呼んでもよい
+		// @note 呼び出した時点でBindされている引数を写し取って実行する。同じフレームに何度Requestしても、
+		//       それぞれRequest時点のバッファで実行される(Requestの後にBindし直してよい)
 		void Request(const std::string& triggerName);
 
 		const std::string& GetName() const { return name_; }
 
-		// @brief 毎フレーム実行する処理を追加
-		// @param shaderPath Shader/Compute/Particle/以下を指定。.CS.hlslは不要
-		// @param output 追加したComputeObjectのIDを返す。EraseProcessで削除する際に使用する。nullptrでは無視される
-		// @return 追加したComputeObjectのポインタを返す。
-		SHEngine::ComputeObject* AddProcess(std::string shaderPath, uint32_t* output = nullptr);
-
-		// @brief 一度実行したら破棄される処理を追加
-		// @param shaderPath Shader/Compute/Particle/以下を指定。.CS.hlslは不要
-		// @return 追加したComputeObjectのポインタを返す。
-		SHEngine::ComputeObject* AddTriggerProcess(std::string shaderPath);
-
-		// @brief Managerで実行されず、自分のタイミングで実行する必要がある処理を追加
-		// @param shaderPath Shader/Compute/Particle/以下を指定。.CS.hlslは不要
-		// @return 追加したComputeObjectのポインタを返す。
-		std::unique_ptr<SHEngine::ComputeObject> AddOprionalProcess(std::string shaderPath);
-
-		// @param id AddProcessで使用したID。
-		void EraseProcess(uint32_t id);
-
-		// @param 実行順 [TriggerProcess -> Requestされたグラフ -> Process -> UpdateGraph]
+		// @brief 実行順 [Requestされたグラフ(Request順) -> UpdateGraph]
+		// @note 自分のタイミングで実行したい処理は、CreateTriggerしたComputeTriggerを直接Fireする
 		void Update(uint32_t processorKey, ICC* icc);
 
 		void SetParentMatrix(const Matrix4x4& matrix);
@@ -74,16 +58,17 @@ namespace Particle {
 		SHEngine::GPUBuffer* countBuffer_;
 		SHEngine::GPUBuffer* emitterID_;
 
-		std::map<uint32_t, std::unique_ptr<SHEngine::ComputeObject>> processes_;
-		std::vector<std::unique_ptr<SHEngine::ComputeObject>> triggerProcesses_;
-
-		uint32_t nextProcessID_ = 0;
-
 		// ComputeGraph
 		std::string name_;
 		std::map<std::string, std::unique_ptr<SHEngine::ComputeTrigger>> triggers_;
 		SHEngine::ComputeTrigger* updateTrigger_ = nullptr;
-		std::vector<SHEngine::ComputeTrigger*> requests_;
+
+		// Requestされたグラフと、Request時点の引数
+		struct PendingRequest {
+			SHEngine::ComputeTrigger* trigger = nullptr;
+			SHEngine::ComputeArguments arguments;
+		};
+		std::vector<PendingRequest> requests_;
 
 		const uint32_t countNum_;
 		const uint32_t processorKey_;

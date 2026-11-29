@@ -4,9 +4,12 @@
 #include <Tool/Grid/Grid.h>
 #include <Particle/ParticleSystem.h>
 #include <Particle/EmitFunc/InnerModel.h>
+#include <Particle/EmitFunc/PathEmit.h>
 
 #include <Tool/CurveEditor/CurvePlayer.h>
 #include <Tool/CurveEditor/CurveEditor.h>
+#include <Tool/BezierEditor/BezierEditor.h>
+#include <Tool/PathProfileEditor/PathProfileEditor.h>
 
 #include <Compute/Graph/ComputeTrigger.h>
 #include <Render/Buffer/ReadBackBuffer.h>
@@ -14,6 +17,7 @@
 class TestScene : public IScene {
 public:
 
+	TestScene();
 	~TestScene();
 
 	void Initialize() override;
@@ -22,14 +26,24 @@ public:
 
 private:
 
+	void SystemInitialize();
+
 	struct Sphere {
 		Vector3 center;
 		float radius;
 	};
 
+	// PushAside/Sphere.CS.hlsl の Config (b1) と同じ並び
 	struct Config {
-		int sphereCount = 1;
+		int sphereCount = 0;
+		float ignoreSpeed = 0.0f;
 	};
+
+	// Sphereの作成・削除・編集 (ImGui)。sphereConfig_.sphereCountを更新してGPUへ送る
+	void UpdateSpheres();
+
+	// 曲線 + 部品構成でのパーティクル配置 (ImGui で選択)。選択・曲線・部品構成が変わったら設定し直して実行する
+	void UpdatePathEmit();
 
 	void Save();
 	void Load();
@@ -38,54 +52,39 @@ private:
 	std::unique_ptr<Camera> gameCamera_;
 	Camera orthoCamera_;
 	std::unique_ptr<Grid> grid_;
+	std::unique_ptr<BezierEditor> bezierEditor_;
+	std::unique_ptr<PathProfileEditor> pathProfileEditor_;
 
 	ParticleSystem particleSystem_{ 8388608 };
 	Particle::Emitter* emitter_ = nullptr;
 
 	std::unique_ptr<SHEngine::BufferContainer> container_;
 
-	CurveEditor curveEditor_{ "TestCurve" };
-	std::vector<CurveBinder> curveBinders_;
+	SHEngine::GPUBuffer* deltaTime_ = nullptr;	// CBV float
+
+	// Sphere。GPU側のバッファはkMaxSphereCount個分を確保し、先頭からspheres_.size()個だけ送る
+	static constexpr uint32_t kMaxSphereCount = 64;
+	std::vector<Sphere> spheres_;
+	Config sphereConfig_;
+	SHEngine::GPUBuffer* sphereBuffer_ = nullptr;		// SRV Sphere x kMaxSphereCount
+	SHEngine::GPUBuffer* sphereConfigBuffer_ = nullptr;	// CBV Config
+
+	// 曲線 + 部品構成 (Particle/EmitFunc/Path/*.CS.hlsl)
+	static constexpr int kPathParticleCount = 1024 * 1024;
+	Particle::Emitter* pathEmitter_ = nullptr;
+	SHEngine::BufferContainer* pathContainer_;
+	std::string pathName_;			// BezierEditor の曲線の名前
+	std::string profileName_;		// PathProfileEditor の部品構成の名前
+	uint32_t pathRevision_ = UINT32_MAX;	// 最後に設定したときの曲線の Revision (変わったら設定し直す)
+	uint32_t profileRevision_ = UINT32_MAX;
+	bool pathAutoUpdate_ = true;	// 編集に合わせて設定し直す
+	bool pathEmitDirty_ = false;	// 次の UpdatePathEmit で設定し直す
+	Particle::PathEmit::Desc pathDesc_;
+	Particle::PathEmit::Info pathInfo_;
+	bool pathEmitted_ = false;
 
 	Vector3 testParam_;
 	float testParam2_ = 0.0f;
-
-private:
-
-	// ===================== ComputeGraphのテスト =================================
-
-	void InitializeGraphTest();
-	void UpdateGraphTest();
-	// @brief Fill → Add の見本グラフを作る(今あるノードは消える)
-	void BuildSampleGraph();
-
-	struct FillConfig {
-		float scale = 2.0f;
-		float offset = 1.0f;
-		uint32_t count = 64;
-		float padding = 0.0f;
-	};
-	struct AddConfig {
-		float add = 100.0f;
-		float padding[3] = {};
-	};
-	static constexpr uint32_t kGraphTestCount = 64;
-
-	std::unique_ptr<SHEngine::BufferContainer> graphTestContainer_;
-	SHEngine::GPUBuffer* fillConfigBuffer_ = nullptr;	// CBV
-	SHEngine::GPUBuffer* addConfigBuffer_ = nullptr;	// CBV
-	SHEngine::GPUBuffer* inputBuffer_ = nullptr;		// SRV float x64
-	SHEngine::GPUBuffer* outputBuffer_ = nullptr;		// SRV|UAV float x64 (引数 "Output" としてBind)
-	SHEngine::GPUBuffer* counterBuffer_ = nullptr;		// UAV uint x64
-	SHEngine::GPUBuffer* pairBuffer_ = nullptr;			// UAV stride8 x64 (つなげないことの確認用)
-	std::unique_ptr<SHEngine::ReadBackBuffer> outputReadBack_;
-	std::unique_ptr<SHEngine::ComputeTrigger> graphTrigger_;
-
-	FillConfig fillConfig_;
-	AddConfig addConfig_;
-	bool fireEveryFrame_ = true;
-	bool fireTwice_ = false;	// 同一フレームで2回Fireして、CBV書き換えの警告を確認する
-	float outputValues_[kGraphTestCount] = {};
 
 private:
 

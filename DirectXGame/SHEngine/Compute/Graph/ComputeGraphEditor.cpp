@@ -712,8 +712,13 @@ namespace {
 		auto triggers = LiveTriggers(graph.GetName());
 		if (!triggers.empty()) {
 			uint32_t groups[3];
-			graph.ComputeGroupCount(node, triggers.front()->GetArguments(), groups);
+			int clampedAxis = -1;
+			graph.ComputeGroupCount(node, triggers.front()->GetArguments(), groups, &clampedAxis);
 			ImGui::Text("グループ数: %u x %u x %u", groups[0], groups[1], groups[2]);
+			if (clampedAxis >= 0) {
+				ImGui::SameLine();
+				ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "(上限で切り詰め)");
+			}
 		}
 
 		if (!node.shaderError.empty()) {

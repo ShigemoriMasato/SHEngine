@@ -1,7 +1,7 @@
 #include "ParticleSystem.h"
 
-ParticleSystem::ParticleSystem(uint32_t particleCount, bool isCube) {
-	container_ = std::make_unique<SHEngine::BufferContainer>(32, "ParticleSystem");
+ParticleSystem::ParticleSystem(uint32_t particleCount, bool isCube, const std::string& parent) {
+	container_ = std::make_unique<SHEngine::BufferContainer>(32, parent + "/ParticleSystem");
 
 	data_.Initialize(container_.get(), particleCount);
 	freeList_.Initialize(container_.get(), particleCount);

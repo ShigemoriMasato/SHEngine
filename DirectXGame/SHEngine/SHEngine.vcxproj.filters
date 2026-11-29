@@ -84,6 +84,21 @@
     <Filter Include="Tool\Binary">
       <UniqueIdentifier>{c80af2f0-d6d2-4f17-9ee3-a94dd694d0a8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Tool\BezierEditor">
+      <UniqueIdentifier>{3b6f0f6e-8a51-4c43-9c2e-5d1a7e2b9f01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\BezierEditor\Data">
+      <UniqueIdentifier>{a4d2c7e1-1f0b-4e6a-8b3c-9e7f2d5a6c02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\PathProfileEditor">
+      <UniqueIdentifier>{5e8c1b2a-7d34-4f9e-a0c6-2b9d4e7f1a03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\PathProfileEditor\Data">
+      <UniqueIdentifier>{c7a9e3d5-2b18-46f0-9d5e-8f1c3a6b2e04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Viewport">
+      <UniqueIdentifier>{1d4f7a9c-6e2b-4c8d-b3a5-0e9f2c7d5b05}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Tool\CurveEditor">
       <UniqueIdentifier>{9ceb616d-cc71-4651-be46-74eac50f5795}</UniqueIdentifier>
     </Filter>
@@ -197,6 +212,15 @@
     <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
     <ClCompile Include="Tool\Binary\BinaryManager.cpp"><Filter>Tool\Binary</Filter></ClCompile>
     <ClCompile Include="Tool\CurveEditor\CurveEditor.cpp"><Filter>Tool\CurveEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\BezierEditor.cpp"><Filter>Tool\BezierEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\Data\PathProfile.cpp"><Filter>Tool\PathProfileEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\Data\PathProfileIO.cpp"><Filter>Tool\PathProfileEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\PathPartEditor.cpp"><Filter>Tool\PathProfileEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\PathProfileEditor.cpp"><Filter>Tool\PathProfileEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\Viewport\ViewportProjector.cpp"><Filter>Tool\Viewport</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierFrameLUT.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierPath.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierPathIO.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
     <ClCompile Include="Tool\CurveEditor\CurvePlayer.cpp"><Filter>Tool\CurveEditor</Filter></ClCompile>
     <ClCompile Include="Tool\CurveEditor\Binding\CurveBinder.cpp"><Filter>Tool\CurveEditor\Binding</Filter></ClCompile>
     <ClCompile Include="Tool\CurveEditor\Data\CurveAsset.cpp"><Filter>Tool\CurveEditor\Data</Filter></ClCompile>
@@ -298,6 +322,17 @@
     <ClInclude Include="Tool\Binary\Value.h"><Filter>Tool\Binary</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\CurveEditor.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\CurveEditorLog.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\BezierEditor.h"><Filter>Tool\BezierEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\Data\PathProfile.h"><Filter>Tool\PathProfileEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\Data\PathProfileIO.h"><Filter>Tool\PathProfileEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathPartEditor.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathProfileEditor.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathProfileEditorLog.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\Viewport\ViewportProjector.h"><Filter>Tool\Viewport</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\BezierEditorLog.h"><Filter>Tool\BezierEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierFrameLUT.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierPath.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierPathIO.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\CurvePlayer.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\Binding\CurveBinder.h"><Filter>Tool\CurveEditor\Binding</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\Data\CurveAsset.h"><Filter>Tool\CurveEditor\Data</Filter></ClInclude>
