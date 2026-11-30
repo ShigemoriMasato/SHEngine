@@ -1,5 +1,5 @@
 #include "SpacePlayer.h"
-#include <Game/ShootingGame/Common/ConfigFile.h>
+#include <Space/SpaceGame/Common/ConfigFile.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>

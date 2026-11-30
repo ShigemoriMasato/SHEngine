@@ -45,6 +45,8 @@ enum class Key {
 	Debug2,
 	Debug3,
 
+	Debug12,
+
 	// Editor用 -===========
 	Z,
 	Y,

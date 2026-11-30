@@ -29,7 +29,7 @@ public:
 	/// 並び順はファイルの順で、ファイルに無いものは登録順に後ろへ並ぶ
 	/// @return 同名が既にあれば false(登録しない)
 	template<typename T>
-	bool AddZone(const std::string& name, const SpaceZoneLayout& defaultLayout) {
+	bool AddZone(const std::string& name, const SpaceZoneLayout& defaultLayout = {}) {
 		static_assert(std::is_base_of_v<IZoneEvent, T>, "T must derive from IZoneEvent");
 		return AddZone(name, defaultLayout, []() -> std::unique_ptr<IZoneEvent> { return std::make_unique<T>(); });
 	}

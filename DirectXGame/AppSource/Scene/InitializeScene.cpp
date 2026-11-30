@@ -32,7 +32,7 @@ void InitializeScene::Initialize() {
 	input_->SetWindow(commonData_->window->GetWindowsAPI()->GetHwnd());
 
 	commonData_->display = std::make_unique<SHEngine::Screen::Display>();
-	commonData_->display->Initialize(1280, 720, "MainWindow");
+	commonData_->display->Initialize(1920, 1080, "MainWindow");
 	commonData_->display->CreateDepthTexture(textureManager_);
 	commonData_->display->AddRenderTarget(textureManager_, 0xff);
 	commonData_->display->AddRenderTarget(textureManager_, 0xff);
@@ -138,6 +138,7 @@ void InitializeScene::Initialize() {
 	keyManager->SetKey(Key::Debug1, DIK_F1, KeyState::Trigger);
 	keyManager->SetKey(Key::Debug2, DIK_F2, KeyState::Trigger);
 	keyManager->SetKey(Key::Debug3, DIK_F3, KeyState::Trigger);
+	keyManager->SetKey(Key::Debug12, DIK_F12, KeyState::Trigger);
 #else
 	keyManager->SetMouse(Key::Correct, 0, KeyState::Trigger);
 #endif

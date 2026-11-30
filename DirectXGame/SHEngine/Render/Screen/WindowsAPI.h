@@ -34,6 +34,11 @@ namespace SHEngine::Screen {
 
 		bool IsDestoroy() const { return isDestoroy_; }
 
+		/// @brief WM_SIZEで要求されたリサイズを受け取る(受け取ると要求は消える)。
+		/// 最小化や0サイズのときは要求を出さない
+		/// @return 要求があれば true
+		bool ConsumeResizeRequest(int& width, int& height);
+
 	private:
 
 		HWND hwnd_ = nullptr;	///< ウィンドウハンドル
@@ -48,5 +53,9 @@ namespace SHEngine::Screen {
 		bool isPushCloseButton_ = false;	///< ウィンドウのクローズボタンが押されたかどうか
 
 		bool isDestoroy_ = false;	///< ウィンドウが破棄されたかどうか
+
+		bool resizeRequested_ = false;	///< WM_SIZEでリサイズが要求されたか
+		int requestedWidth_ = 0;		///< 要求されたクライアント幅
+		int requestedHeight_ = 0;		///< 要求されたクライアント高さ
 	};
 }

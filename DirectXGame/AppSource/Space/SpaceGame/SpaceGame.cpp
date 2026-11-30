@@ -2,7 +2,7 @@
 #include <Common/KeyConfig/KeyManager.h>
 #include <Tool/ImGui/ImGuiWindowManager.h>
 #include <Space/SpaceGame/Common/GameMath.h>
-#include <Space/SpaceGame/Zone/Events/SampleZoneEvent.h>
+#include <Space/SpaceGame/Zone/Events/TrainZone.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -10,6 +10,7 @@
 SpaceGame::SpaceGame(SHEngine::Engine* engine, const KeyManager* keyManager, ImGuiWindowManager* imguiManager)
 	: engine_(engine)
 	, directContext_(engine->GetDirectCommandContext())
+	, computeContext_(engine->GetComputeCommandContext())
 	, engineInput_(engine->GetInput())
 	, keyManager_(keyManager)
 	, imguiManager_(imguiManager) {
@@ -41,6 +42,12 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	zoneManager_.Initialize(zoneContext, sphere, player_.GetPosition());
 	RegisterZones();
 
+	// スタート地点。ParticleSystem::Initialize はフリーリストを初期化するので、エミッターを作る前に1回だけ呼ぶ
+	// Data(Assets/Binary/StartPoint.bin)は StartPoint のコンストラクタで読み込む
+	cubeParticle_.Initialize(computeContext_);
+	cubeParticle_.SetCamera(cameraController_.GetCamera());
+	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, engine_->GetTextureManager(), modelManager);
+
 	// ImGuiManagerに描画関数を登録する
 	imguiManager_->Add([&]() {
 		cameraController_.DrawImGui();
@@ -57,20 +64,12 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 }
 
 void SpaceGame::RegisterZones() {
-	// 配置(位置・半径・高さ・クールダウン)はEditorで編集でき、ここの値はファイルに無いときの既定値になる
-	SpaceZoneLayout sample1;
-	sample1.position = { 0.0f, -2.0f, 20.0f };
-	sample1.radius = 5.0f;
-	sample1.height = 5.0f;
-	sample1.cooldown = 3.0f;
-	zoneManager_.AddZone<SampleZoneEvent>("Sample1", sample1);
-
-	SpaceZoneLayout sample2;
-	sample2.position = { 25.0f, -2.0f, 45.0f };
-	sample2.radius = 6.0f;
-	sample2.height = 8.0f;
-	sample2.cooldown = 5.0f;
-	zoneManager_.AddZone<SampleZoneEvent>("Sample2", sample2);
+	SpaceZoneLayout train;
+	train.position = { -20.0f, -2.0f, 30.0f };
+	train.radius = 5.0f;
+	train.height = 6.0f;
+	train.cooldown = 3.0f;
+	zoneManager_.AddZone<TrainZone>("Train", train);
 }
 
 void SpaceGame::Update(float deltaTime) {
@@ -90,7 +89,14 @@ void SpaceGame::Update(float deltaTime) {
 	// プレイヤー移動の後に判定する。Interactしたフレームはイベントの開始だけ行う
 	zoneManager_.Update(deltaTime, inputState_);
 
+	// パーティクル(Requestされたグラフ -> UpdateGraph の順に Compute へ積む)
+	cubeParticle_.Update(computeContext_);
+
 	UpdateRenderers();
+}
+
+void SpaceGame::DrawParticle() {
+	cubeParticle_.Draw(directContext_);
 }
 
 void SpaceGame::Draw() {
@@ -116,6 +122,8 @@ void SpaceGame::DrawImGui() {
 	ImGui::End();
 #endif
 	zoneManager_.DrawImGui();
+	// エミッターの位置の編集と、Data の保存・読み込みボタン
+	startPoint_->DrawImGui();
 }
 
 InputDevice SpaceGame::GetActiveDevice() const {
@@ -127,6 +135,9 @@ void SpaceGame::SaveConfigs() const {
 	player_.SaveConfig();
 	cameraController_.SaveConfig();
 	zoneManager_.Save();
+	if (startPoint_) {
+		startPoint_->SaveData();
+	}
 }
 
 SpaceInput SpaceGame::MakeInput() const {
