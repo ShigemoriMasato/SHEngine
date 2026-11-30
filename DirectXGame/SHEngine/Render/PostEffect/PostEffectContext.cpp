@@ -77,6 +77,30 @@ void PostEffectContext::End(SHEngine::Screen::IDisplay* output) {
 	auto dcc = engine_->GetDirectCommandContext();
 
 	dcc->SetRenderTarget(destination_);
+	DrawCopy(dcc);
+
+	CommonEnd();
+}
+
+void PostEffectContext::End(SHEngine::Screen::IDisplay* output, const Vector2& viewportMin, const Vector2& viewportSize) {
+	if (!source_ || !destination_ || !output) {
+		CommonEnd();
+		return;
+	}
+
+	destination_ = output;
+
+	auto dcc = engine_->GetDirectCommandContext();
+
+	// クリアせず、矩形のビューポートだけを設定する
+	dcc->SetRenderTarget(destination_, false, false);
+	destination_->SetViewport(dcc, viewportMin, viewportSize);
+	DrawCopy(dcc);
+
+	CommonEnd();
+}
+
+void PostEffectContext::DrawCopy(DCC* dcc) {
 	renderer_->ResetGPUBuffers();
 	renderer_->SetPS("PostEffect/Copy.PS.hlsl");
 	renderer_->SetVS("PostEffect/PostEffect.VS.hlsl");
@@ -84,8 +108,6 @@ void PostEffectContext::End(SHEngine::Screen::IDisplay* output) {
 	renderer_->SetUseTexture(true);
 	renderer_->SetSampler(SHEngine::PSO::SamplerID::ClampClamp_MinMagNearest);
 	renderer_->Draw(dcc);
-
-	CommonEnd();
 }
 
 SHEngine::GPUBuffer* PostEffectContext::GetSourceIndex() const {

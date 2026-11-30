@@ -62,6 +62,16 @@ void SHEngine::Screen::WindowsAPI::Initialize(WindowDesc& desc, HINSTANCE hInsta
 	ShowWindow(hwnd_, SW_SHOW);
 }
 
+bool SHEngine::Screen::WindowsAPI::ConsumeResizeRequest(int& width, int& height) {
+	if (!resizeRequested_) {
+		return false;
+	}
+	resizeRequested_ = false;
+	width = requestedWidth_;
+	height = requestedHeight_;
+	return true;
+}
+
 LRESULT CALLBACK SHEngine::Screen::WindowsAPI::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 
 	auto it = windowMap.find(hwnd);
@@ -72,6 +82,17 @@ LRESULT CALLBACK SHEngine::Screen::WindowsAPI::WindowProc(HWND hwnd, UINT msg, W
 
 		it->second->width_ = rc.right - rc.left;
 		it->second->height_ = rc.bottom - rc.top;
+
+		// 最小化(0サイズ)ではリサイズしない。ドラッグ中に何度来ても最後のサイズだけを使う
+		if (msg == WM_SIZE && wparam != SIZE_MINIMIZED) {
+			const int width = LOWORD(lparam);
+			const int height = HIWORD(lparam);
+			if (width > 0 && height > 0) {
+				it->second->resizeRequested_ = true;
+				it->second->requestedWidth_ = width;
+				it->second->requestedHeight_ = height;
+			}
+		}
 
 		if (msg == WM_DESTROY) {
 			it->second->logger_->info("Window is pushed Close Button.");

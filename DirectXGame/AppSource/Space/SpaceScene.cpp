@@ -27,14 +27,30 @@ std::unique_ptr<IScene> SpaceScene::Update() {
 	if (key[Key::Escape]) {
 		commonData_->shutDown_ = true;
 	}
+	if (key[Key::Debug12]) {
+		commonData_->display->RequestScreenshot("SpaceScene/GameScreen");
+	}
 #endif
 
 	return std::unique_ptr<IScene>();
 }
 
 void SpaceScene::Draw() {
-	// 背景はDisplayのClearColor(黒)で塗りつぶす
-	DefaultPreDraw();
+	// パーティクル。Compute の結果を待ってから描画し、描画が終わるまで次の Compute を待たせる
+	{
+		auto fence = computeContext_->MiddleExecute();
+		directContext_->WaitFenceInCPU(fence);
+
+		// 背景はDisplayのClearColor(黒)で塗りつぶす
+		DefaultPreDraw();
+		spaceGame_->DrawParticle();
+
+		fence = directContext_->MiddleExecute();
+		computeContext_->WaitFenceInCPU(fence);
+	}
+
+	// MiddleExecute でコマンドリストが切り替わるので、クリアせずに設定し直す
+	directContext_->SetRenderTarget(commonData_->display.get(), false);
 
 	spaceGame_->Draw();
 

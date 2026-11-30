@@ -63,10 +63,15 @@ namespace SHEngine::Screen {
 		// @brief D&Dに突貫工事で対応したDisplayの描画。将来keyを配列にして、返り値もわかりやすくする。多分。
 		const ImGuiPayload* DrawImGuiWithDD(std::string key);
 
-		// @brief ImGui上でのカーソル位置を取得する
-		// @param cursorPos ウィンドウ基準のカーソル位置
-		// @return ImGui上でのカーソル位置 | ImGuiが使われていない時はcursorPosをそのまま返す。
+		// @brief 表示された矩形を基準に、カーソル位置をテクスチャ上の位置へ変換する
+		// @param cursorPos ウィンドウ(クライアント)基準のカーソル位置
+		// @return テクスチャ上のカーソル位置(テクスチャサイズの範囲に収める) | 表示矩形が未設定ならcursorPosをそのまま返す。
 		Vector2 GetCursorPos(Vector2 cursorPos) override;
+
+		// @brief このDisplayを表示した矩形を設定する。描いた側が呼ぶ(ImGuiならDrawImGui、スワップチェーンへ直接描くなら描画した処理)
+		// @param pos 左上。ImGuiで描いた場合はImGuiの座標(マルチビューポートではデスクトップ座標)、それ以外はクライアント座標
+		// @param size 表示サイズ
+		void SetPresentRect(const Vector2& pos, const Vector2& size);
 
 		// @brief ImGui上でカーソルがDisplayの上にあるかどうか
 		// @return カーソルがDisplayの上にあるときtrue、そうでないときfalse | ImGuiが使われていないときは常にtrueを返す。
@@ -77,8 +82,8 @@ namespace SHEngine::Screen {
 		// @return まだ描画していない、またはImGuiを使っていないときはnullptr
 		ImDrawList* GetImGuiDrawList() const { return imguiDrawList_; }
 
-		Vector2 GetPos() override { return imguiPos_; }
-		Vector2 GetSize() override { return { imguiWidth_, imguiHeight_ }; }
+		Vector2 GetPos() override { return presentPos_; }
+		Vector2 GetSize() override { return presentSize_; }
 
 	private:
 
@@ -105,10 +110,10 @@ namespace SHEngine::Screen {
 		int width_ = -1;
 		int height_ = -1;
 
-		float imguiWidth_ = 0;
-		float imguiHeight_ = 0;
+		// 最後に表示された矩形(SetPresentRectで設定する)
+		Vector2 presentPos_ = { 0.0f, 0.0f };
+		Vector2 presentSize_ = { 0.0f, 0.0f };
 
-		Vector2 imguiPos_ = { 0.0f, 0.0f };
 		ImDrawList* imguiDrawList_ = nullptr;
 
 		bool isOffScreen_ = true;

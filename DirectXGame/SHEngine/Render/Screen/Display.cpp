@@ -99,9 +99,7 @@ void SHEngine::Screen::Display::DrawImGui() {
 
 		if (i == 0) {
 			ImVec2 windowPos = ImGui::GetItemRectMin();
-			imguiWidth_ = imageSize.x;
-			imguiHeight_ = imageSize.y;
-			this->imguiPos_ = { windowPos.x, windowPos.y };
+			SetPresentRect({ windowPos.x, windowPos.y }, { imageSize.x, imageSize.y });
 			isForcus_ = ImGui::IsWindowFocused();
 
 			auto drawList = ImGui::GetWindowDrawList();
@@ -142,11 +140,8 @@ const ImGuiPayload* SHEngine::Screen::Display::DrawImGuiWithDD(std::string key) 
 
 			isForcus_ = ImGui::IsWindowFocused();
 
-			imguiWidth_ = imageSize.x;
-			imguiHeight_ = imageSize.y;
-
 			ImVec2 min = ImGui::GetItemRectMin();
-			imguiPos_ = { min.x, min.y };
+			SetPresentRect({ min.x, min.y }, { imageSize.x, imageSize.y });
 
 			if (ImGui::BeginDragDropTarget()) {
 				auto tmp = ImGui::AcceptDragDropPayload(key.c_str());
@@ -168,35 +163,35 @@ const ImGuiPayload* SHEngine::Screen::Display::DrawImGuiWithDD(std::string key) 
 	return payload;
 }
 
+void SHEngine::Screen::Display::SetPresentRect(const Vector2& pos, const Vector2& size) {
+	presentPos_ = pos;
+	presentSize_ = size;
+}
+
 Vector2 SHEngine::Screen::Display::GetCursorPos(Vector2 windowCursor) {
+	// まだ表示されていない(矩形が未設定)
+	if (presentSize_.x <= 0.0f || presentSize_.y <= 0.0f) {
+		return windowCursor;
+	}
+
+	Vector2 presentPos = presentPos_;
 #ifdef USE_IMGUI
-
-	ImGui::Begin(windowName_.c_str());
-	ImVec2 windowPos = { imguiPos_.x, imguiPos_.y };
-	ImVec2 windowSize = { imguiWidth_, imguiHeight_ };
-	ImGui::End();
-
-	// マルチビューポートでは imguiPos_ がデスクトップ座標になるため、
+	// マルチビューポートでは ImGui で描いた矩形がデスクトップ座標になるため、
 	// windowCursor と同じメインウィンドウのクライアント座標に揃える
 	const ImVec2 mainPos = ImGui::GetMainViewport()->Pos;
-	windowPos.x -= mainPos.x;
-	windowPos.y -= mainPos.y;
-
-	//ウィンドウ基準のカーソル位置をImGui上の位置に変換
-	Vector2 imguiCursor;
-	imguiCursor.x = (windowCursor.x - windowPos.x) / windowSize.x * width_;
-	imguiCursor.y = (windowCursor.y - windowPos.y) / windowSize.y * height_;
-
-	imguiCursor = {
-		std::clamp(imguiCursor.x, 0.0f, static_cast<float>(width_)),
-		std::clamp(imguiCursor.y, 0.0f, static_cast<float>(height_))
-	};
-
-	return imguiCursor;
-
+	presentPos.x -= mainPos.x;
+	presentPos.y -= mainPos.y;
 #endif
 
-	return windowCursor;
+	// 表示された矩形の中の割合 → テクスチャ上の位置
+	Vector2 textureCursor;
+	textureCursor.x = (windowCursor.x - presentPos.x) / presentSize_.x * width_;
+	textureCursor.y = (windowCursor.y - presentPos.y) / presentSize_.y * height_;
+
+	return {
+		std::clamp(textureCursor.x, 0.0f, static_cast<float>(width_)),
+		std::clamp(textureCursor.y, 0.0f, static_cast<float>(height_))
+	};
 }
 
 bool SHEngine::Screen::Display::IsHovering() {

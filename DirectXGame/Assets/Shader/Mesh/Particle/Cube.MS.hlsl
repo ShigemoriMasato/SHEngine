@@ -7,6 +7,7 @@ static const uint CUBES_PER_GROUP = THREAD_GROUP_SIZE;
 struct VertexOutput
 {
     float4 position : SV_POSITION;
+    float2 uv : UV0;
     uint instanceID : INSTANCE0;
 };
 

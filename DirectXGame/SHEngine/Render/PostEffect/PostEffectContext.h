@@ -22,6 +22,13 @@ public:
 	// @param output display以外に絵を移したい場合に入力する。nullptrならdisplayにもどる
 	void End(SHEngine::Screen::IDisplay* output = nullptr);
 
+	// @brief outputの一部の矩形にだけ絵を移して終了する(レターボックス表示など)。
+	// outputのクリアは行わないので、余白の塗りつぶしは呼び出し側で行うこと
+	// @param output 出力先
+	// @param viewportMin 描画する矩形の左上(outputのピクセル座標)
+	// @param viewportSize 描画する矩形のサイズ
+	void End(SHEngine::Screen::IDisplay* output, const Vector2& viewportMin, const Vector2& viewportSize);
+
 
 public:// PostEffectで使用する関数群
 
@@ -43,6 +50,9 @@ public:// PostEffectで使用する関数群
 private:
 
 	void CommonEnd();
+
+	// @brief sourceの絵を、現在のレンダーターゲット・ビューポートへコピーする
+	void DrawCopy(DCC* dcc);
 
 	static inline std::unique_ptr<SHEngine::GPUBuffer> vertexPos_;
 	static inline std::unique_ptr<SHEngine::GPUBuffer> vertexUV_;

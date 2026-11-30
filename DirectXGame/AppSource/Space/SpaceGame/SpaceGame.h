@@ -10,6 +10,9 @@
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <Space/SpaceGame/Zone/SpaceZoneManager.h>
+#include <Space/SpaceGame/StartPoint/StartPoint.h>
+#include <Particle/ParticleSystem.h>
+#include <memory>
 
 class KeyManager;
 class ImGuiWindowManager;
@@ -30,6 +33,8 @@ public:
 	void Update(float deltaTime);
 
 	void Draw();
+	/// @brief パーティクルの描画。Compute の完了待ちと Direct の実行は呼び出し側で行う
+	void DrawParticle();
 	void DrawImGui();
 	/// @brief ゲーム画面(Display)の上に重ねるImGui。Displayの描画の後に呼ぶ
 	void DrawViewportImGui();
@@ -58,6 +63,7 @@ private:
 	// ================- 外部(非所有) -================
 	SHEngine::Engine* engine_ = nullptr;
 	SHEngine::DirectCommandContext* directContext_ = nullptr;
+	SHEngine::ComputeCommandContext* computeContext_ = nullptr;
 	SHEngine::Input* engineInput_ = nullptr;
 	const KeyManager* keyManager_ = nullptr;
 	ImGuiWindowManager* imguiManager_ = nullptr;
@@ -68,6 +74,12 @@ private:
 	SpaceInput inputState_{};
 	// 緑のエリア。イベントへ player_ / cameraController_ / inputState_ を渡すため、それらより後に宣言する
 	SpaceZoneManager zoneManager_;
+
+	// ================- パーティクル -================
+	static constexpr uint32_t kCubeParticleCount = 1024 * 64;
+	ParticleSystem cubeParticle_{ kCubeParticleCount, true };
+	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
+	std::unique_ptr<StartPoint> startPoint_;
 
 	// ================- 描画 -================
 	InstancedModelRenderer playerRenderer_;
