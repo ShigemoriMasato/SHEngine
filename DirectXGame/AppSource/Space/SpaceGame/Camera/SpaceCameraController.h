@@ -1,5 +1,6 @@
 #pragma once
 #include <Camera/Camera.h>
+#include <Camera/DebugCamera.h>
 #include <Utility/Easing.h>
 #include <Utility/Vector.h>
 #include <Space/SpaceGame/Camera/CameraProfile.h>
@@ -33,6 +34,8 @@ struct SpaceCameraConfig {
 class SpaceCameraController {
 public:
 
+	SpaceCameraController(SHEngine::Input* input);
+
 	/// @param screenSize 描画先の解像度(アスペクト比に使う)
 	/// @param target 初期の注視点。最初は補間せず即座に合わせる
 	void Initialize(const Vector2& screenSize, const Vector3& target);
@@ -54,12 +57,17 @@ public:
 	const std::string& GetActiveProfileName() const { return profiles_.Get(activeIndex_).name; }
 	bool IsBlending() const { return blending_; }
 
-	const Camera* GetCamera() const { return &camera_; }
+	const Camera* GetCamera() const { return outputCamera_; }
 	const SpaceCameraConfig& GetConfig() const { return config_; }
 
 	/// @brief 水平方向の向き(ラジアン)。0で+Z、正でX+側へ回る
 	float GetYaw() const { return yaw_; }
 	float GetPitch() const { return pitch_; }
+
+	// スクリーンのリサイズが発生した時用
+	void ResizeScreen(const Vector2& screenSize);
+
+	void SwapDebugCamera();
 
 private:
 
@@ -102,6 +110,7 @@ private:
 	SpaceCameraConfig config_{};
 	CameraProfileSet profiles_;
 	Camera camera_;
+	Camera* outputCamera_ = nullptr;
 
 	Vector2 screenSize_ = { 1280.0f, 720.0f };
 
@@ -134,4 +143,7 @@ private:
 	float pingPongInterval_ = 2.0f;
 	float pingPongTimer_ = 0.0f;
 	std::string saveMessage_;
+
+private:
+	DebugCamera debugCamera_;
 };

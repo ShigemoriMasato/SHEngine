@@ -11,6 +11,22 @@ SHEngine::BufferContainer::~BufferContainer() {
 	// 子コンテナを先に破棄する(子のグループが親グループを参照しているため)
 	children_.clear();
 
+	// 所有していない子は生き残るので、親を外して最上位に移す
+	for (auto* child : linkedChildren_) {
+		child->parent_ = nullptr;
+		child->isLinkedToParent_ = false;
+		if (child->group_ != kNoGroup) {
+			ResourceRegistry::SetGroupParent(child->group_, kNoGroup);
+		}
+		child->ApplyResourceNames();
+	}
+	linkedChildren_.clear();
+
+	// 自分がSetParentで親につながっていれば、親の一覧から外す
+	if (parent_ && isLinkedToParent_) {
+		std::erase(parent_->linkedChildren_, this);
+	}
+
 	for (auto& entry : buffers_) {
 		ResourceRegistry::RemoveResource(entry.id);
 	}
@@ -37,6 +53,31 @@ void SHEngine::BufferContainer::ApplyResourceNames() {
 	for (auto& child : children_) {
 		child->ApplyResourceNames();
 	}
+	for (auto* child : linkedChildren_) {
+		child->ApplyResourceNames();
+	}
+}
+
+SHEngine::BufferContainer* SHEngine::BufferContainer::CheckConflictChild(std::string childName) {
+	// 既に登録してあるか
+	auto it = std::find_if(children_.begin(), children_.end(), [&](const std::unique_ptr<BufferContainer>& container)->bool {
+		return container->GetName() == childName;
+		});
+	// 登録されていたらそれを使う
+	if (it != children_.end()) {
+		return (*it).get();
+	}
+
+	// SetParent側を調べる
+	auto itLinked = std::find_if(linkedChildren_.begin(), linkedChildren_.end(), [&](const BufferContainer* container)->bool {
+		return container->GetName() == childName;
+		});
+	if (itLinked != linkedChildren_.end()) {
+		//所有権の問題でややこしくなるため、assertで止めてしまう
+		throw "Conflict LinkedChild. Please Rename.";
+	}
+
+	return nullptr;
 }
 
 void SHEngine::BufferContainer::Erase(GPUBuffer*& buffer) {
@@ -53,12 +94,44 @@ void SHEngine::BufferContainer::Erase(GPUBuffer*& buffer) {
 }
 
 SHEngine::BufferContainer* SHEngine::BufferContainer::CreateChild(const std::string& name) {
-	auto& child = children_.emplace_back(std::make_unique<BufferContainer>(32, name.empty() ? "Child" : name));
+	std::string factName = name.empty() ? "Child" : name;
+	auto alreadyChild = CheckConflictChild(factName);
+	if (alreadyChild) {
+		return alreadyChild;
+	}
+	auto& child = children_.emplace_back(std::make_unique<BufferContainer>(32, factName));
 	child->parent_ = this;
 	child->hidden_ = hidden_;
 	ResourceRegistry::SetGroupParent(child->group_, GetParentGroupForChild());
 	child->ApplyResourceNames();
 	return child.get();
+}
+
+void SHEngine::BufferContainer::SetParent(BufferContainer* parent) {
+	assert((!parent_ || isLinkedToParent_) && "BufferContainer::SetParent: CreateChildで作られたコンテナの親は変更できない");
+	assert(parent != this);
+
+	auto alreadyChild = CheckConflictChild(parent->name_);
+	if (alreadyChild) {
+		throw "Conflict LinkedChild. Please Rename.";
+	}
+
+	// 前の親から外す
+	if (parent_) {
+		std::erase(parent_->linkedChildren_, this);
+	}
+
+	parent_ = parent;
+	isLinkedToParent_ = parent != nullptr;
+	if (parent_) {
+		parent_->linkedChildren_.push_back(this);
+	}
+
+	if (group_ != kNoGroup) {
+		ResourceRegistry::SetGroupParent(group_, parent_ ? parent_->GetParentGroupForChild() : kNoGroup);
+	}
+
+	ApplyResourceNames();
 }
 
 void SHEngine::BufferContainer::SetName(const std::string& name) {
@@ -75,6 +148,9 @@ void SHEngine::BufferContainer::SetName(const std::string& name) {
 		}
 		// 子グループの親も付け替える
 		for (auto& child : children_) {
+			ResourceRegistry::SetGroupParent(child->group_, group_);
+		}
+		for (auto* child : linkedChildren_) {
 			ResourceRegistry::SetGroupParent(child->group_, group_);
 		}
 	}

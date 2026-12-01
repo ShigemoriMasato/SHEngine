@@ -41,8 +41,8 @@ enum class Key {
 	// Debug -===========
 
 	Restart,//リスタートキー
-	Debug1,
-	Debug2,
+	Debug1,// 強制リセットの風潮
+	Debug2,// カメラ関係の風潮
 	Debug3,
 
 	Debug12,

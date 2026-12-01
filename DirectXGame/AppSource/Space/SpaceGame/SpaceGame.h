@@ -10,8 +10,10 @@
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <Space/SpaceGame/Zone/SpaceZoneManager.h>
-#include <Space/SpaceGame/StartPoint/StartPoint.h>
+#include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
 #include <Particle/ParticleSystem.h>
+#include <Tool/BezierEditor/BezierEditor.h>
+#include <Tool/PathProfileEditor/PathProfileEditor.h>
 #include <memory>
 
 class KeyManager;
@@ -22,9 +24,17 @@ class ImGuiWindowManager;
 class SpaceGame {
 public:
 
+	struct InitElement {
+		SHEngine::Engine* engine;
+		const KeyManager* keyManager;
+		ImGuiWindowManager* imguiManager;
+		BezierEditor* bezierEditor;
+		PathProfileEditor* pathProfileEditor;
+	};
+
 	/// @param keyManager 入力取得用(非所有, 更新は呼び出し側)
 	/// @param imguiManager 調整ウィンドウ登録先(非所有)
-	SpaceGame(SHEngine::Engine* engine, const KeyManager* keyManager, ImGuiWindowManager* imguiManager);
+	SpaceGame(const InitElement& element);
 	~SpaceGame();
 
 	/// @param screenSize 描画先の解像度
@@ -67,6 +77,8 @@ private:
 	SHEngine::Input* engineInput_ = nullptr;
 	const KeyManager* keyManager_ = nullptr;
 	ImGuiWindowManager* imguiManager_ = nullptr;
+	BezierEditor* bezierEditor_ = nullptr;
+	PathProfileEditor* pathProfileEditor_ = nullptr;
 
 	// ================- ゲーム -================
 	SpacePlayer player_;
@@ -76,7 +88,7 @@ private:
 	SpaceZoneManager zoneManager_;
 
 	// ================- パーティクル -================
-	static constexpr uint32_t kCubeParticleCount = 1024 * 64;
+	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;
 	ParticleSystem cubeParticle_{ kCubeParticleCount, true };
 	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;

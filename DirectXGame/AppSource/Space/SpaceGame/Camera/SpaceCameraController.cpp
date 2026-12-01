@@ -106,6 +106,11 @@ void SpaceCameraConfig::Validate() {
 // SpaceCameraController
 // ================================================================
 
+SpaceCameraController::SpaceCameraController(SHEngine::Input* input) {
+	debugCamera_.Initialize(input);
+	outputCamera_ = &camera_;
+}
+
 void SpaceCameraController::Initialize(const Vector2& screenSize, const Vector3& target) {
 	// 旧形式(v1)の設定しか無い場合は、その値から操作系と Default プロファイルを作る
 	CameraProfile legacyProfile{};
@@ -166,6 +171,8 @@ void SpaceCameraController::Update(float deltaTime, const Vector3& target, const
 
 	ApplyProjection();
 	ApplyMatrix();
+
+	debugCamera_.Update();
 }
 
 bool SpaceCameraController::SetProfile(const std::string& name) {
@@ -192,6 +199,18 @@ bool SpaceCameraController::SetProfile(const std::string& name, float blendSecon
 	}
 	StartTransition(index, blendSeconds > 0.0f, blendSeconds, profiles_.Get(index).easing);
 	return true;
+}
+
+void SpaceCameraController::ResizeScreen(const Vector2& screenSize) {
+	screenSize_ = screenSize;
+}
+
+void SpaceCameraController::SwapDebugCamera() {
+	if (outputCamera_ == &camera_) {
+		outputCamera_ = &debugCamera_;
+		return;
+	}
+	outputCamera_ = &camera_;
 }
 
 void SpaceCameraController::SaveConfig() const {

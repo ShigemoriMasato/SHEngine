@@ -44,6 +44,11 @@ std::string ImGuiWindowManager::Add(std::function<void()> drawImGui, const std::
 		pos = factGroup.find('/', pos + 1);
 	}
 
+	// 既に登録されている場合は何もしない
+	if (branch->contains(name)) {
+		return factGroup + name;
+	}
+
 	branch->emplace(name, Branch{ Conf{false}, {} });
 
 	drawImGuiList_[factGroup + name] = drawImGui;
