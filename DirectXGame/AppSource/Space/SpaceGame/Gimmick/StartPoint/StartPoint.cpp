@@ -4,20 +4,54 @@
 #include <algorithm>
 #include <exception>
 #include <Utility/MatrixFactory.h>
+#include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
 
-StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
-	// 親(ParticleSystem)のコンテナから子コンテナを作る
-	SHEngine::BufferContainer* container = cubeParticle->GetBufferContainer()->CreateChild("StartPoint");
-	(void)container;
-
+StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor) {
+	// 親のコンテナから子コンテナを作る
+	auto parent = cubeParticle->GetBufferContainer();
+	container_ = parent->CreateChild("StartPoint");
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
 
-	bezierEditor_ = std::make_unique<BezierEditor>();
-	pathProfileEditor_ = std::make_unique<PathProfileEditor>(textureManager, modelManager, bezierEditor_.get());
+	container_->Create(BufferType::SRV_UAV, sizeof(Vector3), kParticleCount, BufferNum::Single, "RoadPosition");
+	container_->Create(BufferType::SRV_UAV, sizeof(Vector4) / 2, kParticleCount, BufferNum::Single, "RoadColor");
+	
+	initializeTrigger_ = emitter_->CreateTrigger("Initialize");
+	wallTrigger_ = emitter_->CreateTrigger("Wall");
+	brokenTrigger_ = emitter_->CreateTrigger("Broken");
+	roadTrigger_ = emitter_->CreateTrigger("Road");
+
+	bezierEditor_ = bezierEditor;
+	pathProfileEditor_ = pathProfileEditor;
 
 	LoadData();
 	ApplyParentMatrix();
+}
+
+void StartPoint::Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
+#ifdef SH_RELEASE
+	SetupPathEmit(textureManager, modelManager);
+#endif
+
+#ifndef SH_RELEASE
+	textureManager_ = textureManager;
+	modelManager_ = modelManager;
+#endif
+
+	emitter_->Request("Initialize");
+}
+
+void StartPoint::Update() {
+#ifndef SH_RELEASE
+	const uint32_t pathRevision = bezierEditor_->GetRevision(bezierName_);
+	const uint32_t profileRevision = pathProfileEditor_->GetRevision(pathProfileName_);
+	if (pathRevision != pathRevision_ || profileRevision != profileRevision_) {
+		pathRevision_ = pathRevision;
+		profileRevision_ = profileRevision;
+
+		SetupPathEmit(textureManager_, modelManager_);
+	}
+#endif
 }
 
 void StartPoint::DrawImGui() {
@@ -40,6 +74,15 @@ void StartPoint::DrawImGui() {
 
 void StartPoint::ApplyParentMatrix() {
 	emitter_->SetParentMatrix(Matrix::MakeTranslationMatrix(data_.emitterPosition));
+}
+
+void StartPoint::SetupPathEmit(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
+	const BezierFrameLUT* lut = bezierEditor_->GetLUT(bezierName_);
+	const PathProfile* pathProfile = pathProfileEditor_->GetProfile(pathProfileName_);
+
+	if (lut && pathProfile) {
+		Particle::PathEmit::SetupPathEmit(initializeTrigger_, container_, *lut, *pathProfile, textureManager, modelManager, data_.pathDesc, &pathDebugInfo_);
+	}
 }
 
 bool StartPoint::SaveData() const {
@@ -73,8 +116,6 @@ void StartPoint::Data::Save(BinaryManager& manager) const {
 	manager.Register(kVersion);
 	manager.Register(wallSize);
 	manager.Register(emitterPosition);
-	manager.Register(pathName);
-	manager.Register(profileName);
 	manager.Register(pathDesc.particleScale);
 	manager.Register(pathDesc.maxAttempts);
 	manager.Register(pathDesc.seed);
@@ -86,8 +127,6 @@ bool StartPoint::Data::Load(BinaryManager& manager) {
 	}
 	manager.Reverse(wallSize);
 	manager.Reverse(emitterPosition);
-	manager.Reverse(pathName);
-	manager.Reverse(profileName);
 	manager.Reverse(pathDesc.particleScale);
 	manager.Reverse(pathDesc.maxAttempts);
 	manager.Reverse(pathDesc.seed);

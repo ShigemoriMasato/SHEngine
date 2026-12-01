@@ -7,13 +7,18 @@
 #include <cmath>
 #include <imgui/imgui.h>
 
-SpaceGame::SpaceGame(SHEngine::Engine* engine, const KeyManager* keyManager, ImGuiWindowManager* imguiManager)
-	: engine_(engine)
-	, directContext_(engine->GetDirectCommandContext())
-	, computeContext_(engine->GetComputeCommandContext())
-	, engineInput_(engine->GetInput())
-	, keyManager_(keyManager)
-	, imguiManager_(imguiManager) {
+SpaceGame::SpaceGame(const InitElement& element)
+	: engine_(element.engine)
+	, directContext_(element.engine->GetDirectCommandContext())
+	, computeContext_(element.engine->GetComputeCommandContext())
+	, engineInput_(element.engine->GetInput())
+	, keyManager_(element.keyManager)
+	, imguiManager_(element.imguiManager)
+	, bezierEditor_(element.bezierEditor)
+	, pathProfileEditor_(element.pathProfileEditor)
+	, cameraController_(engine_->GetInput()) {
+	cubeParticle_.Initialize(computeContext_);
+	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_);
 }
 
 SpaceGame::~SpaceGame() {
@@ -42,11 +47,7 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	zoneManager_.Initialize(zoneContext, sphere, player_.GetPosition());
 	RegisterZones();
 
-	// スタート地点。ParticleSystem::Initialize はフリーリストを初期化するので、エミッターを作る前に1回だけ呼ぶ
-	// Data(Assets/Binary/StartPoint.bin)は StartPoint のコンストラクタで読み込む
-	cubeParticle_.Initialize(computeContext_);
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
-	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, engine_->GetTextureManager(), modelManager);
 
 	// ImGuiManagerに描画関数を登録する
 	imguiManager_->Add([&]() {
@@ -75,6 +76,10 @@ void SpaceGame::RegisterZones() {
 void SpaceGame::Update(float deltaTime) {
 	inputState_ = MakeInput();
 
+	if (keyManager_->GetKeyStates()[Key::Debug2]) {
+		cameraController_.SwapDebugCamera();
+	}
+
 	// 移動方向は「現在のカメラの向き」基準にする(前フレームのカメラで決め、その後カメラを更新する)
 	// ゾーンのイベントがプレイヤー操作を奪っている間は移動入力を0にする(速度は減衰して止まる)
 	Vector2 moveWorld = ToWorldMove(inputState_.move);
@@ -84,6 +89,7 @@ void SpaceGame::Update(float deltaTime) {
 		vertical = 0.0f;
 	}
 	player_.Update(deltaTime, moveWorld, vertical);
+	startPoint_->Update();
 	cameraController_.Update(deltaTime, player_.GetPosition(), inputState_);
 
 	// プレイヤー移動の後に判定する。Interactしたフレームはイベントの開始だけ行う

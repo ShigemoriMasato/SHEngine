@@ -6,7 +6,8 @@
 class ParticleSystem {
 public:
 
-	ParticleSystem(uint32_t particleCount, bool isCube = false, const std::string& parent = "");
+	// @param parent バッファ一覧上の親コンテナ(所有権は渡さない)。nullptrなら最上位に "ParticleSystem" グループとして表示される
+	ParticleSystem(uint32_t particleCount, bool isCube = false, SHEngine::BufferContainer* parent = nullptr);
 
 	void Initialize(ICC* icc);
 	void Update(ICC* icc);

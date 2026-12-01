@@ -108,6 +108,8 @@ std::unique_ptr<IScene> TestScene::Update() {
 
 	grid_->Update(debugCamera_->GetCenter());
 
+	// ===================== 超えられない壁 =================================
+
 	// UpdateGraphで使うので、パーティクルの更新より先に送る
 	UpdateSpheres();
 
@@ -120,8 +122,6 @@ std::unique_ptr<IScene> TestScene::Update() {
 
 	// エディタの編集を反映する(Request は次の particleSystem_.Update で実行される)
 	UpdatePathEmit();
-
-	// ===================== 超えられない壁 =================================
 
 	commonData_->display->DrawImGui();
 	ImGuizmo::OriginalSetRect(commonData_->display.get());
@@ -139,6 +139,7 @@ void TestScene::Draw() {
 	auto window = commonData_->window.get();
 	auto display = commonData_->display.get();
 
+	//パーティクルの描画
 	{
 		auto fence = computeContext_->MiddleExecute();
 		directContext_->WaitFenceInCPU(fence);

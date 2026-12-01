@@ -27,4 +27,9 @@ private:
 
 	// ゲーム本体。ImGuiWindowManagerを非所有で参照するため、それより後に宣言する(先に破棄される)
 	std::unique_ptr<SpaceGame> spaceGame_ = nullptr;
+
+	std::unique_ptr<BezierEditor> bezierEditor_;
+	std::unique_ptr<PathProfileEditor> pathProfileEditor_;
+
+	std::unique_ptr<SHEngine::BufferContainer> container_;
 };

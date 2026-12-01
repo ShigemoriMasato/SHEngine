@@ -43,6 +43,12 @@ namespace SHEngine {
 		// @param name 子グループ名
 		BufferContainer* CreateChild(const std::string& name);
 
+		// @brief 所有権を渡さずに、一覧上の親グループだけを設定する(寿命は呼び出し側で管理する)
+		// @param parent 親コンテナ。nullptrで親を外す。CreateChildで作られたコンテナには使えない
+		// @note どちらが先に破棄されても安全(親が先に破棄されたら最上位に移る)
+		void SetParent(BufferContainer* parent);
+		BufferContainer* GetParent() const { return parent_; }
+
 		// @brief グループ名を設定する。"Unnamed" に入っていたバッファは自分のグループに移る
 		void SetName(const std::string& name);
 		const std::string& GetName() const { return name_; }
@@ -61,6 +67,8 @@ namespace SHEngine {
 		GroupID GetParentGroupForChild() const { return GetTargetGroup(); }
 		// @brief 作成済みバッファ(子コンテナも含む)のID3D12Resourceに "グループ/名前" を付け直す
 		void ApplyResourceNames();
+		// @brief 子供の名前が既にあるものと重複していないか
+		BufferContainer* CheckConflictChild(std::string childName);
 
 		struct Entry {
 			std::unique_ptr<GPUBuffer> buffer;
@@ -69,7 +77,11 @@ namespace SHEngine {
 		std::vector<Entry> buffers_;
 
 		std::vector<std::unique_ptr<BufferContainer>> children_;
+		// SetParentで自分を親にした(所有していない)子コンテナ
+		std::vector<BufferContainer*> linkedChildren_;
 		BufferContainer* parent_ = nullptr;
+		// parent_がSetParentで設定された(所有されていない)親かどうか
+		bool isLinkedToParent_ = false;
 
 		std::string name_;
 		// 自分専用のグループ(名前を付けたときに作られる)。なければUnnamedに入る

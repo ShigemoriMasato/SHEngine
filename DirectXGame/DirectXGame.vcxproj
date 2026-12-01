@@ -177,7 +177,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceGame\Zone\SpaceZoneManager.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Zone\SpaceZoneRenderer.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Zone\Events\TrainZone.cpp" />
-    <ClCompile Include="AppSource\Space\SpaceGame\StartPoint\StartPoint.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartPoint.cpp" />
     <ClCompile Include="GameEngine\Particle\Emitter.cpp" />
     <ClCompile Include="GameEngine\Particle\EmitFunc\InnerModel.cpp" />
     <ClCompile Include="GameEngine\Particle\EmitFunc\PathEmit.cpp" />
@@ -217,7 +217,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Space\SpaceGame\Zone\SpaceZoneManager.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Zone\SpaceZoneRenderer.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Zone\Events\TrainZone.h" />
-    <ClInclude Include="AppSource\Space\SpaceGame\StartPoint\StartPoint.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartPoint.h" />
     <ClInclude Include="GameEngine\Particle\Emitter.h" />
     <ClInclude Include="GameEngine\Particle\EmitFunc\InnerModel.h" />
     <ClInclude Include="GameEngine\Particle\EmitFunc\PathEmit.h" />

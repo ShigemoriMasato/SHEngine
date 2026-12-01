@@ -24,15 +24,15 @@ void IScene::DefaultPostDraw() {
 	ImGuizmo::OriginalSetRect(display);
 	DrawViewportImGui();
 
-	ImGui::Begin("System");
-	float deltatime = engine_->GetDeltaTime();
-	ImGui::Text("FPS: %.2f", 1.0f / deltatime);
-	ImGui::End();
-
 	// ComputeShaderの実行順・割り当て (ComputeGraph ウィンドウ)。選択モードを開始するのでResourceRegistryより先に呼ぶ
 	SHEngine::ComputeGraphRegistry::DrawImGui();
 	// GPUBuffer・テクスチャの一覧 (Resource / Value ウィンドウ)
 	SHEngine::ResourceRegistry::DrawImGui();
+
+	ImGui::Begin("System");
+	float deltatime = engine_->GetDeltaTime();
+	ImGui::Text("FPS: %.2f", 1.0f / deltatime);
+	ImGui::End();
 #endif
 
 #ifndef USE_IMGUI
