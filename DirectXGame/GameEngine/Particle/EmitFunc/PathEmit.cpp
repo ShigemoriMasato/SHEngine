@@ -27,14 +27,14 @@ namespace {
 
 	/// @brief PathCommon.hlsli の PathEmitConfig と同じ並び
 	struct GPUConfig {
+		float particleScale;
 		uint32_t frameCount;
 		uint32_t closed;
 		float pathLength;
-		float frameSpacing;
 
+		float frameSpacing;
 		uint32_t seed;
 		uint32_t maxAttempts;
-		float particleScale;
 		uint32_t continuousPartCount;
 
 		uint32_t continuousParticleCount;

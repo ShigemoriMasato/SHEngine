@@ -50,6 +50,9 @@ std::unique_ptr<IScene> SpaceScene::Update() {
 	if (key[Key::Escape]) {
 		commonData_->shutDown_ = true;
 	}
+	if (key[Key::Debug1]) {
+		spaceGame_->Initialize(commonData_->display->GetSize());
+	}
 	if (key[Key::Debug12]) {
 		commonData_->display->RequestScreenshot("SpaceScene/GameScreen");
 	}

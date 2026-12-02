@@ -49,6 +49,8 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 
+	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
+
 	// ImGuiManagerに描画関数を登録する
 	imguiManager_->Add([&]() {
 		cameraController_.DrawImGui();

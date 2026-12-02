@@ -14,24 +14,32 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bez
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
 
 	container_->Create(BufferType::SRV_UAV, sizeof(Vector3), kParticleCount, BufferNum::Single, "RoadPosition");
+	container_->Create(BufferType::SRV_UAV, sizeof(Vector3), kParticleCount, BufferNum::Single, "RoadRotation");
 	container_->Create(BufferType::SRV_UAV, sizeof(Vector4) / 2, kParticleCount, BufferNum::Single, "RoadColor");
+	container_->Create(BufferType::SRV_UAV, sizeof(Vector3), kParticleCount, BufferNum::Single, "WallPosition");
+	container_->Create(BufferType::CBV, sizeof(Vector4) / 2, 1, BufferNum::MatchSwapChain, "AddColor");
+	container_->Create(BufferType::SRV_UAV, sizeof(Vector3), kParticleCount, BufferNum::Single, "WallStress");
+
+	auto wallSizeBuffer = container_->Create(BufferType::CBV, sizeof(uint32_t) * 2, 1, BufferNum::MatchSwapChain, "WallSize");
+	uint32_t wallSize[2] = { 64, 128 };
+	wallSizeBuffer->CopyBuffer(wallSize, sizeof(wallSize));
 	
 	initializeTrigger_ = emitter_->CreateTrigger("Initialize");
 	wallTrigger_ = emitter_->CreateTrigger("Wall");
 	brokenTrigger_ = emitter_->CreateTrigger("Broken");
 	roadTrigger_ = emitter_->CreateTrigger("Road");
 
+
 	bezierEditor_ = bezierEditor;
 	pathProfileEditor_ = pathProfileEditor;
 
 	LoadData();
+	data_.pathDesc.particleScale = 0.1f;
 	ApplyParentMatrix();
 }
 
 void StartPoint::Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
-#ifdef SH_RELEASE
 	SetupPathEmit(textureManager, modelManager);
-#endif
 
 #ifndef SH_RELEASE
 	textureManager_ = textureManager;
