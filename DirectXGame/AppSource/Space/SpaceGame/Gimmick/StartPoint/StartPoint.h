@@ -51,7 +51,7 @@ private:
 		void Validate();
 	};
 
-	static constexpr int kParticleCount = 1024;
+	static constexpr uint32_t kParticleCount = 128 * 128 * 2;
 
 	const std::string bezierName_ = "StartPoint";
 	const std::string pathProfileName_ = "StartPoint";

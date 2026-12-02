@@ -65,6 +65,7 @@ BezierEditor::BezierEditor() {
 		SelectItem(0);
 	}
 	BezierEditorLog::Get()->info("BezierEditor initialized: {} path(s) in {}", items_.size(), BezierPathIO::GetDirectory());
+	Update();
 }
 
 BezierEditor::~BezierEditor() {

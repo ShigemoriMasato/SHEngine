@@ -15,14 +15,14 @@ cbuffer ParticleCount : register(b0)
 // C++ の Particle::PathEmit::GPUConfig と同じ並び
 cbuffer PathEmitConfig : register(b1)
 {
+    float particleScale;
     uint frameCount;            // frames の数
     uint closed;                // 1 なら閉じた曲線 (距離がループする)
     float pathLength;           // 曲線の全長[m]
-    float frameSpacing;         // frames の間隔[m]
 
+    float frameSpacing;         // frames の間隔[m]
     uint seed;
     uint maxAttempts;           // 連続: マスクの外を引いたときの引き直し回数の上限
-    float particleScale;
     uint continuousPartCount;   // parts[0, continuousPartCount) が連続
 
     uint continuousParticleCount;   // 連続の部品のパーティクルの合計 (= 周期の部品の開始位置)

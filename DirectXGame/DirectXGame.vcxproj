@@ -167,7 +167,6 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.cpp" />
     <ClCompile Include="AppSource\UI\SideBox.cpp" />
     <ClCompile Include="AppSource\Common\DeltaTime\DeltaTimeManager.cpp" />
-    <ClCompile Include="AppSource\FireWorks\FireWorksScene.cpp" />
     <ClCompile Include="AppSource\Space\SpaceScene.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\SpaceGame.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Player\SpacePlayer.cpp" />
@@ -189,7 +188,6 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="GameEngine\Particle\System\ParticleRenderer.cpp" />
     <ClCompile Include="GameEngine\Particle\ParticleSystem.cpp" />
     <ClCompile Include="GameEngine\Particle\System\ParticleProcessor.cpp" />
-    <ClCompile Include="AppSource\FireWorks\RollingSprash\RollingSprash.cpp" />
     <ClCompile Include="GameEngine\SandSimulator\CPUSample\SandCPUSample.cpp" />
     <ClCompile Include="AppSource\Common\KeyConfig\KeyManager.cpp" />
     <ClCompile Include="AppSource\Scene\CommonData.cpp" />
@@ -197,15 +195,12 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Scene\InitializeScene.cpp" />
     <ClCompile Include="AppSource\Scene\SceneManager.cpp" />
     <ClCompile Include="AppSource\Test\TestScene.cpp" />
-    <ClCompile Include="AppSource\FireWorks\RollingSprash\WheelRenderer.cpp" />
-    <ClInclude Include="AppSource\FireWorks\RollingSprash\SprashData.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Common\ConfigFile.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Common\GameMath.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InstancedModelRenderer.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.h" />
     <ClInclude Include="AppSource\UI\SideBox.h" />
     <ClInclude Include="AppSource\Common\DeltaTime\DeltaTimeManager.h" />
-    <ClInclude Include="AppSource\FireWorks\FireWorksScene.h" />
     <ClInclude Include="AppSource\Space\SpaceScene.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\SpaceGame.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\SpaceInput.h" />
@@ -231,7 +226,6 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="GameEngine\Particle\ParticleSystem.h" />
     <ClInclude Include="GameEngine\Particle\System\ParticleProcessor.h" />
     <ClInclude Include="AppSource\Common\KeyConfig\InputDevice.h" />
-    <ClInclude Include="AppSource\FireWorks\RollingSprash\RollingSprash.h" />
     <ClInclude Include="GameEngine\SandSimulator\CPUSample\SandCPUSample.h" />
     <ClInclude Include="AppSource\Common\KeyConfig\KeyManager.h" />
     <ClInclude Include="AppSource\Scene\CommonData.h" />
@@ -241,7 +235,6 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Scene\IScene.h" />
     <ClInclude Include="AppSource\Scene\SceneManager.h" />
     <ClInclude Include="AppSource\Test\TestScene.h" />
-    <ClInclude Include="AppSource\FireWorks\RollingSprash\WheelRenderer.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
