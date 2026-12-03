@@ -7,6 +7,7 @@ void InstancedModelRenderer::Initialize(const ModelData* model, uint32_t maxInst
 	instanceCount_ = 0;
 
 	instanceBuffer_ = container_.Create(BufferType::SRV, sizeof(ModelInstance), maxInstanceCount_);
+	instanceBuffer_->SetName(model->modelName + "_Instances");
 
 	renderers_.clear();
 	materialBuffers_.clear();

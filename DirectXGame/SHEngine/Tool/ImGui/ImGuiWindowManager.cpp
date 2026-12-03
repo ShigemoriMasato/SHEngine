@@ -1,10 +1,60 @@
 #include "ImGuiWindowManager.h"
 #include <imgui/imgui.h>
+#include <nlohmann/json.hpp>
+#include <filesystem>
+#include <fstream>
 
 ImGuiWindowManager::ImGuiWindowManager() {
+	LoadOpenStates();
 }
 
 ImGuiWindowManager::~ImGuiWindowManager() {
+	if (isOpenStateDirty_) {
+		SaveOpenStates();
+	}
+}
+
+void ImGuiWindowManager::LoadOpenStates() {
+#ifdef USE_IMGUI
+	std::ifstream file(kSaveFilePath);
+	if (!file.is_open()) {
+		return;
+	}
+	nlohmann::json json = nlohmann::json::parse(file, nullptr, false);
+	if (!json.is_object()) {
+		return;
+	}
+	for (auto& [key, value] : json.items()) {
+		if (value.is_boolean()) {
+			savedOpenStates_[key] = value.get<bool>();
+		}
+	}
+#endif
+}
+
+void ImGuiWindowManager::SaveOpenStates() {
+#ifdef USE_IMGUI
+	std::error_code ec;
+	std::filesystem::create_directories(kSaveDirectory, ec);
+	std::ofstream file(kSaveFilePath);
+	if (!file.is_open()) {
+		return;
+	}
+	nlohmann::json json = nlohmann::json::object();
+	for (const auto& [key, isOpen] : savedOpenStates_) {
+		json[key] = isOpen;
+	}
+	file << json.dump(4);
+	isOpenStateDirty_ = false;
+#endif
+}
+
+void ImGuiWindowManager::RecordOpenState(const std::string& key, bool isOpen) {
+	auto [it, inserted] = savedOpenStates_.try_emplace(key, isOpen);
+	if (inserted || it->second != isOpen) {
+		it->second = isOpen;
+		isOpenStateDirty_ = true;
+	}
 }
 
 void ImGuiWindowManager::PushGroup(const std::string& groupName) {
@@ -24,8 +74,14 @@ std::string ImGuiWindowManager::Add(std::function<void()> drawImGui, const std::
 	}
 	factGroup += group;
 
+	// 前回開いていたウィンドウは開いた状態で始める
+	auto initialOpen = [&](const std::string& key) {
+		auto it = savedOpenStates_.find(key);
+		return it != savedOpenStates_.end() && it->second;
+		};
+
 	if(factGroup.empty()) {
-		confTree_.emplace(name, Branch{ Conf{false}, {} });
+		confTree_.emplace(name, Branch{ Conf{initialOpen(name)}, {} });
 		drawImGuiList_[name] = drawImGui;
 		return name;
 	}
@@ -49,7 +105,7 @@ std::string ImGuiWindowManager::Add(std::function<void()> drawImGui, const std::
 		return factGroup + name;
 	}
 
-	branch->emplace(name, Branch{ Conf{false}, {} });
+	branch->emplace(name, Branch{ Conf{initialOpen(factGroup + name)}, {} });
 
 	drawImGuiList_[factGroup + name] = drawImGui;
 	return factGroup + name;
@@ -147,14 +203,16 @@ void ImGuiWindowManager::DrawImGui() {
 			pos = name.find('/', pos + 1);
 		}
 		std::string leafName = name.substr(prevPos);
+		bool& isOpen = (*branch)[leafName].conf.isOpen;
 
-		if (!(*branch)[leafName].conf.isOpen) {
-			continue;
+		if (isOpen) {
+			ImGui::Begin(name.c_str(), &isOpen);
+			drawImGui();
+			ImGui::End();
 		}
 
-		ImGui::Begin(name.c_str(), &(*branch)[leafName].conf.isOpen);
-		drawImGui();
-		ImGui::End();
+		// ボタン / X / ウィンドウの閉じるボタンによる開閉変化を記録
+		RecordOpenState(name, isOpen);
 	}
 
 	isDrawing_ = false;
@@ -162,6 +220,11 @@ void ImGuiWindowManager::DrawImGui() {
 		RemoveImmediate(key);
 	}
 	pendingRemoves_.clear();
+
+	// 開閉状態が変わったら保存(登録されていないキーの記録も保持したまま書き出す)
+	if (isOpenStateDirty_) {
+		SaveOpenStates();
+	}
 
 #endif
 }

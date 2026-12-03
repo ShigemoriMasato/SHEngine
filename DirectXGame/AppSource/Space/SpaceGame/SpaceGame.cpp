@@ -16,9 +16,12 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, imguiManager_(element.imguiManager)
 	, bezierEditor_(element.bezierEditor)
 	, pathProfileEditor_(element.pathProfileEditor)
-	, cameraController_(engine_->GetInput()) {
+	, cameraController_(engine_->GetInput())
+	, gameContainer_(element.bufferContainer->CreateChild("SpaceGame"))
+	, cubeParticle_(kCubeParticleCount, true, gameContainer_) {
 	cubeParticle_.Initialize(computeContext_);
-	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_);
+	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_, gameContainer_);
+	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 }
 
 SpaceGame::~SpaceGame() {
@@ -64,6 +67,9 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	imguiManager_->Add([&]() {
 		zoneManager_.DrawEditorImGui();
 		}, "Zone");
+	imguiManager_->Add([&]() {
+		startPoint_->DrawImGui();
+		}, "StartPoint");
 }
 
 void SpaceGame::RegisterZones() {
@@ -99,6 +105,7 @@ void SpaceGame::Update(float deltaTime) {
 
 	// パーティクル(Requestされたグラフ -> UpdateGraph の順に Compute へ積む)
 	cubeParticle_.Update(computeContext_);
+	cubeParticle_.SetCamera(cameraController_.GetCamera());
 
 	UpdateRenderers();
 }
@@ -130,8 +137,6 @@ void SpaceGame::DrawImGui() {
 	ImGui::End();
 #endif
 	zoneManager_.DrawImGui();
-	// エミッターの位置の編集と、Data の保存・読み込みボタン
-	startPoint_->DrawImGui();
 }
 
 InputDevice SpaceGame::GetActiveDevice() const {

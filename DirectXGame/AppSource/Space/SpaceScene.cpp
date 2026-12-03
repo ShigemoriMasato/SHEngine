@@ -1,6 +1,11 @@
 #include "SpaceScene.h"
 #include <algorithm>
 
+SpaceScene::SpaceScene() {
+	container_ = std::make_unique<SHEngine::BufferContainer>(32, "Root");
+	deltaTime_ = container_->Create(BufferType::CBV, sizeof(float), 1, BufferNum::MatchSwapChain, "DeltaTime");
+}
+
 SpaceScene::~SpaceScene() {
 	// ゲーム(調整値の保存を含む)を、参照先のImGuiWindowManager等より先に破棄する
 	spaceGame_.reset();
@@ -28,6 +33,7 @@ void SpaceScene::Initialize() {
 		init.imguiManager = &imguiManager_;
 		init.bezierEditor = bezierEditor_.get();
 		init.pathProfileEditor = pathProfileEditor_.get();
+		init.bufferContainer = container_.get();
 		spaceGame_ = std::make_unique<SpaceGame>(init);
 	}
 
@@ -43,6 +49,7 @@ std::unique_ptr<IScene> SpaceScene::Update() {
 	pathProfileEditor_->Update();
 
 	const float deltaTime = std::min(engine_->GetDeltaTime(), kMaxDeltaTime);
+	deltaTime_->CopyBuffer(&deltaTime, sizeof(float));
 	spaceGame_->Update(deltaTime);
 
 #ifdef SH_DEBUG

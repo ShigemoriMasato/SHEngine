@@ -1,0 +1,14 @@
+{
+    "Bezier": false,
+    "Camera": false,
+    "Guide": false,
+    "PathProfile": false,
+    "Player": false,
+    "Space/Camera": false,
+    "Space/Guide": false,
+    "Space/Player": false,
+    "Space/StartPoint": true,
+    "Space/Zone": false,
+    "StartPoint": false,
+    "Zone": false
+}

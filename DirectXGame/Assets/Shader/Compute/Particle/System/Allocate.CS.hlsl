@@ -37,7 +37,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     }
     
     int id, j = 0;
-    for (int i = poolBeginIndex - factLoopCount; i <= poolBeginIndex; i++)
+    for (int i = poolBeginIndex - factLoopCount; i < poolBeginIndex; i++)
     {
         id = freeList[i];
         indexList[index + j] = id;
