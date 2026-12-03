@@ -32,7 +32,9 @@ SHEngine::Engine::~Engine() {
 	ResourceRegistry::SetTextureManager(nullptr);
 	ResourceRegistry::SetModelManager(nullptr);
 	PostEffectContext::StaticFinalize();
-	AudioManager::GetInstance()->Finalize();
+	// COM終了より前に破棄する(内部でMFShutdownを呼ぶため)
+	Sound::SetAudioEngine(nullptr);
+	audioEngine_.reset();
 	imGuiWrapper_->Finalize();
 	CoUninitialize();
 }
@@ -87,7 +89,8 @@ void Engine::Initialize(HINSTANCE hInstance) {
 	Text::SetFontLoader(fontLoader_.get());
 	ComputeObject::StaticInitialize(csPsoManager_.get(), device_->GetSRVManager()->GetStartPtr());
 	ComputeGraphRegistry::StaticInitialize(csPsoManager_.get());
-	AudioManager::GetInstance()->Initialize();
+	audioEngine_ = std::make_unique<AudioEngine>();
+	Sound::SetAudioEngine(audioEngine_.get());
 	PostEffectContext::StaticInitialize(this);
 
 #ifdef SH_RELEASE
@@ -117,7 +120,7 @@ void Engine::BeginFrame() {
 	computeCmdContext_->BeginFrame();
 	input_->Update();
 	psoEditor_->FrameInitialize();
-	AudioManager::GetInstance()->Update();
+	audioEngine_->Update();
 	// 解放待ちのGPUBuffer(リソース・SRV/UAV)を1フレーム進める
 	device_->GetDeferredReleaseQueue()->Update();
 	if (imGuiWrapper_) {
