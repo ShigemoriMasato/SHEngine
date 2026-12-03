@@ -169,6 +169,8 @@ void SpaceCameraController::Update(float deltaTime, const Vector3& target, const
 	const float t = 1.0f - std::exp(-view_.followSharpness * deltaTime);
 	focus_ = focus_ + (target - focus_) * t;
 
+	UpdateShake(deltaTime);
+
 	ApplyProjection();
 	ApplyMatrix();
 
@@ -203,6 +205,46 @@ bool SpaceCameraController::SetProfile(const std::string& name, float blendSecon
 
 void SpaceCameraController::ResizeScreen(const Vector2& screenSize) {
 	screenSize_ = screenSize;
+}
+
+void SpaceCameraController::Shake(float amplitude, float duration, float frequency) {
+	if (amplitude <= 0.0f || duration <= 0.0f) {
+		return;
+	}
+	// 今の揺れの残りの強さ
+	const float remaining = shakeDuration_ > 0.0f
+		? shakeAmplitude_ * std::max(0.0f, 1.0f - shakeTime_ / shakeDuration_)
+		: 0.0f;
+	if (amplitude < remaining) {
+		return;
+	}
+	shakeAmplitude_ = amplitude;
+	shakeDuration_ = duration;
+	shakeFrequency_ = frequency;
+	shakeTime_ = 0.0f;
+	// 揺れごとに波形をずらす
+	shakeSeed_ += 17.31f;
+}
+
+void SpaceCameraController::UpdateShake(float deltaTime) {
+	if (shakeDuration_ <= 0.0f || shakeTime_ >= shakeDuration_) {
+		shakeOffset_ = {};
+		return;
+	}
+	shakeTime_ += deltaTime;
+	const float t = std::clamp(shakeTime_ / shakeDuration_, 0.0f, 1.0f);
+	// 2乗で減衰させ、最後は滑らかに止める
+	const float decay = (1.0f - t) * (1.0f - t);
+	const float strength = shakeAmplitude_ * decay;
+
+	// 周波数の違う sin を重ねて、規則的に見えない揺れにする
+	const float phase = shakeTime_ * shakeFrequency_ * 2.0f * std::numbers::pi_v<float>;
+	const float s = shakeSeed_;
+	shakeOffset_ = {
+		(std::sin(phase + s) * 0.6f + std::sin(phase * 1.73f + s * 2.1f) * 0.4f) * strength,
+		(std::sin(phase * 1.31f + s * 1.7f) * 0.6f + std::sin(phase * 2.27f + s * 0.3f) * 0.4f) * strength,
+		std::sin(phase * 0.87f + s * 3.1f) * strength * 0.3f
+	};
 }
 
 void SpaceCameraController::SwapDebugCamera() {
@@ -591,12 +633,15 @@ void SpaceCameraController::ApplyMatrix() {
 		+ rightFlat * view_.focusOffset.x
 		+ Vector3{ 0.0f, view_.focusOffset.y, 0.0f }
 		+ forwardFlat * view_.focusOffset.z;
-	const Vector3 eye = lookAt - forward * view_.distance;
+	const Vector3 baseEye = lookAt - forward * view_.distance;
 
 	// 左手系・行ベクトル規約のLookAt(ピッチは±90°未満に制限しているので、ワールド上方向との外積は潰れない)
 	Vector3 right = { 1.0f, 0.0f, 0.0f };
 	GameMath::TryNormalize(GameMath::Cross({ 0.0f, 1.0f, 0.0f }, forward), right);
 	const Vector3 up = GameMath::Cross(forward, right);
+
+	// カメラシェイク: 向きは変えず、視点を画面の右・上方向へずらす
+	const Vector3 eye = baseEye + right * shakeOffset_.x + up * shakeOffset_.y + forward * shakeOffset_.z;
 
 	const Matrix4x4 view = {
 		right.x, up.x, forward.x, 0.0f,

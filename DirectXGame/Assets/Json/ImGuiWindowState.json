@@ -1,8 +1,8 @@
 {
-    "Bezier": false,
+    "Bezier": true,
     "Camera": false,
     "Guide": false,
-    "PathProfile": false,
+    "PathProfile": true,
     "Player": false,
     "Space/Camera": false,
     "Space/Guide": false,

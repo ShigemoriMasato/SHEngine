@@ -55,10 +55,10 @@ private:
 	std::unique_ptr<BezierEditor> bezierEditor_;
 	std::unique_ptr<PathProfileEditor> pathProfileEditor_;
 
-	ParticleSystem particleSystem_{ 8388608 };
-	Particle::Emitter* emitter_ = nullptr;
+	std::unique_ptr<SHEngine::BufferContainer> container_ = std::make_unique<SHEngine::BufferContainer>(32, "Root");
 
-	std::unique_ptr<SHEngine::BufferContainer> container_;
+	ParticleSystem particleSystem_{ 8388608, true, container_.get()};
+	Particle::Emitter* emitter_ = nullptr;
 
 	SHEngine::GPUBuffer* deltaTime_ = nullptr;	// CBV float
 

@@ -97,7 +97,20 @@ void SpaceGame::Update(float deltaTime) {
 		vertical = 0.0f;
 	}
 	player_.Update(deltaTime, moveWorld, vertical);
-	startPoint_->Update();
+
+	// スタート地点の壁: 近くでインタラクトすると衝撃が入り、hitsToBreak 回で壊れる
+	const bool interactWall = inputState_.interact && !zoneManager_.TakesPlayerControl();
+	switch (startPoint_->Update(deltaTime, player_.GetPosition(), interactWall)) {
+	case StartPoint::Event::Hit:
+		cameraController_.Shake(kWallHitShake.amplitude, kWallHitShake.duration, kWallHitShake.frequency);
+		break;
+	case StartPoint::Event::Broken:
+		cameraController_.Shake(kWallBreakShake.amplitude, kWallBreakShake.duration, kWallBreakShake.frequency);
+		break;
+	default:
+		break;
+	}
+
 	cameraController_.Update(deltaTime, player_.GetPosition(), inputState_);
 
 	// プレイヤー移動の後に判定する。Interactしたフレームはイベントの開始だけ行う

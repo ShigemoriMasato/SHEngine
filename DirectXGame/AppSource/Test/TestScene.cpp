@@ -58,11 +58,6 @@ void TestScene::SystemInitialize() {
 		grid_->Initialize();
 	}
 
-	if (!container_) {
-		container_ = std::make_unique<SHEngine::BufferContainer>();
-		container_->SetName("FillModel");
-	}
-
 	// パーティクル。ParticleSystem::Initialize はフリーリストを初期化するので、エミッターを作る前に1回だけ呼ぶ
 	if (!emitter_) {
 		particleSystem_.Initialize(computeContext_);
