@@ -101,11 +101,9 @@
       <Optimization>Disabled</Optimization>
     </ClCompile>
   </ItemDefinitionGroup>  <ItemGroup>
-    <ClCompile Include="Assets\Audio\AudioManager.cpp" />
-    <ClCompile Include="Assets\Audio\Data\AudioData.cpp" />
-    <ClCompile Include="Assets\Audio\Data\MP3Data.cpp" />
-    <ClCompile Include="Assets\Audio\Data\PlayData.cpp" />
-    <ClCompile Include="Assets\Audio\Data\WAVData.cpp" />
+    <ClCompile Include="Assets\Audio\AudioEngine.cpp" />
+    <ClCompile Include="Assets\Audio\Data\AudioClip.cpp" />
+    <ClCompile Include="Assets\Audio\Sound.cpp" />
     <ClCompile Include="Assets\Fonts\FontLoader.cpp" />
     <ClCompile Include="Assets\Model\ModelLoader.cpp" />
     <ClCompile Include="Assets\Model\ModelManager.cpp" />
@@ -206,11 +204,10 @@
     <ClCompile Include="Utility\src\SearchFile.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Assets\Audio\AudioManager.h" />
-    <ClInclude Include="Assets\Audio\Data\AudioData.h" />
-    <ClInclude Include="Assets\Audio\Data\MP3Data.h" />
-    <ClInclude Include="Assets\Audio\Data\PlayData.h" />
-    <ClInclude Include="Assets\Audio\Data\WAVData.h" />
+    <ClInclude Include="Assets\Audio\AudioEngine.h" />
+    <ClInclude Include="Assets\Audio\Data\AudioClip.h" />
+    <ClInclude Include="Assets\Audio\Sound.h" />
+    <ClInclude Include="Assets\Audio\SoundTypes.h" />
     <ClInclude Include="Assets\Fonts\FontLoader.h" />
     <ClInclude Include="Assets\Model\ModelData.h" />
     <ClInclude Include="Assets\Model\ModelLoader.h" />

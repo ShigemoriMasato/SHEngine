@@ -144,11 +144,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SHEngine.cpp" />
-    <ClCompile Include="Assets\Audio\AudioManager.cpp"><Filter>Assets\Audio</Filter></ClCompile>
-    <ClCompile Include="Assets\Audio\Data\AudioData.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
-    <ClCompile Include="Assets\Audio\Data\MP3Data.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
-    <ClCompile Include="Assets\Audio\Data\PlayData.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
-    <ClCompile Include="Assets\Audio\Data\WAVData.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\AudioEngine.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\Data\AudioClip.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\Sound.cpp"><Filter>Assets\Audio</Filter></ClCompile>
     <ClCompile Include="Assets\Fonts\FontLoader.cpp"><Filter>Assets\Fonts</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelLoader.cpp"><Filter>Assets\Model</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelManager.cpp"><Filter>Assets\Model</Filter></ClCompile>
@@ -249,11 +247,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SHEngine.h" />
-    <ClInclude Include="Assets\Audio\AudioManager.h"><Filter>Assets\Audio</Filter></ClInclude>
-    <ClInclude Include="Assets\Audio\Data\AudioData.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
-    <ClInclude Include="Assets\Audio\Data\MP3Data.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
-    <ClInclude Include="Assets\Audio\Data\PlayData.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
-    <ClInclude Include="Assets\Audio\Data\WAVData.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\AudioEngine.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\Data\AudioClip.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\Sound.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\SoundTypes.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Fonts\FontLoader.h"><Filter>Assets\Fonts</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelData.h"><Filter>Assets\Model</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelLoader.h"><Filter>Assets\Model</Filter></ClInclude>

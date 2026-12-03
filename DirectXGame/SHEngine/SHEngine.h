@@ -13,7 +13,8 @@
 #include <Render/PSO/ShelfManager.h>
 #include <Compute/PSO/CSPSOManager.h>
 #include <Render/PSO/PSOManagerForMS.h>
-#include <Assets/Audio/AudioManager.h>
+#include <Assets/Audio/AudioEngine.h>
+#include <Assets/Audio/Sound.h>
 #include <Core/FrameCounter.h>
 #include <Render/Command/DirectCommandContext.h>
 #include <Compute/ComputeCommandContext.h>
@@ -53,6 +54,7 @@ namespace SHEngine {
 		TextureManager* GetTextureManager() const { return textureManager_.get(); }
 		FontLoader* GetFontLoader() const { return fontLoader_.get(); }
 		ModelManager* GetModelManager() const { return modelManager_.get(); }
+		AudioEngine* GetAudioEngine() const { return audioEngine_.get(); }
 		DirectCommandContext* GetDirectCommandContext() const { return directCmdContext_.get(); }
 		ComputeCommandContext* GetComputeCommandContext() const { return computeCmdContext_.get(); }
 		Input* GetInput() const { return input_.get(); }
@@ -75,6 +77,7 @@ namespace SHEngine {
 		std::unique_ptr<TextureManager> textureManager_;
 		std::unique_ptr<FontLoader> fontLoader_;
 		std::unique_ptr<ModelManager> modelManager_;
+		std::unique_ptr<AudioEngine> audioEngine_;
 		std::unique_ptr<DirectCommandContext> directCmdContext_;
 		std::unique_ptr<ComputeCommandContext> computeCmdContext_;
 
