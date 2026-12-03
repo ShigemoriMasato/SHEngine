@@ -39,12 +39,12 @@ public:
 	void SetSampler(uint32_t samplerFlag) { renderer_->SetSampler(samplerFlag); }
 	void SetSampler(SHEngine::PSO::SamplerID samplerFlag) { renderer_->SetSampler(uint32_t(samplerFlag)); }
 
-	// @brief 描画用のGPUBuffer作成に使えるコンテナ (ParticleSystem と同じ寿命)
-	SHEngine::BufferContainer* GetBufferContainer() const { return container_.get(); }
+	// @brief 描画用のGPUBuffer作成に使えるコンテナ
+	SHEngine::BufferContainer* GetBufferContainer() const { return container_; }
 
 private:
 
-	std::unique_ptr<SHEngine::BufferContainer> container_ = nullptr;
+	SHEngine::BufferContainer* container_ = nullptr;
 
 	Particle::Data data_;
 	Particle::FreeList freeList_;

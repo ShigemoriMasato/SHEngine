@@ -7,7 +7,7 @@
 /// @brief 宇宙空間ゲームのシーン。入力更新・ImGuiなどの共通処理を行い、ゲーム本体はSpaceGameへ委譲する。
 class SpaceScene : public IScene {
 public:
-
+	SpaceScene();
 	~SpaceScene() override;
 
 	void Initialize() override;
@@ -32,4 +32,6 @@ private:
 	std::unique_ptr<PathProfileEditor> pathProfileEditor_;
 
 	std::unique_ptr<SHEngine::BufferContainer> container_;
+
+	SHEngine::GPUBuffer* deltaTime_ = nullptr;
 };

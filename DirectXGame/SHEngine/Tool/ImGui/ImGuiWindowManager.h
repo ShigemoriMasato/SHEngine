@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <map>
 #include <unordered_map>
 #include <functional>
 #include <vector>
@@ -29,6 +30,20 @@ private:
 
 	// @brief 登録キーを即座に外す
 	void RemoveImmediate(const std::string& key);
+
+	// @brief ウィンドウの開閉状態をファイルから読み込む
+	void LoadOpenStates();
+	// @brief ウィンドウの開閉状態をファイルに書き出す
+	void SaveOpenStates();
+	// @brief 開閉状態を記録する。変化があれば保存待ちにする
+	void RecordOpenState(const std::string& key, bool isOpen);
+
+	static inline const std::string kSaveDirectory = "Assets/Json/";
+	static inline const std::string kSaveFilePath = kSaveDirectory + "ImGuiWindowState.json";
+
+	// 登録キー -> 開いているか。現在登録されていないキーも消さずに保持し、次回以降に引き継ぐ
+	std::map<std::string, bool> savedOpenStates_;
+	bool isOpenStateDirty_ = false;
 
 	struct Conf {
 		bool isOpen = false;

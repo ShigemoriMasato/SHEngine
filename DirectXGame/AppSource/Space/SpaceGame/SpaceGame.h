@@ -30,6 +30,7 @@ public:
 		ImGuiWindowManager* imguiManager;
 		BezierEditor* bezierEditor;
 		PathProfileEditor* pathProfileEditor;
+		SHEngine::BufferContainer* bufferContainer;
 	};
 
 	/// @param keyManager 入力取得用(非所有, 更新は呼び出し側)
@@ -89,7 +90,8 @@ private:
 
 	// ================- パーティクル -================
 	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;
-	ParticleSystem cubeParticle_{ kCubeParticleCount, true };
+	SHEngine::BufferContainer* gameContainer_ = nullptr;
+	ParticleSystem cubeParticle_;
 	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
 

@@ -12,11 +12,13 @@ class BinaryManager;
 class StartPoint {
 public:
 
-	StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor);
+	StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent);
 
 	void Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
 	void Update();
+
+	void Hit(Vector3 playerPosition);
 
 	/// @brief Data を保存する / 読み込む (Assets/Binary/StartPoint.bin)
 	bool SaveData() const;
@@ -33,15 +35,26 @@ private:
 	/// @brief PathEmitのデータを挿入する
 	void SetupPathEmit(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
+	struct HitConfig {
+		Vector3 hitPosition;
+		float colorRadius = 10.0f;
+
+		float stressRatio = 0.5f;      // stressを与えられる割合
+		float stressRadius = 100.0f;     // stressを与えない範囲(ワールド単位)
+		float stressMax = 3.0f;        // stressの最大の強さ
+	};
+
 	/// @brief StartPoint の調整値。実行中状態(エミッター・LUT等)は含めない
 	struct Data {
 		static constexpr uint32_t kVersion = 1;
 		static inline const std::string kFileName = "StartPoint.bin";
 
-		float wallSize = 1.0f;
+		uint32_t wallSize[2] = { 1024, 256 };
+		Vector4 wallColor = { 0.5f, 0.5f, 0.5f, 1.0f };
 
 		// ---- エミッター ----
 		Vector3 emitterPosition = { 0.0f, 0.0f, 0.0f };	// parentMatrix の平行移動成分
+		HitConfig hitConfig; // プレイヤーが当たったときの stress の強さなど
 
 		// ---- ベジエの道 ----
 		Particle::PathEmit::Desc pathDesc;
@@ -51,7 +64,7 @@ private:
 		void Validate();
 	};
 
-	static constexpr uint32_t kParticleCount = 128 * 128 * 2;
+	static constexpr uint32_t kParticleCount = 1024 * 256;
 
 	const std::string bezierName_ = "StartPoint";
 	const std::string pathProfileName_ = "StartPoint";
@@ -66,14 +79,20 @@ private:
 #endif
 	Particle::PathEmit::Info pathDebugInfo_;
 
+	// ---- Buffer ----
+	SHEngine::GPUBuffer* wallSizeBuffer_ = nullptr;
+	SHEngine::GPUBuffer* hitConfigBuffer_ = nullptr;
+	SHEngine::GPUBuffer* wallColorBuffer_ = nullptr;
+
 	// ---- Particle ----
 	SHEngine::BufferContainer* container_ = nullptr;
 	Particle::Emitter* emitter_ = nullptr;
 
 	SHEngine::ComputeTrigger* initializeTrigger_ = nullptr;
-	SHEngine::ComputeTrigger* wallTrigger_ = nullptr;
+	SHEngine::ComputeTrigger* wallUpdate_ = nullptr;
 	SHEngine::ComputeTrigger* brokenTrigger_ = nullptr;
-	SHEngine::ComputeTrigger* roadTrigger_ = nullptr;
+	SHEngine::ComputeTrigger* roadUpdate_ = nullptr;
+	SHEngine::ComputeTrigger* hitTrigger_ = nullptr;
 
 	// ---- エディタ ----
 	BezierEditor* bezierEditor_ = nullptr;
