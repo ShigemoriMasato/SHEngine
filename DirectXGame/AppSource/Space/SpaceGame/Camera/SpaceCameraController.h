@@ -67,6 +67,12 @@ public:
 	// スクリーンのリサイズが発生した時用
 	void ResizeScreen(const Vector2& screenSize);
 
+	/// @brief カメラを揺らす。揺れている最中なら、強い方・長い方を残す
+	/// @param amplitude 揺れの大きさ(ワールド単位)。時間とともに 0 へ減衰する
+	/// @param duration 揺れが収まるまでの秒数
+	/// @param frequency 1秒あたりの揺れの回数
+	void Shake(float amplitude, float duration, float frequency = 25.0f);
+
 	void SwapDebugCamera();
 
 private:
@@ -132,6 +138,16 @@ private:
 	EaseType blendEasing_ = EaseType::Linear;
 	bool blendPitch_ = false;
 	float blendPitchFrom_ = 0.0f;
+
+	// ================- カメラシェイク(保存しない) -================
+	/// @brief 揺れを進めて shakeOffset_ を更新する
+	void UpdateShake(float deltaTime);
+	float shakeAmplitude_ = 0.0f;
+	float shakeDuration_ = 0.0f;
+	float shakeTime_ = 0.0f;
+	float shakeFrequency_ = 25.0f;
+	float shakeSeed_ = 0.0f;
+	Vector3 shakeOffset_ = {};	// カメラのローカル(x:右 y:上)のずれ
 
 	// ================- ImGui(保存しない) -================
 	int selectedIndex_ = 0;

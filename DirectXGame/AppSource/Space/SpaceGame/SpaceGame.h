@@ -95,6 +95,15 @@ private:
 	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
 
+	// 壁にインタラクトしたとき / 完全に壊したときのカメラシェイク
+	struct ShakeParam {
+		float amplitude;
+		float duration;
+		float frequency;
+	};
+	static constexpr ShakeParam kWallHitShake = { 0.15f, 0.25f, 25.0f };
+	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };
+
 	// ================- 描画 -================
 	InstancedModelRenderer playerRenderer_;
 	std::vector<ModelInstance> playerInstances_;
