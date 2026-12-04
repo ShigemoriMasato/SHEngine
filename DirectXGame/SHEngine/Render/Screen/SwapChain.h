@@ -69,7 +69,7 @@ namespace SHEngine::Screen {
 
 		WindowsAPI* GetWindowsAPI() const { return window_.get(); }
 
-		bool IsDestoroy() const { return window_->IsDestoroy(); }
+		bool IsDestroy() const { return window_->IsDestroy(); }
 
 	private:
 
