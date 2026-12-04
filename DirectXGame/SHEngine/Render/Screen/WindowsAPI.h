@@ -32,7 +32,7 @@ namespace SHEngine::Screen {
 		HWND GetHwnd() const { return hwnd_; }
 		std::pair<int, int> GetWindowSize() const { return { width_, height_ }; }
 
-		bool IsDestoroy() const { return isDestoroy_; }
+		bool IsDestroy() const { return isDestoroy_; }
 
 		/// @brief WM_SIZEで要求されたリサイズを受け取る(受け取ると要求は消える)。
 		/// 最小化や0サイズのときは要求を出さない

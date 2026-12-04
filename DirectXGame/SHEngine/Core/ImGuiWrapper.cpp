@@ -148,7 +148,7 @@ void ImGuiWrapper::FreeSrvDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DE
 }
 
 void ImGuiWrapper::Finalize() {
-#if USE_IMGUI
+#ifdef USE_IMGUI
 	ImGui_ImplDX12_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();

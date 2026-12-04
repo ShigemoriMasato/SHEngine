@@ -70,7 +70,7 @@ bool SceneManager::IsLoop() const {
 	if (commonData_->shutDown_) {
 		return false;
 	}
-	if (commonData_->window && commonData_->window->IsDestoroy()) {
+	if (commonData_->window && commonData_->window->IsDestroy()) {
 		return false;
 	}
 	return true;
