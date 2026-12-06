@@ -7,8 +7,9 @@
 #include <Utility/MatrixFactory.h>
 #include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
+#include <Space/SpaceGame/MoveLimit/MoveLimitGroups.h>
 
-StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent) {
+StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit) {
 	// 親のコンテナから子コンテナを作る
 	container_ = parent->CreateChild("StartPoint");
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
@@ -35,6 +36,9 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bez
 	breakResetTrigger_ = emitter_->CreateTrigger("BreakReset");
 	breakInteractTrigger_ = emitter_->CreateTrigger("BreakInteract");
 	breakUpdateTrigger_ = emitter_->SetUpdateGraph("BreakUpdate");
+
+	moveLimit_ = moveLimit;
+	moveLimit_->RegisterGroup(MoveLimitGroup::kStartPoint, true);
 
 	bezierEditor_ = bezierEditor;
 	pathProfileEditor_ = pathProfileEditor;
@@ -184,6 +188,7 @@ StartPoint::Event StartPoint::Interact(const Vector3& playerPosition) {
 	}
 
 	// 完全に破壊: 全ての粒を吹き飛ばす
+	moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, false);
 	phase_ = Phase::Broken;
 	phaseTime_ = 0.0f;
 	emitter_->Request("Broken");

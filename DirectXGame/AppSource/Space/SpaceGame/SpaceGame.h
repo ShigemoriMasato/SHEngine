@@ -11,6 +11,7 @@
 #include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <Space/SpaceGame/Zone/SpaceZoneManager.h>
 #include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
+#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
 #include <Particle/ParticleSystem.h>
 #include <Tool/BezierEditor/BezierEditor.h>
 #include <Tool/PathProfileEditor/PathProfileEditor.h>
@@ -70,6 +71,8 @@ private:
 
 	/// @brief ゾーンを登録する。ゾーンを増やすときはここに AddZone を足す
 	void RegisterZones();
+	/// @brief 移動制限のグループを登録する。グループを増やすときは MoveLimitGroups.h に名前を足してここで登録する
+	void RegisterMoveLimitGroups();
 
 	// ================- 外部(非所有) -================
 	SHEngine::Engine* engine_ = nullptr;
@@ -87,6 +90,8 @@ private:
 	SpaceInput inputState_{};
 	// 緑のエリア。イベントへ player_ / cameraController_ / inputState_ を渡すため、それらより後に宣言する
 	SpaceZoneManager zoneManager_;
+	// プレイヤーの移動制限(AABB・円柱)
+	MoveLimitSystem moveLimit_;
 
 	// ================- パーティクル -================
 	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;

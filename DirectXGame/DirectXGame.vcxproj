@@ -170,6 +170,9 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceScene.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\SpaceGame.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Player\SpacePlayer.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitSystem.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitVolume.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitShape.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\CameraProfile.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Zone\SpaceZoneLayout.cpp" />
@@ -205,6 +208,10 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Space\SpaceGame\SpaceGame.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\SpaceInput.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Player\SpacePlayer.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitGroups.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitSystem.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitVolume.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\MoveLimit\MoveLimitShape.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\CameraProfile.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Zone\IZoneEvent.h" />
