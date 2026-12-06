@@ -6,6 +6,7 @@
 #include <Utility/Vector.h>
 #include <memory>
 #include <string>
+#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
 
 class BinaryManager;
 
@@ -20,7 +21,7 @@ public:
 		Broken,		// 完全に壊した
 	};
 
-	StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent);
+	StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit);
 
 	void Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
@@ -154,6 +155,8 @@ private:
 	};
 
 	static constexpr uint32_t kParticleCount = 1024 * 256;
+
+	MoveLimitSystem* moveLimit_;
 
 	const std::string bezierName_ = "StartPoint";
 	const std::string pathProfileName_ = "StartPoint";

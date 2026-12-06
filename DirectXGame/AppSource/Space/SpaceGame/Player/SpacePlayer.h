@@ -35,6 +35,8 @@ public:
 	void SaveConfig() const;
 
 	const Vector3& GetPosition() const { return position_; }
+	/// @brief 移動制限などで補正した位置を反映する(速度は変えない)
+	void SetPosition(const Vector3& position) { position_ = position; }
 	const Vector3& GetVelocity() const { return velocity_; }
 	float GetRadius() const { return config_.radius; }
 
