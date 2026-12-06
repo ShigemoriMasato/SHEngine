@@ -1,5 +1,6 @@
 #pragma once
 #include <Core/DXDevice.h>
+#include "ShaderReflection.h"
 #include <unordered_map>
 #include <filesystem>
 #include <array>
@@ -55,6 +56,17 @@ namespace SHEngine {
 			D3D12_SHADER_BYTECODE GetShaderBytecode(ShaderType shaderType, std::string shaderName);
 
 			/**
+			 * @brief 指定名のシェーダーのリフレクション結果を取得
+			 *
+			 * 未コンパイルの場合はコンパイルする。
+			 *
+			 * @param shaderType シェーダーの種類
+			 * @param shaderName シェーダー名
+			 * @return リフレクション結果。コンパイルに失敗した場合はnullptr
+			 */
+			const ShaderReflectionData* GetShaderReflection(ShaderType shaderType, const std::string& shaderName);
+
+			/**
 			 * @brief シェーダーをリセットする
 			 *
 			 * @param shaderName シェーダー名
@@ -73,21 +85,40 @@ namespace SHEngine {
 
 			void ReleaseShader(std::string shaderName = "All");
 
-			ShaderType GetShaderTypeFromFileName(const std::string& fileName);
+		public:
+
+			/**
+			 * @brief ファイル名の拡張子からシェーダーの種類を判定する
+			 *
+			 * "名前.VS.hlsl" のように、".hlsl" の直前の拡張子(VS/PS/CS/MS/AS)で判定する。
+			 *
+			 * @param fileName シェーダーファイル名(パス可)
+			 * @return シェーダーの種類。判定できない場合はShaderType::Count
+			 */
+			static ShaderType GetShaderTypeFromFileName(const std::string& fileName);
+
+		private:
 
 			DXDevice* device_ = nullptr;
 
 			/// @brief シェーダーファイルのベースパス
 			std::filesystem::path basePath_ = "Assets/Shader";
 
-			/// @brief シェーダータイプ毎のコンパイルバージョン
-			std::array<std::wstring, static_cast<size_t>(ShaderType::Count)> compileVersions_;
+			struct ShaderEntry {
+				/// @brief コンパイル済みシェーダーの中身。bytecodeはこの中を指す
+				std::vector<uint8_t> bytes;
+				D3D12_SHADER_BYTECODE bytecode{};
+				/// @brief リソースのバインド情報(必要なCBV/SRV/UAV/Texture/Samplerとレジスタ番号)
+				ShaderReflectionData reflection;
+			};
 
-			/// @brief コンパイル済みシェーダーBlobのリスト
-			std::list<IDxcBlob*> shaderBlobs_;
+			/// @brief 登録済みのEntryを取得する。未登録ならコンパイルして登録する
+			ShaderEntry& GetOrRegister(ShaderType shaderType, const std::string& shaderName);
 
-			/// @brief シェーダータイプ別のバイトコードマップ(名前->Bytecode)
-			std::array<std::unordered_map<std::string, D3D12_SHADER_BYTECODE>, static_cast<size_t>(ShaderType::Count)> shaderBytecodes_;
+			/// @brief シェーダータイプ別のシェーダーマップ(名前->Entry)
+			std::array<std::unordered_map<std::string, ShaderEntry>, static_cast<size_t>(ShaderType::Count)> shaders_;
+
+			Logger logger_ = GetLogger("Engine");
 		};
 
 	}// namespace PSO

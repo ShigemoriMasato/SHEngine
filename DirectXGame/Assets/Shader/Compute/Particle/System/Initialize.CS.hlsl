@@ -25,7 +25,7 @@ void main(uint3 DTid : SV_DispatchThreadID, uint3 GroupId : SV_GroupID)
     freeList[index] = maxNum - 1 - index;
     if (DTid.x == 0)//同時に書き込まないようにするため
     {
-        freeListIndex[0] = maxNum - 1;
+        freeListIndex[0] = maxNum;
     }
     
     position[index] = float3(index * 1.0f, 0.0f, 0.0f);

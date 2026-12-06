@@ -2,6 +2,7 @@
 struct PSInput
 {
     float4 position : SV_POSITION;
+    float2 uv : UV0;
     uint instanceID : INSTANCE0;
 };
 

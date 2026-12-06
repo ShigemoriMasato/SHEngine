@@ -435,6 +435,7 @@ FodyWeavers.xsd
 */ForSubmit/
 *.dmp
 */[Ll]ogs
+*/ScreenShot
 # TextureのCompile後の生成ファイル
 */Compiled/
 # ImGuiの生成ファイル

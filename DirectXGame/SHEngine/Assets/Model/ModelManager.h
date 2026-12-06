@@ -61,6 +61,15 @@ namespace SHEngine {
 		void LoadAllModels();
 
 		/**
+		 * @brief Assets/Model/ 以下で、モデルファイルを含むフォルダの一覧を探す(読み込みはしない)
+		 * @return GetModelData に渡せる名前("Gear", "GameObject/Player" など)。名前順
+		 */
+		static std::vector<std::string> SearchModelNames();
+
+		/// @brief 読み込み済みか(GetModelData と違い、読み込みは行わない)
+		bool IsLoaded(const std::string& name) const;
+
+		/**
 		 * @brief アニメーションデータを読み込む
 		 * @param filePath アニメーションファイルのパス
 		 * @param index アニメーションインデックス

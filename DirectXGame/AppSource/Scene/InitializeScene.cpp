@@ -1,7 +1,8 @@
 #include "InitializeScene.h"
 #include <imgui/imgui.h>
 #include <Test/TestScene.h>
-#include <Game/GameScene.h>
+#include <Space/SpaceScene.h>
+#include <Particle/EmitFunc/InnerModel.h>
 
 #ifdef USE_IMGUI
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -31,7 +32,7 @@ void InitializeScene::Initialize() {
 	input_->SetWindow(commonData_->window->GetWindowsAPI()->GetHwnd());
 
 	commonData_->display = std::make_unique<SHEngine::Screen::Display>();
-	commonData_->display->Initialize(1280, 720, "MainWindow");
+	commonData_->display->Initialize(1920, 1080, "MainWindow");
 	commonData_->display->CreateDepthTexture(textureManager_);
 	commonData_->display->AddRenderTarget(textureManager_, 0xff);
 	commonData_->display->AddRenderTarget(textureManager_, 0xff);
@@ -98,9 +99,17 @@ void InitializeScene::Initialize() {
 	keyManager->SetButton(Key::Fire, XBoxController::kRightShoulder, KeyState::Hold);
 
 	keyManager->SetKey(Key::Special, DIK_F, KeyState::Trigger);
-	keyManager->SetMouse(Key::Special, 1, KeyState::Trigger);
 	keyManager->SetButton(Key::Special, XBoxController::kLeftTrigger, KeyState::Trigger);
 	keyManager->SetButton(Key::Special, XBoxController::kLeftShoulder, KeyState::Trigger);
+
+	keyManager->SetKey(Key::Ascend, DIK_SPACE, KeyState::Hold);
+	keyManager->SetButton(Key::Ascend, XBoxController::kRightTrigger, KeyState::Hold);
+
+	keyManager->SetKey(Key::Descend, DIK_LCONTROL, KeyState::Hold);
+	keyManager->SetButton(Key::Descend, XBoxController::kLeftTrigger, KeyState::Hold);
+
+	keyManager->SetKey(Key::Interact, DIK_E, KeyState::Trigger);
+	keyManager->SetButton(Key::Interact, XBoxController::kA, KeyState::Trigger);
 
 	keyManager->SetStickDeadZone(0.2f, 0.25f);
 
@@ -129,6 +138,7 @@ void InitializeScene::Initialize() {
 	keyManager->SetKey(Key::Debug1, DIK_F1, KeyState::Trigger);
 	keyManager->SetKey(Key::Debug2, DIK_F2, KeyState::Trigger);
 	keyManager->SetKey(Key::Debug3, DIK_F3, KeyState::Trigger);
+	keyManager->SetKey(Key::Debug12, DIK_F12, KeyState::Trigger);
 #else
 	keyManager->SetMouse(Key::Correct, 0, KeyState::Trigger);
 #endif
@@ -136,8 +146,8 @@ void InitializeScene::Initialize() {
 
 std::unique_ptr<IScene> InitializeScene::Update() {
 	//更新処理
-	return std::make_unique<GameScene>();
 	return std::make_unique<TestScene>();
+	return std::make_unique<SpaceScene>();
 	return nullptr;
 }
 

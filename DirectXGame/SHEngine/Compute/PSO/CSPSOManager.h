@@ -1,41 +1,39 @@
 #pragma once
-#include <Compute/PSO/CSRootSignature.h>
-#include <Compute/PSO/CSShaderShelf.h>
+#include <Render/PSO/ShelfManager.h>
 #include <Core/Command/CommandObject.h>
 
 namespace SHEngine::PSO {
 	//CSPSOManagerはComputeShader用のPSOを管理するクラス
-	//RootSignatureとShaderBytecodeを管理するクラスを持ち、必要に応じてそれらからPSOを生成して返す
-	//PSO自体はキャッシュせず、必要なときに都度生成する。理由はPSOの数が多くなりすぎるのを防ぐため。
-	//RootSignatureとShaderBytecodeはPSOの生成に必要な情報であるため、CSPSOManagerが管理する。
-	//CSPSOManagerはRootSignatureとShaderBytecodeを管理するクラスを持ち、必要に応じてそれらからPSOを生成して返す。
+	//RootSignatureとShaderBytecodeはグラフィックスと共通のShelfManager(RootSignatureShelf / ShaderShelf)から取得し、
+	//それらからPSOを生成してキャッシュする。
 
 	class CSPSOManager {
 	public:
 
-		void Initialize(DXDevice* device, std::map<SamplerID, D3D12_STATIC_SAMPLER_DESC> samplers);
+		void Initialize(DXDevice* device, ShelfManager* shelfManager);
 		
-		bool SetPSO(ID3D12GraphicsCommandList* cmdList, int cbv, int srv, int uav, bool useTexture, uint32_t samplerID, std::string computeShaderName);
+		// @brief ComputeShader用のRootSignatureとPSOをcmdListにセットする。
+		// @param cmdList セットするコマンドリスト
+		// @param rootConfig ルートシグネチャの設定。rootParamsの順番がそのままRootParameterIndexになる。shaderはCOMPUTE_SHADERであること。
+		// @param computeShaderName 使用するComputeShaderのファイル名(Assets/Shader/Compute/以下)
+		bool SetPSO(ID3D12GraphicsCommandList* cmdList, const RootSignatureConfig& rootConfig, const std::string& computeShaderName);
+
+		// @brief ComputeShaderのリフレクション結果を取得する(未コンパイルならコンパイルする)。失敗時はnullptr
+		// @param computeShaderName ComputeShaderのファイル名(Assets/Shader/Compute/以下)
+		const ShaderReflectionData* GetReflection(const std::string& computeShaderName) const;
+
+		// @brief ComputeShaderをファイルから読み直してコンパイルし直す。作成済みのPSOは作り直される
+		// @note 古いPSOはGPUが使用中かもしれないので、DeferredReleaseQueueで数フレーム後に解放する
+		// @return コンパイルに成功したらtrue
+		bool RecompileShader(const std::string& computeShaderName);
 
 	private:
 
 		struct Config {
-			int cbv;
-			int srv;
-			int uav;
-			bool useTexture;
-			uint32_t samplerID;
+			RootSignatureConfig rootConfig;
 			std::string computeShaderName;
-			bool operator==(const Config& other) const {
-				return cbv == other.cbv && srv == other.srv && uav == other.uav && useTexture == other.useTexture && samplerID == other.samplerID;
-			 }
 			bool operator<(const Config& other) const {
-				if (cbv != other.cbv) return cbv < other.cbv;
-				if (srv != other.srv) return srv < other.srv;
-				if (uav != other.uav) return uav < other.uav;
-				if (useTexture != other.useTexture) return useTexture < other.useTexture;
-				if (samplerID != other.samplerID) return samplerID < other.samplerID;
-				return computeShaderName < other.computeShaderName;
+				return std::tie(rootConfig, computeShaderName) < std::tie(other.rootConfig, other.computeShaderName);
 			}
 		};
 		struct PSO {
@@ -44,9 +42,10 @@ namespace SHEngine::PSO {
 		std::map<Config, PSO> pso_;
 
 		DXDevice* device_ = nullptr;
+		ShelfManager* shelfManager_ = nullptr;
 
-		std::unique_ptr<CSRootSignature> rootSignature_;
-		std::unique_ptr<CSShaderShelf> shaderShelf_;
+		// ComputeShaderはShaderShelf(Assets/Shader/)のCompute/以下に置かれている
+		const std::string directory_ = "Compute/";
 
 	};
 

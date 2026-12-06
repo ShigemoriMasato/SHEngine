@@ -91,7 +91,7 @@ auto computeContext = engine_->GetComputeCommandContext();
 
 ## 3. Texture, Modelの読み込み
 
-アセット関連は `DirectXGame/SHEngine/Assets/` 内の `TextureManager`、`ModelManager`、`FontLoader`、`AudioManager` などが管理しています。主要なマネージャーは `Engine` の Getter から取得できます。
+アセット関連は `DirectXGame/SHEngine/Assets/` 内の `TextureManager`、`ModelManager`、`FontLoader`、`AudioEngine` などが管理しています。主要なマネージャーは `Engine` の Getter から取得できます。
 
 ### ModelManager
 Assimpを使用して様々な形式の3Dモデルやアニメーションを読み込みます。
@@ -119,18 +119,50 @@ textureManager->LoadAllTextures();
 
 
 
-#### AudioManager
+#### Sound
 
-`AudioManager` は WAV と MP3 を読み込みます。`Engine::Initialize()` 時に初期化されるシングルトンからデータを取得し、再生します。
+`SHEngine::Sound` で WAV と MP3 を再生します。マネージャーを持つ必要はなく、パスを渡してインスタンスを作れば鳴らせます。パスが `Assets/` から始まらない場合は `Assets/Audio/` からの相対パスとして扱われます。同じファイルは一度だけ読み込まれ、共有されます。
 
 ```cpp
-auto* audio = AudioManager::GetInstance()->GetData("BGM/sample.mp3");
-audio->Play(); // 最後まで再生
-// auto playing = audio->CustomPlay(0); // 再生状態を個別に操作する場合
-AudioManager::GetInstance()->SetVolume(0.5f); // 全体音量 (0.0〜1.0)
+// 操作できる再生(1インスタンスにつき1つ)。インスタンスが破棄されると止まる
+SHEngine::Sound bgm("BGM/title.mp3", SHEngine::SoundCategory::BGM);
+bgm.Play({ .loop = true });
+bgm.Pause();
+bgm.Resume();
+bgm.Stop();          // 次のPlayは頭から
+bgm.SetVolume(0.5f); // 再生中の音にもすぐ反映される
+
+// 重ねて鳴らすSE。鳴らしっぱなしで、終わると自動で回収される
+SHEngine::Sound jump("SE/jump.wav");
+jump.PlayOneShot();
+
+// インスタンスを持たずに鳴らす
+SHEngine::Sound::QuickPlay("SE/hit.wav");
 ```
 
-`AudioData::SetVolume()` は個別データの音量、`PlayData::SetVolume()` は個別再生音の音量を調整します。
+最終的な音量は「全体 × カテゴリ × `Sound::SetVolume` × `SoundPlayParam::volume`」です。
+
+```cpp
+SHEngine::Sound::SetMasterVolume(0.8f);
+SHEngine::Sound::SetCategoryVolume(SHEngine::SoundCategory::SE, 0.6f);
+SHEngine::Sound::StopAll(SHEngine::SoundCategory::BGM);
+```
+
+##### ピッチ(音程)の変更
+
+`SoundPlayParam::pitch` または `Sound::SetPitch()` でピッチ倍率を指定できます。ピッチは再生速度の倍率なので、音程と一緒に音の長さも変わります(2.0で1オクターブ上・長さ半分)。範囲は `kSoundMinPitch` 〜 `kSoundMaxPitch`(4.0 = 2オクターブ上)で、範囲外の値は丸められます。
+
+```cpp
+SHEngine::Sound se("SE/pop.mp3");
+se.PlayOneShot({ .pitch = 1.5f });
+
+// 半音単位で指定する場合。コンボ数に応じて音程を上げる、など
+se.PlayOneShot({ .pitch = SHEngine::Sound::Semitones(static_cast<float>(combo % 12)) });
+
+// 再生中の音のピッチを変える
+se.Play();
+se.SetPitch(0.5f); // 1オクターブ下げる
+```
 
 ---
 

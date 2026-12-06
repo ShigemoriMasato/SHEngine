@@ -7,9 +7,22 @@ namespace SHEngine::Screen {
 	class IDisplay {
 	public:
 
-		virtual ~IDisplay() = default;
+		virtual ~IDisplay();
 
 		static void SetDevice(DXDevice* device) { device_ = device; }
+
+		/// @brief スクリーンショットを要求する。撮影はフレームの描画がすべて終わった後(ExecuteScreenshots)に行われる
+		/// @param filePath 保存先(拡張子で形式を決める: .png / .jpg / .jpeg / .bmp / .tga / .dds。拡張子なしはpng)
+		/// @note 撮影されるのはGetTextureData()のテクスチャ。同じフレームに複数回呼ばれた場合は1回だけ撮影してそれぞれに保存する
+		void RequestScreenshot(const std::string& filePath);
+
+		/// @brief スクリーンショットの要求が入っているか
+		bool HasScreenshotRequest() const;
+
+		/// @brief 要求が入っている全Displayのスクリーンショットを撮って保存する
+		/// @note コマンドリストをExecuteした後、Presentの前に呼ぶ(エンジン側のフレーム終端処理から呼ばれる)
+		/// @param queue 撮影に使うDirectのコマンドキュー
+		static void ExecuteScreenshots(ID3D12CommandQueue* queue);
 
 		/// @brief ViewPortを設定する
 		virtual void SetViewport(DCC* dcc, Vector2 min = { 0, 0 }, Vector2 size = { 0, 0 }) = 0;

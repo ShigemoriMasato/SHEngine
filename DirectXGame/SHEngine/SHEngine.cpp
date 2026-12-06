@@ -8,6 +8,8 @@
 #include <Render/MeshRenderer.h>
 #include <Tool/DecoEditor/Data/decoObjectController.h>
 #include <Render/PostEffect/PostEffectContext.h>
+#include <Render/Buffer/ResourceRegistry.h>
+#include <Compute/Graph/ComputeGraph.h>
 
 #pragma comment(lib, "Dbghelp.lib")
 
@@ -19,8 +21,20 @@ static LONG WINAPI ClashHandler(EXCEPTION_POINTERS* pExceptionPointers) {
 }
 
 SHEngine::Engine::~Engine() {
+	// GPUの処理がすべて終わるのを待つ。以降、解放待ちのリソースは安全に解放できる
+	if (directCmdContext_) {
+		directCmdContext_->StopGPU();
+	}
+	if (computeCmdContext_) {
+		computeCmdContext_->StopGPU();
+	}
+
+	ResourceRegistry::SetTextureManager(nullptr);
+	ResourceRegistry::SetModelManager(nullptr);
 	PostEffectContext::StaticFinalize();
-	AudioManager::GetInstance()->Finalize();
+	// COM終了より前に破棄する(内部でMFShutdownを呼ぶため)
+	Sound::SetAudioEngine(nullptr);
+	audioEngine_.reset();
 	imGuiWrapper_->Finalize();
 	CoUninitialize();
 }
@@ -44,12 +58,14 @@ void Engine::Initialize(HINSTANCE hInstance) {
 
 	textureManager_ = std::make_unique<TextureManager>();
 	textureManager_->Initialize(device_.get());
+	ResourceRegistry::SetTextureManager(textureManager_.get());
 
 	fontLoader_ = std::make_unique<FontLoader>();
 	fontLoader_->Initialize(textureManager_.get());
 
 	modelManager_ = std::make_unique<ModelManager>();
 	modelManager_->Initialize(textureManager_.get());
+	ResourceRegistry::SetModelManager(modelManager_.get());
 
 	input_ = std::make_unique<Input>();
 	input_->Initialize(hInstance);
@@ -60,7 +76,7 @@ void Engine::Initialize(HINSTANCE hInstance) {
 	psoEditor_->Initialize(device_.get(), shelfManager_.get());
 
 	csPsoManager_ = std::make_unique<PSO::CSPSOManager>();
-	csPsoManager_->Initialize(device_.get(), shelfManager_->GetSamplers());
+	csPsoManager_->Initialize(device_.get(), shelfManager_.get());
 
 	psoManagerForMS_ = std::make_unique<PSO::ManagerMSType>(device_.get(), shelfManager_.get());
 	psoManagerForMS_->Initialize();
@@ -72,7 +88,9 @@ void Engine::Initialize(HINSTANCE hInstance) {
 	GPUBuffer::SetDevice(device_.get());
 	Text::SetFontLoader(fontLoader_.get());
 	ComputeObject::StaticInitialize(csPsoManager_.get(), device_->GetSRVManager()->GetStartPtr());
-	AudioManager::GetInstance()->Initialize();
+	ComputeGraphRegistry::StaticInitialize(csPsoManager_.get());
+	audioEngine_ = std::make_unique<AudioEngine>();
+	Sound::SetAudioEngine(audioEngine_.get());
 	PostEffectContext::StaticInitialize(this);
 
 #ifdef SH_RELEASE
@@ -102,8 +120,9 @@ void Engine::BeginFrame() {
 	computeCmdContext_->BeginFrame();
 	input_->Update();
 	psoEditor_->FrameInitialize();
-	AudioManager::GetInstance()->Update();
-	BufferContainer::EraseListUpdate();
+	audioEngine_->Update();
+	// 解放待ちのGPUBuffer(リソース・SRV/UAV)を1フレーム進める
+	device_->GetDeferredReleaseQueue()->Update();
 	if (imGuiWrapper_) {
 		imGuiWrapper_->NewFrame();
 		imguiDrew_ = false;
