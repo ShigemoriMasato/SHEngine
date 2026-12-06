@@ -1,6 +1,7 @@
 #pragma once
 #include <Utility/MyMath.h>
 #include <Utility/DataStructures.h>
+#include <algorithm>
 #include <string>
 #include <unordered_map>
 
@@ -73,7 +74,29 @@ struct ModelData {
     std::vector<Mesh> meshes;
     std::vector<Material> materials;
     Skeleton skeleton;
+    std::string modelName;
 };
+
+/// @brief 全メッシュの頂点を囲むAABB(ノードの変換は考慮しない)
+/// @return 頂点が1つもなければ false(outMin/outMax は 0)
+inline bool CalcModelBounds(const ModelData& model, Vector3& outMin, Vector3& outMax) {
+    bool found = false;
+    outMin = { 0.0f, 0.0f, 0.0f };
+    outMax = { 0.0f, 0.0f, 0.0f };
+    for (const Mesh& mesh : model.meshes) {
+        for (const Vector3& p : mesh.position) {
+            if (!found) {
+                outMin = p;
+                outMax = p;
+                found = true;
+                continue;
+            }
+            outMin = { (std::min)(outMin.x, p.x), (std::min)(outMin.y, p.y), (std::min)(outMin.z, p.z) };
+            outMax = { (std::max)(outMax.x, p.x), (std::max)(outMax.y, p.y), (std::max)(outMax.z, p.z) };
+        }
+    }
+    return found;
+}
 
 // Animation =======================================================================================
 

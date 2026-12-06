@@ -1,0 +1,365 @@
+﻿<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{1eb96ca2-6eae-4ac1-9b4b-41911d98d49f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Audio">
+      <UniqueIdentifier>{dbb8edcc-e888-4bb5-abfc-a57b6a37c75c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Audio\Data">
+      <UniqueIdentifier>{5d20f094-2014-4b86-9f25-cf7ef2d1faa2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Fonts">
+      <UniqueIdentifier>{7911bc1f-e2fc-4946-9a91-2c8077457b36}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Model">
+      <UniqueIdentifier>{8f8c5738-e04e-4c94-885a-a1574f023102}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Texture">
+      <UniqueIdentifier>{d12dffb0-6667-457b-af07-d7b0a19e8794}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Camera">
+      <UniqueIdentifier>{b364d6ef-1bf6-4cd9-bbb5-aa8e73b7f870}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Collision">
+      <UniqueIdentifier>{80ad3441-7120-436a-b90e-346b529f36b1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Collision\Data">
+      <UniqueIdentifier>{236e015c-c2de-40e0-a2d3-5afbdbcc075b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Compute">
+      <UniqueIdentifier>{a0c22c89-00a2-4e46-a07a-d726c8b6e725}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Compute\Graph">
+      <UniqueIdentifier>{3f6d2a71-5c8e-4b0a-9d47-2e1b8c6f0a93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Compute\PSO">
+      <UniqueIdentifier>{8611eec8-9785-4631-879e-2cd8b689aeda}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core">
+      <UniqueIdentifier>{1b5ae858-6204-4d11-8e94-10419547efd6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Command">
+      <UniqueIdentifier>{d0bfb91f-e45c-45c3-9db0-519d12b7e19e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Command\Measure">
+      <UniqueIdentifier>{3c0d0b57-7d89-4da5-b8df-46bb5abf9734}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\View">
+      <UniqueIdentifier>{97e68c4e-fe02-4d7b-829f-ed5141ee27dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Input">
+      <UniqueIdentifier>{4d62f608-399e-4517-9985-1b93507cc65f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render">
+      <UniqueIdentifier>{bc2b311e-6d4d-4ac6-a921-259edfc2c96c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\Buffer">
+      <UniqueIdentifier>{dfe76ba6-4cef-485e-89d2-1fcbd82fcb28}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\Command">
+      <UniqueIdentifier>{bac6decc-0cfa-4fb5-a8e4-10e17431d89b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\Font">
+      <UniqueIdentifier>{185f53dc-1196-46d8-8218-6f53ab6739d0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\PostEffect">
+      <UniqueIdentifier>{44e6a205-5106-4142-8132-c2382726cc46}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\PSO">
+      <UniqueIdentifier>{6c7365d9-9ffe-4d4a-bb7b-5733f1bebf54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\PSO\Shelf">
+      <UniqueIdentifier>{eddb3da0-c83d-491c-bcf3-1a530ed15506}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Render\Screen">
+      <UniqueIdentifier>{afa970d5-6ac8-4f49-9e6f-6ca2814216a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool">
+      <UniqueIdentifier>{a9e40c19-bc0c-492d-afcd-b317f4505ff2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\AnimationModel">
+      <UniqueIdentifier>{30718ea2-a1e9-48d2-bf5a-b6b6c2067457}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Binary">
+      <UniqueIdentifier>{c80af2f0-d6d2-4f17-9ee3-a94dd694d0a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\BezierEditor">
+      <UniqueIdentifier>{3b6f0f6e-8a51-4c43-9c2e-5d1a7e2b9f01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\BezierEditor\Data">
+      <UniqueIdentifier>{a4d2c7e1-1f0b-4e6a-8b3c-9e7f2d5a6c02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\PathProfileEditor">
+      <UniqueIdentifier>{5e8c1b2a-7d34-4f9e-a0c6-2b9d4e7f1a03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\PathProfileEditor\Data">
+      <UniqueIdentifier>{c7a9e3d5-2b18-46f0-9d5e-8f1c3a6b2e04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Viewport">
+      <UniqueIdentifier>{1d4f7a9c-6e2b-4c8d-b3a5-0e9f2c7d5b05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\CurveEditor">
+      <UniqueIdentifier>{9ceb616d-cc71-4651-be46-74eac50f5795}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\CurveEditor\Binding">
+      <UniqueIdentifier>{66863df9-e9e9-46bf-b7b0-e4e661c30f28}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\CurveEditor\Data">
+      <UniqueIdentifier>{ed1f668c-2a69-4dfa-9aca-f10a419a3082}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\DecoEditor">
+      <UniqueIdentifier>{dfb4f846-71fe-4e0a-b750-10a73aaf2867}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\DecoEditor\Data">
+      <UniqueIdentifier>{75df7213-0464-4aa3-8856-017a56a87dae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\FPS">
+      <UniqueIdentifier>{588b9e47-fed7-4766-a148-fc365e5f2cb0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Grid">
+      <UniqueIdentifier>{3377e98a-7549-46d7-bd1e-c7cb4f50d082}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\ImGui">
+      <UniqueIdentifier>{6a4138c1-1463-407b-86d3-1954da20ddc4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Json">
+      <UniqueIdentifier>{3cf99bdd-1612-46a5-b6ee-a644be7b495c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\Logger">
+      <UniqueIdentifier>{f3a7c050-39cd-4a5b-a4c2-f1a42e964f9a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\ModelDrawer">
+      <UniqueIdentifier>{67cd5614-7457-4158-ac77-2948ff60c885}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tool\TimeViewer">
+      <UniqueIdentifier>{a7fe10b5-7aed-4fe2-ab02-4628bb8cb88f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Utility">
+      <UniqueIdentifier>{56e187bd-f0e0-4afa-a11d-cdf3ababc455}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Utility\src">
+      <UniqueIdentifier>{3e95f841-98c0-4fc7-9135-7b8f1841ff4f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="SHEngine.cpp" />
+    <ClCompile Include="Assets\Audio\AudioEngine.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\Data\AudioClip.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\Sound.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Fonts\FontLoader.cpp"><Filter>Assets\Fonts</Filter></ClCompile>
+    <ClCompile Include="Assets\Model\ModelLoader.cpp"><Filter>Assets\Model</Filter></ClCompile>
+    <ClCompile Include="Assets\Model\ModelManager.cpp"><Filter>Assets\Model</Filter></ClCompile>
+    <ClCompile Include="Assets\Texture\TextureData.cpp"><Filter>Assets\Texture</Filter></ClCompile>
+    <ClCompile Include="Assets\Texture\TextureManager.cpp"><Filter>Assets\Texture</Filter></ClCompile>
+    <ClCompile Include="Camera\Camera.cpp"><Filter>Camera</Filter></ClCompile>
+    <ClCompile Include="Camera\DebugCamera.cpp"><Filter>Camera</Filter></ClCompile>
+    <ClCompile Include="Collision\Collider.cpp"><Filter>Collision</Filter></ClCompile>
+    <ClCompile Include="Collision\ColliderManager.cpp"><Filter>Collision</Filter></ClCompile>
+    <ClCompile Include="Collision\Data\CollisionVisitor.cpp"><Filter>Collision\Data</Filter></ClCompile>
+    <ClCompile Include="Compute\ComputeCommandContext.cpp"><Filter>Compute</Filter></ClCompile>
+    <ClCompile Include="Compute\ComputeObject.cpp"><Filter>Compute</Filter></ClCompile>
+    <ClCompile Include="Compute\PSO\CSPSOManager.cpp"><Filter>Compute\PSO</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\ComputeGraph.cpp"><Filter>Compute\Graph</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\ComputeGraphEditor.cpp"><Filter>Compute\Graph</Filter></ClCompile>
+    <ClCompile Include="Core\DXDevice.cpp"><Filter>Core</Filter></ClCompile>
+    <ClCompile Include="Core\DeferredReleaseQueue.cpp"><Filter>Core</Filter></ClCompile>
+    <ClCompile Include="Core\FrameCounter.cpp"><Filter>Core</Filter></ClCompile>
+    <ClCompile Include="Core\ImGuiWrapper.cpp"><Filter>Core</Filter></ClCompile>
+    <ClCompile Include="Core\Command\CommandObject.cpp"><Filter>Core\Command</Filter></ClCompile>
+    <ClCompile Include="Core\Command\CommandSet.cpp"><Filter>Core\Command</Filter></ClCompile>
+    <ClCompile Include="Core\Command\ICommandContext.cpp"><Filter>Core\Command</Filter></ClCompile>
+    <ClCompile Include="Core\Command\SHCmdQueue.cpp"><Filter>Core\Command</Filter></ClCompile>
+    <ClCompile Include="Core\Command\Measure\MeasureShaderTime.cpp"><Filter>Core\Command\Measure</Filter></ClCompile>
+    <ClCompile Include="Core\View\DSVManager.cpp"><Filter>Core\View</Filter></ClCompile>
+    <ClCompile Include="Core\View\RTVManager.cpp"><Filter>Core\View</Filter></ClCompile>
+    <ClCompile Include="Core\View\SRVManager.cpp"><Filter>Core\View</Filter></ClCompile>
+    <ClCompile Include="Core\View\ViewFunc.cpp"><Filter>Core\View</Filter></ClCompile>
+    <ClCompile Include="Input\Input.cpp"><Filter>Input</Filter></ClCompile>
+    <ClCompile Include="Render\DrawData.cpp"><Filter>Render</Filter></ClCompile>
+    <ClCompile Include="Render\MeshRenderer.cpp"><Filter>Render</Filter></ClCompile>
+    <ClCompile Include="Render\Renderer.cpp"><Filter>Render</Filter></ClCompile>
+    <ClCompile Include="Render\Buffer\BufferContainer.cpp"><Filter>Render\Buffer</Filter></ClCompile>
+    <ClCompile Include="Render\Buffer\ResourceRegistry.cpp"><Filter>Render\Buffer</Filter></ClCompile>
+    <ClCompile Include="Render\Buffer\GPUBuffer.cpp"><Filter>Render\Buffer</Filter></ClCompile>
+    <ClCompile Include="Render\Buffer\ReadBackBuffer.cpp"><Filter>Render\Buffer</Filter></ClCompile>
+    <ClCompile Include="Render\Command\DirectCommandContext.cpp"><Filter>Render\Command</Filter></ClCompile>
+    <ClCompile Include="Render\Font\Text.cpp"><Filter>Render\Font</Filter></ClCompile>
+    <ClCompile Include="Render\PostEffect\BloomEffect.cpp"><Filter>Render\PostEffect</Filter></ClCompile>
+    <ClCompile Include="Render\PostEffect\IPostEffect.cpp"><Filter>Render\PostEffect</Filter></ClCompile>
+    <ClCompile Include="Render\PostEffect\PostEffectContext.cpp"><Filter>Render\PostEffect</Filter></ClCompile>
+    <ClCompile Include="Render\PostEffect\SimplePostEffect.cpp"><Filter>Render\PostEffect</Filter></ClCompile>
+    <ClCompile Include="Render\PostEffect\SimplePostEffectData.cpp"><Filter>Render\PostEffect</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\PSOEditor.cpp"><Filter>Render\PSO</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\PSOManager.cpp"><Filter>Render\PSO</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\PSOManagerForMS.cpp"><Filter>Render\PSO</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\ShelfManager.cpp"><Filter>Render\PSO</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\BlendStateShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\DepthStencilShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\InputLayoutShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\RasterizerShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\RootSignatureShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\ShaderShelf.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\ShaderReflection.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\PSO\Shelf\ShaderCache.cpp"><Filter>Render\PSO\Shelf</Filter></ClCompile>
+    <ClCompile Include="Render\Screen\Display.cpp"><Filter>Render\Screen</Filter></ClCompile>
+    <ClCompile Include="Render\Screen\IDisplay.cpp"><Filter>Render\Screen</Filter></ClCompile>
+    <ClCompile Include="Render\Screen\SwapChain.cpp"><Filter>Render\Screen</Filter></ClCompile>
+    <ClCompile Include="Render\Screen\WindowsAPI.cpp"><Filter>Render\Screen</Filter></ClCompile>
+    <ClCompile Include="Tool\AnimationModel\AnimationModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
+    <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
+    <ClCompile Include="Tool\Binary\BinaryManager.cpp"><Filter>Tool\Binary</Filter></ClCompile>
+    <ClCompile Include="Tool\CurveEditor\CurveEditor.cpp"><Filter>Tool\CurveEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\BezierEditor.cpp"><Filter>Tool\BezierEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\Data\PathProfile.cpp"><Filter>Tool\PathProfileEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\Data\PathProfileIO.cpp"><Filter>Tool\PathProfileEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\PathPartEditor.cpp"><Filter>Tool\PathProfileEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\PathProfileEditor\PathProfileEditor.cpp"><Filter>Tool\PathProfileEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\Viewport\ViewportProjector.cpp"><Filter>Tool\Viewport</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierFrameLUT.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierPath.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\BezierEditor\Data\BezierPathIO.cpp"><Filter>Tool\BezierEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\CurveEditor\CurvePlayer.cpp"><Filter>Tool\CurveEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\CurveEditor\Binding\CurveBinder.cpp"><Filter>Tool\CurveEditor\Binding</Filter></ClCompile>
+    <ClCompile Include="Tool\CurveEditor\Data\CurveAsset.cpp"><Filter>Tool\CurveEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\CurveEditor\Data\CurveAssetIO.cpp"><Filter>Tool\CurveEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\DecoEditor\DecoEditor.cpp"><Filter>Tool\DecoEditor</Filter></ClCompile>
+    <ClCompile Include="Tool\DecoEditor\Data\DecoDataManager.cpp"><Filter>Tool\DecoEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\DecoEditor\Data\DecoObjectController.cpp"><Filter>Tool\DecoEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\DecoEditor\Data\DecoObjectManager.cpp"><Filter>Tool\DecoEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\DecoEditor\Data\DecoPathManager.cpp"><Filter>Tool\DecoEditor\Data</Filter></ClCompile>
+    <ClCompile Include="Tool\FPS\FPSObserver.cpp"><Filter>Tool\FPS</Filter></ClCompile>
+    <ClCompile Include="Tool\Grid\Grid.cpp"><Filter>Tool\Grid</Filter></ClCompile>
+    <ClCompile Include="Tool\ImGui\ImGuiWindowManager.cpp"><Filter>Tool\ImGui</Filter></ClCompile>
+    <ClCompile Include="Tool\Json\JsonManager.cpp"><Filter>Tool\Json</Filter></ClCompile>
+    <ClCompile Include="Tool\Logger\Logger.cpp"><Filter>Tool\Logger</Filter></ClCompile>
+    <ClCompile Include="Tool\ModelDrawer\ModelDrawer.cpp"><Filter>Tool\ModelDrawer</Filter></ClCompile>
+    <ClCompile Include="Tool\ModelDrawer\SkinningProcessor.cpp"><Filter>Tool\ModelDrawer</Filter></ClCompile>
+    <ClCompile Include="Tool\TimeViewer\TimeViewer.cpp"><Filter>Tool\TimeViewer</Filter></ClCompile>
+    <ClCompile Include="Utility\src\Color.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\ConvertString.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\DirectUtilFuncs.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\Easing.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\MatrixFactory.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\MyMath.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\Operator.cpp"><Filter>Utility\src</Filter></ClCompile>
+    <ClCompile Include="Utility\src\SearchFile.cpp"><Filter>Utility\src</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="SHEngine.h" />
+    <ClInclude Include="Assets\Audio\AudioEngine.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\Data\AudioClip.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\Sound.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\SoundTypes.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Fonts\FontLoader.h"><Filter>Assets\Fonts</Filter></ClInclude>
+    <ClInclude Include="Assets\Model\ModelData.h"><Filter>Assets\Model</Filter></ClInclude>
+    <ClInclude Include="Assets\Model\ModelLoader.h"><Filter>Assets\Model</Filter></ClInclude>
+    <ClInclude Include="Assets\Model\ModelManager.h"><Filter>Assets\Model</Filter></ClInclude>
+    <ClInclude Include="Assets\Texture\TextureData.h"><Filter>Assets\Texture</Filter></ClInclude>
+    <ClInclude Include="Assets\Texture\TextureManager.h"><Filter>Assets\Texture</Filter></ClInclude>
+    <ClInclude Include="Camera\Camera.h"><Filter>Camera</Filter></ClInclude>
+    <ClInclude Include="Camera\DebugCamera.h"><Filter>Camera</Filter></ClInclude>
+    <ClInclude Include="Collision\Collider.h"><Filter>Collision</Filter></ClInclude>
+    <ClInclude Include="Collision\ColliderManager.h"><Filter>Collision</Filter></ClInclude>
+    <ClInclude Include="Collision\Data\CollisionInfo.h"><Filter>Collision\Data</Filter></ClInclude>
+    <ClInclude Include="Collision\Data\CollisionVisitor.h"><Filter>Collision\Data</Filter></ClInclude>
+    <ClInclude Include="Compute\ComputeCommandContext.h"><Filter>Compute</Filter></ClInclude>
+    <ClInclude Include="Compute\ComputeObject.h"><Filter>Compute</Filter></ClInclude>
+    <ClInclude Include="Compute\PSO\CSPSOManager.h"><Filter>Compute\PSO</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\ComputeGraph.h"><Filter>Compute\Graph</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\ComputeTrigger.h"><Filter>Compute\Graph</Filter></ClInclude>
+    <ClInclude Include="Core\DXDevice.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\DeferredReleaseQueue.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\FrameCounter.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\ImGuiWrapper.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\Command\CommandObject.h"><Filter>Core\Command</Filter></ClInclude>
+    <ClInclude Include="Core\Command\CommandSet.h"><Filter>Core\Command</Filter></ClInclude>
+    <ClInclude Include="Core\Command\ICommandContext.h"><Filter>Core\Command</Filter></ClInclude>
+    <ClInclude Include="Core\Command\SHCmdQueue.h"><Filter>Core\Command</Filter></ClInclude>
+    <ClInclude Include="Core\Command\Measure\MeasureShaderTime.h"><Filter>Core\Command\Measure</Filter></ClInclude>
+    <ClInclude Include="Core\View\DSVManager.h"><Filter>Core\View</Filter></ClInclude>
+    <ClInclude Include="Core\View\RTVManager.h"><Filter>Core\View</Filter></ClInclude>
+    <ClInclude Include="Core\View\SRVManager.h"><Filter>Core\View</Filter></ClInclude>
+    <ClInclude Include="Core\View\ViewFunc.h"><Filter>Core\View</Filter></ClInclude>
+    <ClInclude Include="Input\Input.h"><Filter>Input</Filter></ClInclude>
+    <ClInclude Include="Render\DrawData.h"><Filter>Render</Filter></ClInclude>
+    <ClInclude Include="Render\MeshRenderer.h"><Filter>Render</Filter></ClInclude>
+    <ClInclude Include="Render\Renderer.h"><Filter>Render</Filter></ClInclude>
+    <ClInclude Include="Render\Buffer\BufferContainer.h"><Filter>Render\Buffer</Filter></ClInclude>
+    <ClInclude Include="Render\Buffer\ResourceRegistry.h"><Filter>Render\Buffer</Filter></ClInclude>
+    <ClInclude Include="Render\Buffer\GPUBuffer.h"><Filter>Render\Buffer</Filter></ClInclude>
+    <ClInclude Include="Render\Buffer\ReadBackBuffer.h"><Filter>Render\Buffer</Filter></ClInclude>
+    <ClInclude Include="Render\Command\DirectCommandContext.h"><Filter>Render\Command</Filter></ClInclude>
+    <ClInclude Include="Render\Font\Text.h"><Filter>Render\Font</Filter></ClInclude>
+    <ClInclude Include="Render\PostEffect\BloomEffect.h"><Filter>Render\PostEffect</Filter></ClInclude>
+    <ClInclude Include="Render\PostEffect\IPostEffect.h"><Filter>Render\PostEffect</Filter></ClInclude>
+    <ClInclude Include="Render\PostEffect\PostEffectContext.h"><Filter>Render\PostEffect</Filter></ClInclude>
+    <ClInclude Include="Render\PostEffect\SimplePostEffect.h"><Filter>Render\PostEffect</Filter></ClInclude>
+    <ClInclude Include="Render\PostEffect\SimplePostEffectData.h"><Filter>Render\PostEffect</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\PSOConfig.h"><Filter>Render\PSO</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\PSOEditor.h"><Filter>Render\PSO</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\PSOManager.h"><Filter>Render\PSO</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\PSOManagerForMS.h"><Filter>Render\PSO</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\ShelfManager.h"><Filter>Render\PSO</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\BlendStateShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\DepthStencilShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\InputLayoutShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\RasterizerShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\RootSignatureShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\ShaderShelf.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\ShaderReflection.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\PSO\Shelf\ShaderCache.h"><Filter>Render\PSO\Shelf</Filter></ClInclude>
+    <ClInclude Include="Render\Screen\Display.h"><Filter>Render\Screen</Filter></ClInclude>
+    <ClInclude Include="Render\Screen\IDisplay.h"><Filter>Render\Screen</Filter></ClInclude>
+    <ClInclude Include="Render\Screen\SwapChain.h"><Filter>Render\Screen</Filter></ClInclude>
+    <ClInclude Include="Render\Screen\WindowsAPI.h"><Filter>Render\Screen</Filter></ClInclude>
+    <ClInclude Include="Tool\AnimationModel\AnimationModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
+    <ClInclude Include="Tool\AnimationModel\SkinningModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
+    <ClInclude Include="Tool\Binary\BinaryManager.h"><Filter>Tool\Binary</Filter></ClInclude>
+    <ClInclude Include="Tool\Binary\Value.h"><Filter>Tool\Binary</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\CurveEditor.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\CurveEditorLog.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\BezierEditor.h"><Filter>Tool\BezierEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\Data\PathProfile.h"><Filter>Tool\PathProfileEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\Data\PathProfileIO.h"><Filter>Tool\PathProfileEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathPartEditor.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathProfileEditor.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\PathProfileEditor\PathProfileEditorLog.h"><Filter>Tool\PathProfileEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\Viewport\ViewportProjector.h"><Filter>Tool\Viewport</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\BezierEditorLog.h"><Filter>Tool\BezierEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierFrameLUT.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierPath.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\BezierEditor\Data\BezierPathIO.h"><Filter>Tool\BezierEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\CurvePlayer.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\Binding\CurveBinder.h"><Filter>Tool\CurveEditor\Binding</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\Data\CurveAsset.h"><Filter>Tool\CurveEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\CurveEditor\Data\CurveAssetIO.h"><Filter>Tool\CurveEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\DecoEditor\DecoEditor.h"><Filter>Tool\DecoEditor</Filter></ClInclude>
+    <ClInclude Include="Tool\DecoEditor\Data\DecoDataManager.h"><Filter>Tool\DecoEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\DecoEditor\Data\DecoObjectController.h"><Filter>Tool\DecoEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\DecoEditor\Data\DecoObjectManager.h"><Filter>Tool\DecoEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\DecoEditor\Data\DecoPathManager.h"><Filter>Tool\DecoEditor\Data</Filter></ClInclude>
+    <ClInclude Include="Tool\FPS\FPSObserver.h"><Filter>Tool\FPS</Filter></ClInclude>
+    <ClInclude Include="Tool\Grid\Grid.h"><Filter>Tool\Grid</Filter></ClInclude>
+    <ClInclude Include="Tool\ImGui\ImGuiWindowManager.h"><Filter>Tool\ImGui</Filter></ClInclude>
+    <ClInclude Include="Tool\Json\JsonManager.h"><Filter>Tool\Json</Filter></ClInclude>
+    <ClInclude Include="Tool\Logger\CustomLogSetting.h"><Filter>Tool\Logger</Filter></ClInclude>
+    <ClInclude Include="Tool\Logger\Logger.h"><Filter>Tool\Logger</Filter></ClInclude>
+    <ClInclude Include="Tool\ModelDrawer\ModelDrawer.h"><Filter>Tool\ModelDrawer</Filter></ClInclude>
+    <ClInclude Include="Tool\ModelDrawer\SkinningProcessor.h"><Filter>Tool\ModelDrawer</Filter></ClInclude>
+    <ClInclude Include="Tool\TimeViewer\TimeViewer.h"><Filter>Tool\TimeViewer</Filter></ClInclude>
+    <ClInclude Include="Utility\Color.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\ConvertString.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\CreateDump.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\DataStructures.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\DirectUtilFuncs.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\Easing.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\Matrix.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\MatrixFactory.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\MyMath.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\Operator.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\Quaternion.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\SearchFile.h"><Filter>Utility</Filter></ClInclude>
+    <ClInclude Include="Utility\Vector.h"><Filter>Utility</Filter></ClInclude>
+  </ItemGroup>
+</Project>

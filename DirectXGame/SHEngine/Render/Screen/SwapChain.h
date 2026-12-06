@@ -10,11 +10,22 @@ namespace SHEngine::Screen {
 
 		void Initialize(TextureManager* textureManager, DirectCommandContext* directContext, uint32_t clearColor, std::unique_ptr<WindowsAPI> window);
 
+		/// @brief バックバッファを作り直す。今と同じサイズや0サイズなら何もしない
+		/// @note GPUの処理がすべて終わっている状態で呼ぶこと(遅延解放キューもすべて即時解放する)
+		/// @return リサイズしたら true
+		bool Resize(int width, int height);
+
+		/// @brief バックバッファのサイズ
+		std::pair<int, int> GetBufferSize() const;
+
 		/// @brief ViewPortを設定する
 		void SetViewport(DCC* dcc, Vector2 min = { 0, 0 }, Vector2 size = { 0, 0 }) override;
 
 		/// @brief 画面をClearColorで塗りつぶす
 		void Clear(DCC* dcc) override;
+
+		/// @brief 画面を指定した色で塗りつぶす(レターボックスの余白など)
+		void Clear(DCC* dcc, const Vector4& color);
 
 		/// @brief 描画後の処理（Present）
 		void Present();
@@ -58,7 +69,7 @@ namespace SHEngine::Screen {
 
 		WindowsAPI* GetWindowsAPI() const { return window_.get(); }
 
-		bool IsDestoroy() const { return window_->IsDestoroy(); }
+		bool IsDestroy() const { return window_->IsDestroy(); }
 
 	private:
 
@@ -69,6 +80,16 @@ namespace SHEngine::Screen {
 		int currentBufferIndex_ = 0;	//現在のバッファのインデックス
 
 		std::unique_ptr<WindowsAPI> window_ = nullptr;
+
+		// リサイズ時の作り直し用
+		TextureManager* textureManager_ = nullptr;
+		uint32_t clearColor_ = 0;
+		int bufferCount_ = 2;
+
+		/// @brief バックバッファからDisplayを作る
+		void CreateDisplays(int width, int height);
+		/// @brief Displayと、そのRenderTexture・深度テクスチャを破棄する
+		void ReleaseDisplays();
 	};
 
 }

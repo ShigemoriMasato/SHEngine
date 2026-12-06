@@ -15,6 +15,9 @@ public:
 
 private:
 
+	/// @brief WM_SIZEの要求があればスワップチェーンを作り直す。Updateの最初に呼ぶ
+	void ResizeSwapChain();
+
 	SHEngine::Engine* engine_ = nullptr;
 	
 	std::unique_ptr<IScene> currentScene_ = nullptr;

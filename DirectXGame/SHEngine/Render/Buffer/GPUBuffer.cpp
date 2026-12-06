@@ -1,6 +1,10 @@
 #include "GPUBuffer.h"
 #include <Utility/DirectUtilFuncs.h>
+#include <Utility/ConvertString.h>
 #include <DirectXTex/d3dx12.h>
+#include <format>
+#include <string_view>
+#include <unordered_set>
 
 SHEngine::GPUBuffer::GPUBuffer(BufferType bufferType, size_t strideInBytes, uint32_t num, BufferNum bufferNum) {
 	sizeInBytes_ = strideInBytes * num;
@@ -130,20 +134,6 @@ SHEngine::GPUBuffer::GPUBuffer(BufferType bufferType, size_t strideInBytes, uint
 	}
 }
 
-SHEngine::GPUBuffer::GPUBuffer(TextureData* textureData) {
-	sizeInBytes_ = 0;
-	bufferType_ = uint8_t(BufferType::SRV);
-
-	descriptorHandles_[BufferType(bufferType_)].push_back(textureData->GetSRVHandle());
-	if (textureData->IsUnordered()) {
-		bufferType_ |= uint8_t(BufferType::UAV);
-		descriptorHandles_[BufferType::UAV].push_back(textureData->GetUAVHandle());
-	}
-
-	//リソースはTextureDataが管理しているものを使うので、ここではダミーのリソースを作っておく
-	resources_.resize(1);
-}
-
 D3D12_GPU_DESCRIPTOR_HANDLE SHEngine::GPUBuffer::GetGPUDescriptorHandle(BufferType type) const {
 	if (type == BufferType::CBV) {
 		return { resources_[currentIndex_ % resources_.size()].res->GetGPUVirtualAddress() };
@@ -173,13 +163,26 @@ D3D12_CPU_DESCRIPTOR_HANDLE SHEngine::GPUBuffer::GetCPUDescriptorHandle(BufferTy
 	return {};
 }
 
-void SHEngine::GPUBuffer::CopyBuffer(const void* data, size_t dataSize) {
+void SHEngine::GPUBuffer::CopyBuffer(const void* data, size_t dataSize, [[maybe_unused]] std::source_location location) {
 	//安全性担保
 	assert(dataSize <= sizeInBytes_);
 	if (bufferType_ & BufferType::UAV) {
 		assert(false && "Cant copy data to UAV buffer");
 		return;
 	}
+
+#ifndef SH_RELEASE
+	// 同一フレームで使用(Flush)した後の書き換えを検出する。Flush前の書き換えは最後の値が使われるだけなので問題ない
+	if (copyRecordFrame_ != currentIndex_) {
+		copyRecordFrame_ = currentIndex_;
+		copyRecords_.clear();
+	}
+	const bool afterFlush = lastFlushFrame_ == currentIndex_;
+	copyRecords_.push_back({ location, afterFlush });
+	if (afterFlush) {
+		ReportMultiWrite();
+	}
+#endif
 
 	// 所有を持つバイト配列にコピーして保持する（呼び出し元の寿命に依存しない）
 	nextData_.clear();
@@ -225,6 +228,44 @@ void SHEngine::GPUBuffer::TransitionBarrier(ShaderType shaderType, BufferType bu
 	nextState_ = states.at(shaderType).at(bufferType);
 }
 
+SHEngine::GPUBuffer::~GPUBuffer() {
+	DeferredReleaseQueue* queue = DeferredReleaseQueue::Get();
+	if (!queue) {
+		// エンジン終了後はGPUが停止しているので、そのまま解放する
+		return;
+	}
+
+	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> resources;
+	resources.reserve(resources_.size());
+	for (auto& resource : resources_) {
+		if (resource.res) {
+			resources.push_back(std::move(resource.res));
+		}
+	}
+
+	std::vector<std::unique_ptr<SRVHandle>> descriptors;
+	descriptors.reserve(srvHandles_.size() + uavHandles_.size());
+	for (auto& handle : srvHandles_) {
+		descriptors.push_back(std::move(handle));
+	}
+	for (auto& handle : uavHandles_) {
+		descriptors.push_back(std::move(handle));
+	}
+
+	queue->Push(std::move(resources), std::move(descriptors));
+}
+
+void SHEngine::GPUBuffer::SetName(const std::string& name) {
+	name_ = name;
+	for (size_t i = 0; i < resources_.size(); ++i) {
+		if (!resources_[i].res) {
+			continue;
+		}
+		std::string resourceName = resources_.size() > 1 ? name_ + " [" + std::to_string(i) + "]" : name_;
+		resources_[i].res->SetName(ConvertString(resourceName).c_str());
+	}
+}
+
 void SHEngine::GPUBuffer::TransitionBarrier(D3D12_RESOURCE_STATES nextState) {
 	nextState_ = nextState;
 }
@@ -234,10 +275,23 @@ void SHEngine::GPUBuffer::Flush(ID3D12GraphicsCommandList* cmdList) {
 	//UAVが含まれていない場合は値をコピーする
 	if (!(bufferType_ & BufferType::UAV) && !mappedData_.empty()) {
 		std::memcpy(mappedData_[bufferIndex], nextData_.data(), nextData_.size());
+#ifndef SH_RELEASE
+		lastFlushFrame_ = currentIndex_;
+#endif
 	}
 
 	//同じだった場合の処理と過去の状態の更新は関数内に含まれている
 	if (resources_[bufferIndex].res && cmdList) {
+		// 読み取り専用の状態同士で、現在の状態が要求された状態を既に含んでいる場合は切り替えない。
+		// (例: ALL_SHADER_RESOURCE / GENERIC_READ の時に PIXEL_SHADER_RESOURCE を要求された)
+		// バインドレス(t8~)で参照されるテクスチャの状態を崩さないために必要。
+		constexpr D3D12_RESOURCE_STATES kReadStates = D3D12_RESOURCE_STATE_GENERIC_READ;
+		D3D12_RESOURCE_STATES current = currentState_[bufferIndex];
+		if (nextState_ != 0 && (nextState_ & ~kReadStates) == 0 && (current & ~kReadStates) == 0 &&
+			(current & nextState_) == nextState_) {
+			return;
+		}
+
 		if (currentState_[bufferIndex] == D3D12_RESOURCE_STATE_UNORDERED_ACCESS && isUAVBarrier_) {
 			// UAVバリアを挿入する
 			Func::InsertUAVBarrier(cmdList, resources_[bufferIndex].res.Get());
@@ -245,6 +299,35 @@ void SHEngine::GPUBuffer::Flush(ID3D12GraphicsCommandList* cmdList) {
 
 		Func::InsertBarrier(cmdList, nextState_, currentState_[bufferIndex], resources_[bufferIndex].res.Get());
 	}
+}
+
+void SHEngine::GPUBuffer::ReportMultiWrite() {
+#ifndef SH_RELEASE
+	multiWriteRecords_ = copyRecords_;
+	multiWriteFrame_ = currentIndex_;
+
+	auto fileName = [](const char* path) {
+		std::string_view view(path);
+		size_t slash = view.find_last_of("/\\");
+		return slash == std::string_view::npos ? view : view.substr(slash + 1);
+		};
+
+	// 同じ呼び出し箇所の組み合わせは1回だけ警告する(毎フレームのログ埋め尽くし防止)
+	std::string key = name_ + "|";
+	std::string detail;
+	for (const auto& record : copyRecords_) {
+		key += std::format("{}:{};", record.location.file_name(), record.location.line());
+		detail += std::format("\n  - {}:{} {} ({})", fileName(record.location.file_name()), record.location.line(),
+			record.location.function_name(), record.afterFlush ? "使用後" : "使用前");
+	}
+	static std::unordered_set<std::string> reported;
+	if (!reported.insert(key).second) {
+		return;
+	}
+
+	logger_->warn("GPUBuffer \"{}\" が同一フレーム内で使用後に書き換えられました。GPU上では先に使用した箇所も最後の値になります。{}",
+		name_.empty() ? "(名前なし)" : name_, detail);
+#endif
 }
 
 void SHEngine::GPUBuffer::ZeroReset() {

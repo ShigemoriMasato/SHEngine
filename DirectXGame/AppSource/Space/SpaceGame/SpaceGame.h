@@ -1,0 +1,118 @@
+#pragma once
+#include <SHEngine.h>
+#include <Utility/Vector.h>
+#include <vector>
+
+#include <Common/KeyConfig/InputDevice.h>
+#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Space/SpaceGame/Render/InfiniteGuideGrid.h>
+#include <Space/SpaceGame/SpaceInput.h>
+#include <Space/SpaceGame/Camera/SpaceCameraController.h>
+#include <Space/SpaceGame/Player/SpacePlayer.h>
+#include <Space/SpaceGame/Zone/SpaceZoneManager.h>
+#include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
+#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
+#include <Particle/ParticleSystem.h>
+#include <Tool/BezierEditor/BezierEditor.h>
+#include <Tool/PathProfileEditor/PathProfileEditor.h>
+#include <memory>
+
+class KeyManager;
+class ImGuiWindowManager;
+
+/// @brief 宇宙空間ゲーム本体。白い球(プレイヤー)を三人称カメラで操作する。
+/// KeyManager・ImGuiWindowManagerは所有せず、外部から受け取る。
+class SpaceGame {
+public:
+
+	struct InitElement {
+		SHEngine::Engine* engine;
+		const KeyManager* keyManager;
+		ImGuiWindowManager* imguiManager;
+		BezierEditor* bezierEditor;
+		PathProfileEditor* pathProfileEditor;
+		SHEngine::BufferContainer* bufferContainer;
+	};
+
+	/// @param keyManager 入力取得用(非所有, 更新は呼び出し側)
+	/// @param imguiManager 調整ウィンドウ登録先(非所有)
+	SpaceGame(const InitElement& element);
+	~SpaceGame();
+
+	/// @param screenSize 描画先の解像度
+	void Initialize(const Vector2& screenSize);
+
+	void Update(float deltaTime);
+
+	void Draw();
+	/// @brief パーティクルの描画。Compute の完了待ちと Direct の実行は呼び出し側で行う
+	void DrawParticle();
+	void DrawImGui();
+	/// @brief ゲーム画面(Display)の上に重ねるImGui。Displayの描画の後に呼ぶ
+	void DrawViewportImGui();
+
+	const Camera* GetCamera() const { return cameraController_.GetCamera(); }
+
+	/// @brief 現在操作しているデバイス(キーボード／マウス or コントローラー)
+	InputDevice GetActiveDevice() const;
+	/// @brief 直近フレームの入力
+	const SpaceInput& GetInput() const { return inputState_; }
+
+private:
+
+	void SaveConfigs() const;
+
+	/// @brief KeyManager・Inputの結果をゲーム用の入力へ変換する
+	SpaceInput MakeInput() const;
+	/// @brief カメラのヨーを基準に、入力の移動方向をワールドXZへ変換する
+	Vector2 ToWorldMove(const Vector2& move) const;
+
+	void UpdateRenderers();
+
+	/// @brief ゾーンを登録する。ゾーンを増やすときはここに AddZone を足す
+	void RegisterZones();
+	/// @brief 移動制限のグループを登録する。グループを増やすときは MoveLimitGroups.h に名前を足してここで登録する
+	void RegisterMoveLimitGroups();
+
+	// ================- 外部(非所有) -================
+	SHEngine::Engine* engine_ = nullptr;
+	SHEngine::DirectCommandContext* directContext_ = nullptr;
+	SHEngine::ComputeCommandContext* computeContext_ = nullptr;
+	SHEngine::Input* engineInput_ = nullptr;
+	const KeyManager* keyManager_ = nullptr;
+	ImGuiWindowManager* imguiManager_ = nullptr;
+	BezierEditor* bezierEditor_ = nullptr;
+	PathProfileEditor* pathProfileEditor_ = nullptr;
+
+	// ================- ゲーム -================
+	SpacePlayer player_;
+	SpaceCameraController cameraController_;
+	SpaceInput inputState_{};
+	// 緑のエリア。イベントへ player_ / cameraController_ / inputState_ を渡すため、それらより後に宣言する
+	SpaceZoneManager zoneManager_;
+	// プレイヤーの移動制限(AABB・円柱)
+	MoveLimitSystem moveLimit_;
+
+	// ================- パーティクル -================
+	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;
+	SHEngine::BufferContainer* gameContainer_ = nullptr;
+	ParticleSystem cubeParticle_;
+	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
+	std::unique_ptr<StartPoint> startPoint_;
+
+	// 壁にインタラクトしたとき / 完全に壊したときのカメラシェイク
+	struct ShakeParam {
+		float amplitude;
+		float duration;
+		float frequency;
+	};
+	static constexpr ShakeParam kWallHitShake = { 0.15f, 0.25f, 25.0f };
+	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };
+
+	// ================- 描画 -================
+	InstancedModelRenderer playerRenderer_;
+	std::vector<ModelInstance> playerInstances_;
+
+	// 何も無い空間だと移動が分からないため、プレイヤー周辺に目印の格子を無限に続いて見せる(デバッグ用, 保存しない)
+	InfiniteGuideGrid guideGrid_;
+};

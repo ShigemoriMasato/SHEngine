@@ -5,7 +5,10 @@
 #include <Utility/MatrixFactory.h>
 #include "ModelLoader.h"
 
+#include <algorithm>
 #include <cassert>
+#include <cctype>
+#include <filesystem>
 
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
@@ -44,6 +47,7 @@ void ModelManager::Initialize(TextureManager* textureManager) {
 }
 
 const ModelData* ModelManager::LoadModel(const std::string& filePath) {
+	// 書式統一後のファイルパス
 	std::string fileBuffer = filePath;
 	// ファイルパスの確認と修正
 	const std::string fileName = FilePathChecker(fileBuffer);
@@ -76,8 +80,8 @@ const ModelData* ModelManager::LoadModel(const std::string& filePath) {
 	//読み込み
 	int id = int(modelData_.size());
 	auto& modelData = modelData_.emplace_back(std::make_unique<ModelData>());
-	*modelData = CreateModelData(scene, filePath);
-	modelFilePaths_[filePath] = id;
+	*modelData = CreateModelData(scene, fileBuffer);
+	modelFilePaths_[fileBuffer] = id;
 
 	return modelData.get();
 }
@@ -96,6 +100,51 @@ void ModelManager::LoadAllModels() {
 	for (const auto& filePath : files) {
 		LoadModel(filePath);
 	}
+}
+
+std::vector<std::string> ModelManager::SearchModelNames() {
+	namespace fs = std::filesystem;
+	static const std::string kRoot = "Assets/Model/";
+	static const std::vector<std::string> kExtensions = { ".fbx", ".obj", ".gltf", ".glb" };
+
+	std::vector<std::string> result;
+	std::error_code ec;
+	if (!fs::is_directory(kRoot, ec)) {
+		return result;
+	}
+	for (auto it = fs::recursive_directory_iterator(kRoot, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+		if (ec) {
+			break;
+		}
+		if (!it->is_regular_file(ec)) {
+			continue;
+		}
+		try {
+			std::string extension = it->path().extension().string();
+			std::transform(extension.begin(), extension.end(), extension.begin(),
+				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			if (std::find(kExtensions.begin(), kExtensions.end(), extension) == kExtensions.end()) {
+				continue;
+			}
+			// モデルファイルを含むフォルダ名(Assets/Model/ からの相対)がモデル名
+			std::string name = fs::relative(it->path().parent_path(), kRoot, ec).generic_string();
+			if (ec || name.empty() || name == ".") {
+				continue;
+			}
+			if (std::find(result.begin(), result.end(), name) == result.end()) {
+				result.push_back(name);
+			}
+		} catch (const std::exception&) {
+			// 現在のコードページで表せないパスは無視する
+		}
+	}
+	std::sort(result.begin(), result.end());
+	return result;
+}
+
+bool ModelManager::IsLoaded(const std::string& name) const {
+	const std::string path = name.starts_with("Assets/") ? name : "Assets/Model/" + name;
+	return modelFilePaths_.contains(path);
 }
 
 Animation ModelManager::LoadAnimation(std::string filePath, std::string animationName) {
@@ -196,6 +245,8 @@ ModelData SHEngine::ModelManager::CreateModelData(const aiScene* scene, std::str
 
 	result.materials = ModelLoader::LoadMaterials(scene, directoryPath, textureManager_);
 	result.skeleton = ModelLoader::CreateSkeleton(result.nodes, scene);
+
+	result.modelName = filePath;
 
 	return result;
 }

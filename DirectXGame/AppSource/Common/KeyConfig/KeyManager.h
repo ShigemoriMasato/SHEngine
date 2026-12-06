@@ -34,12 +34,18 @@ enum class Key {
 	Fire,//射撃キー(Hold)。UI決定のCorrectとは独立させる
 	Special,
 
+	Ascend,//上昇キー(Hold)
+	Descend,//下降キー(Hold)
+	Interact,//ゾーンなどを調べるキー(Trigger)
+
 	// Debug -===========
 
 	Restart,//リスタートキー
-	Debug1,
-	Debug2,
+	Debug1,// 強制リセットの風潮
+	Debug2,// カメラ関係の風潮
 	Debug3,
+
+	Debug12,
 
 	// Editor用 -===========
 	Z,

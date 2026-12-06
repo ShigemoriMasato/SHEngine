@@ -229,10 +229,8 @@ void KeyManager::Update() {
 }
 
 Vector2 KeyManager::GetCursorPos() const {
-#ifdef USE_IMGUI
+	// Displayが表示された矩形を基準に、ゲーム画面(テクスチャ)上の位置へ変換する
 	return display_->GetCursorPos(input_->GetCursorPos());
-#endif
-	return input_->GetCursorPos();
 }
 
 void KeyManager::SetKey(Key action, uint8_t DIK, KeyState state) {
