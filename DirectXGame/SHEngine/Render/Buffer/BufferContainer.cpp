@@ -107,6 +107,15 @@ SHEngine::BufferContainer* SHEngine::BufferContainer::CreateChild(const std::str
 	return child.get();
 }
 
+void SHEngine::BufferContainer::ReleaseChild(const std::string& name) {
+	const auto& it = std::find_if(children_.begin(), children_.end(), [&](const std::unique_ptr<BufferContainer>& container)->bool {
+		return container->GetName() == name;
+		});
+	if (it != children_.end()) {
+		children_.erase(it);
+	}
+}
+
 void SHEngine::BufferContainer::SetParent(BufferContainer* parent) {
 	assert((!parent_ || isLinkedToParent_) && "BufferContainer::SetParent: CreateChildで作られたコンテナの親は変更できない");
 	assert(parent != this);

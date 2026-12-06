@@ -90,6 +90,12 @@ namespace SHEngine {
 		size_t GetStrideInBytes() const { return strideInBytes_; }
 		uint32_t GetNum() const { return num_; }
 
+		// @brief CopyBufferで設定した値の生データを取得する。取扱注意
+		const uint8_t* GetRawData() const {
+			if (nextData_.empty()) return nullptr;
+			return nextData_.data();
+		}
+
 	protected:
 
 		// @brief 派生クラス(TextureDataなど)用。リソースは作成しないので、派生側でresources_等を設定すること。

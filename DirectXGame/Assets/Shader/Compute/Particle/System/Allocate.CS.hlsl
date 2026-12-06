@@ -19,29 +19,41 @@ static const uint loopCount = 32;
 [numthreads(256, 1, 1)]
 void main(uint3 DTid : SV_DispatchThreadID)
 {
-    uint index = DTid.x * loopCount;
-    if (index >= size)
-        return;
-    
-    int factLoopCount = min(loopCount, size - index);
-    
-    int poolBeginIndex;
-    InterlockedAdd(freeListIndex[0], -factLoopCount, poolBeginIndex);
-    
-    //超過分を返す
-    if (poolBeginIndex < loopCount)
+    uint i = DTid.x;
+    bool active = i < size;
+
+    // wave内で何個ほしいのか、自分は何番目か
+    uint want = WaveActiveCountBits(active);    // waveの中でactiveの総数を数える
+    uint offset = WavePrefixCountBits(active);   // waveの中で自分より前のactiveがいくつあるか数える
+
+    // 1スレッドだけアトミックを実行する
+    int begin = 0;      // 1フレーム目以外は具体的な値が入らず、WaveReadLaneFirstで詰む可能性があるため初期化しないと危ない
+    if(WaveIsFirstLane())
     {
-        int overCount = loopCount - poolBeginIndex;
-        InterlockedAdd(freeListIndex[0], overCount);
-        factLoopCount -= overCount;
+        InterlockedAdd(freeListIndex[0], -(int)want, begin);
     }
-    
-    int id, j = 0;
-    for (int i = poolBeginIndex - factLoopCount; i < poolBeginIndex; i++)
+    // 先ほど実行したWaveのbeginのデータを頂戴する
+    begin = WaveReadLaneFirst(begin);
+
+    // FreeListのキャパを考慮したとき、実際に確保できる数。本来の要求数を超過しないように考慮して0~wantに収める
+    int available = clamp(begin, 0, (int)want);
+    // キャパが欲しい数より小さい場合
+    if(WaveIsFirstLane() && (int)want > available)
     {
-        id = freeList[i];
-        indexList[index + j] = id;
+        // キャパオーバーになっている分を返却する
+        InterlockedAdd(freeListIndex[0], (int)want - available);
+    }
+
+    // これはEmitter側の数より実行数が多かった時分のreturn
+    if(!active) return;
+
+    // IndexListへの割り当て
+    if((int)offset < available){
+        uint id = freeList[begin - available + offset];
+        indexList[i] = id;
         parentIndices[id] = emitterID;
-        j++;
+    }else{
+        // キャパオーバーでindexを取得できなかったため、0xffffffff(無効の数字)を入力する
+        indexList[i] = 0xffffffff;
     }
 }

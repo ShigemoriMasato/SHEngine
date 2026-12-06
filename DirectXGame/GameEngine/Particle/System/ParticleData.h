@@ -23,7 +23,7 @@ namespace Particle {
 		SHEngine::GPUBuffer* count;
 
 		uint32_t countNum = 0;
-		const uint32_t parentMatricesMaxNum = 256;
+		const uint32_t parentMatricesMaxNum = 512;
 	};
 
 	struct FreeList {

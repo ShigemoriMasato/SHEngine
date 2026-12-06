@@ -31,6 +31,9 @@ namespace Particle {
 		//       それぞれRequest時点のバッファで実行される(Requestの後にBindし直してよい)
 		void Request(const std::string& triggerName);
 
+		// @brief エミッターを破棄し、メモリを開放する。次のParticleSystemのUpdateで実行される。
+		void Release();
+
 		const std::string& GetName() const { return name_; }
 
 		// @brief 実行順 [Requestされたグラフ(Request順) -> UpdateGraph]
@@ -43,16 +46,19 @@ namespace Particle {
 		std::vector<SHEngine::GPUBuffer*> GetBuffer() const;
 
 		uint32_t GetParticleCount() const { return countNum_; }
-		SHEngine::GPUBuffer* GetIndexList() const { return isReleased_ ? nullptr : indexList_; }
-		SHEngine::GPUBuffer* GetCountBuffer() const { return isReleased_ ? nullptr : countBuffer_; }
-
+		uint32_t GetID() const { return id_; }
+		// @brief このエミッターのバッファを所有する子コンテナ(親コンテナのCreateChildで作られたもの)
+		SHEngine::BufferContainer* GetBufferContainer() const { return bufferContainer_; }
+		SHEngine::GPUBuffer* GetIndexList() const { return indexList_; }
+		SHEngine::GPUBuffer* GetCountBuffer() const { return countBuffer_; }
 		bool IsReleased() const { return isReleased_; }
-
-		void Release() { isReleased_ = true; };
 
 	private:
 
 		Data* data_;
+
+		// バッファを所有する子コンテナ(所有者は親コンテナ)
+		SHEngine::BufferContainer* bufferContainer_ = nullptr;
 
 		SHEngine::GPUBuffer* indexList_;
 		SHEngine::GPUBuffer* countBuffer_;
