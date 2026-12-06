@@ -24,6 +24,14 @@ void ParticleSystem::Update(ICC* icc) {
 	renderer_->Update();
 	processor_->Update();
 
+	std::erase_if(emitters_, [&](const std::unique_ptr<Particle::Emitter>& emitter) {
+		if (!emitter->IsReleased()) {
+			return false;
+		}
+		ReleaseEmitter(emitter.get(), icc);
+		return true;
+	});
+
 	for (auto& emitter : emitters_) {
 		emitter->Update(processor_->GetKey(), icc);
 	}
@@ -34,23 +42,40 @@ void ParticleSystem::Draw(DCC* dcc) {
 }
 
 Particle::Emitter* ParticleSystem::CreateEmitter(int countNum, ICC* icc, const std::string& name) {
-	const uint32_t id = nextEmitterID_++;
+	const uint32_t id = GetNextEmitterID();
 	const std::string emitterName = name.empty() ? "Emitter" + std::to_string(id) : name;
 	auto emitter = std::make_unique<Particle::Emitter>(id, countNum, &data_, &freeList_, processor_.get(), icc, container_, emitterName);
 	emitters_.push_back(std::move(emitter));
 	return emitters_.back().get();
 }
 
-void ParticleSystem::EraseEmitter(Particle::Emitter* emitter) {
-	for (auto it = emitters_.begin(); it != emitters_.end(); ++it) {
-		if (it->get() == emitter) {
-			emitter->Release();
-			emitters_.erase(it);
-			break;
-		}
-	}
-}
-
 void ParticleSystem::SetCamera(const Camera* camera) {
 	renderer_->SetCamera(camera);
+}
+
+uint32_t ParticleSystem::GetNextEmitterID() {
+	uint32_t id;
+	if (releasedEmitterIDs_.empty()) {
+		id = nextEmitterID_++;
+
+		if (id >= data_.parentMatricesMaxNum) {
+			assert(false && "ParticleSystem: too many emitters. Increase parentMatricesMaxNum");
+			// 親行列がない状態で作成する
+			return 0xffffffff;
+		}
+
+		return id;
+	}
+	id = releasedEmitterIDs_.top();
+	releasedEmitterIDs_.pop();
+	return id;
+}
+
+void ParticleSystem::ReleaseEmitter(Particle::Emitter* emitter, ICC* icc) {
+	processor_->Release(emitter->GetIndexList(), emitter->GetCountBuffer(), emitter->GetParticleCount(), icc);
+	container_->ReleaseChild(emitter->GetBufferContainer()->GetName());
+	if (emitter->GetID() != 0xffffffff) {
+		releasedEmitterIDs_.push(emitter->GetID());
+		processor_->SetParentMatrix(emitter->GetID(), Matrix4x4::Identity());
+	}
 }

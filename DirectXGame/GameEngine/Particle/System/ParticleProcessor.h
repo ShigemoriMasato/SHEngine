@@ -13,6 +13,7 @@ namespace Particle {
 		void Update();
 
 		void Allocate(SHEngine::GPUBuffer* indexList, SHEngine::GPUBuffer* emitterID, SHEngine::GPUBuffer* countBuffer, int countNum, ICC* icc);
+		void Release(SHEngine::GPUBuffer* indexList, SHEngine::GPUBuffer* countBuffer, int countNum, ICC* icc);
 
 		// アプリケーション層からの隠ぺいのためSystemではなくProcessorに作成。
 		void SetParentMatrix(uint32_t emitterID, const Matrix4x4& matrix);
@@ -30,6 +31,7 @@ namespace Particle {
 
 		std::unique_ptr<SHEngine::ComputeObject> initialize_ = nullptr;
 		std::unique_ptr<SHEngine::ComputeObject> allocate_ = nullptr;
+		std::unique_ptr<SHEngine::ComputeObject> release_ = nullptr;
 
 	};
 

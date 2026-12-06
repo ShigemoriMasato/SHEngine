@@ -7,8 +7,10 @@ Particle::Emitter::Emitter(uint32_t emitterID, uint32_t particleCount, Data* dat
 	processor_(processor),
 	name_(name) {
 	data_ = data;
-	// Resourceウィンドウでは "ParticleSystem/<エミッター名>" に出る
-	SHEngine::BufferContainer* own = container->CreateChild(name_);
+	// Resourceウィンドウでは "ParticleSystem/<エミッター名>#<ID>" に出る
+	// CreateChildは同名の子を共有するため、同名のエミッターが同時に存在してもバッファが混ざらないようIDを付けて一意にする
+	bufferContainer_ = container->CreateChild(name_ + "#" + std::to_string(id_));
+	SHEngine::BufferContainer* own = bufferContainer_;
 	indexList_ = own->Create(BufferType::SRV_UAV, sizeof(uint32_t), countNum_, BufferNum::Single, "IndexList");
 	emitterID_ = own->Create(BufferType::CBV, sizeof(uint32_t), 1, BufferNum::MatchSwapChain, "EmitterID");
 	emitterID_->CopyBuffer(&emitterID, sizeof(emitterID));
@@ -20,10 +22,6 @@ Particle::Emitter::Emitter(uint32_t emitterID, uint32_t particleCount, Data* dat
 
 void Particle::Emitter::Update(uint32_t processorKey, ICC* icc) {
 	if (processorKey != processorKey_) {
-		return;
-	}
-
-	if (isReleased_) {
 		return;
 	}
 
@@ -87,6 +85,10 @@ void Particle::Emitter::Request(const std::string& triggerName) {
 	}
 	// 引数を写し取っておく(この後にBindし直されても、このRequestはこの時点のバッファで実行する)
 	requests_.push_back({ trigger, trigger->GetArguments() });
+}
+
+void Particle::Emitter::Release() {
+	isReleased_ = true;
 }
 
 void Particle::Emitter::SetParentMatrix(const Matrix4x4& matrix) {

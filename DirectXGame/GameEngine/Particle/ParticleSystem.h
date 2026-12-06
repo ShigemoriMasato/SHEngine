@@ -2,6 +2,7 @@
 #include <Particle/System/ParticleProcessor.h>
 #include <Particle/System/ParticleRenderer.h>
 #include <Particle/Emitter.h>
+#include <stack>
 
 class ParticleSystem {
 public:
@@ -16,7 +17,6 @@ public:
 	// @param name エミッターの名前。ComputeGraphの名前("Particle/<name>/...")に使われる。空なら "Emitter<番号>"
 	// @note 同じ名前のエミッターはComputeGraphを共有する(Bindした引数はエミッターごと)
 	Particle::Emitter* CreateEmitter(int countNum, ICC* icc, const std::string& name = "");
-	void EraseEmitter(Particle::Emitter* emitter);
 
 	void SetCamera(const Camera* camera);
 
@@ -44,6 +44,9 @@ public:
 
 private:
 
+	uint32_t GetNextEmitterID();
+	void ReleaseEmitter(Particle::Emitter* emitter, ICC* icc);
+
 	SHEngine::BufferContainer* container_ = nullptr;
 
 	Particle::Data data_;
@@ -54,5 +57,6 @@ private:
 
 	std::vector<std::unique_ptr<Particle::Emitter>> emitters_;
 
+	std::stack<uint32_t> releasedEmitterIDs_;
 	uint32_t nextEmitterID_ = 0;
 };

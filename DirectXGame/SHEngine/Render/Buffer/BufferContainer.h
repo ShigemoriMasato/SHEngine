@@ -43,6 +43,10 @@ namespace SHEngine {
 		// @param name 子グループ名
 		BufferContainer* CreateChild(const std::string& name);
 
+		// @brief 子コンテナを一覧上から削除する。子コンテナは破棄される。
+		// @param name 子グループ名
+		void ReleaseChild(const std::string& name);
+
 		// @brief 所有権を渡さずに、一覧上の親グループだけを設定する(寿命は呼び出し側で管理する)
 		// @param parent 親コンテナ。nullptrで親を外す。CreateChildで作られたコンテナには使えない
 		// @note どちらが先に破棄されても安全(親が先に破棄されたら最上位に移る)

@@ -5,12 +5,12 @@ set "SUBMIT_DIR=%~dp0ForSubmit"
 
 rmdir /s /q "ForSubmit"
 
-echo [1/5] Release ビルドと実行ファイルのコピー...
+echo [1/6] Release ビルドと実行ファイルのコピー...
 powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\BuildForSubmit.ps1"
 if errorlevel 1 goto :error
 
 rem DirectXTex が OpenMP を使うため、exe は vcomp140.dll に依存する(Windows 標準には入っていない)
-echo [2/5] OpenMP ランタイム (vcomp140.dll) をコピー...
+echo [2/6] OpenMP ランタイム (vcomp140.dll) をコピー...
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 set "VS_PATH="
 for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -property installationPath`) do set "VS_PATH=%%i"
@@ -35,18 +35,22 @@ if not exist "%SUBMIT_DIR%" mkdir "%SUBMIT_DIR%"
 copy /Y "%VCOMP_DLL%" "%SUBMIT_DIR%\vcomp140.dll" >nul
 if errorlevel 1 goto :error
 
-echo [3/5] Assets をコピー...
+echo [3/6] Assets をコピー...
 if not exist "%SUBMIT_DIR%\Assets" mkdir "%SUBMIT_DIR%\Assets"
 xcopy "%REPO_ROOT%\DirectXGame\Assets\*" "%SUBMIT_DIR%\Assets\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
-echo [4/5] Compiled をコピー...
+echo [4/6] Compiled をコピー...
 if not exist "%SUBMIT_DIR%\Compiled" mkdir "%SUBMIT_DIR%\Compiled"
 xcopy "%REPO_ROOT%\DirectXGame\Compiled\*" "%SUBMIT_DIR%\Compiled\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
-echo [5/5] Assets 内のテクスチャ画像を削除...
+echo [5/6] Assets 内のテクスチャ画像を削除...
 powershell.exe -NoProfile -Command "$assetPath = '%SUBMIT_DIR%\Assets'; $extensions = @('.png','.jpg','.jpeg','.bmp','.tga','.tif','.tiff','.dds','.hdr','.exr'); Get-ChildItem -LiteralPath $assetPath -File -Recurse | Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } | Remove-Item -Force"
+if errorlevel 1 goto :error
+
+echo [6/6] Compiled 内のDebug用キャッシュの削除...
+if exist "%SUBMIT_DIR%\Compiled\Shader\Debug" rmdir /s /q "%SUBMIT_DIR%\Compiled\Shader\Debug"
 if errorlevel 1 goto :error
 
 echo 提出用ファイルの準備が完了しました: "%SUBMIT_DIR%"
