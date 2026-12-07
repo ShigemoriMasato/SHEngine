@@ -4,12 +4,18 @@
 #include <cmath>
 #include <imgui/imgui.h>
 
-void InfiniteGuideGrid::Initialize(const ModelData* model) {
+void InfiniteGuideGrid::Initialize(const ModelData* model, SHEngine::BufferContainer* container) {
 	renderer_.Initialize(model, kMaxCount);
+	renderer_.SetPS("Game/Guide/Guide.PS.hlsl");
+	renderer_.SetVS("Game/Guide/Guide.VS.hlsl");
+	if (!cameraBuffer_) {
+		cameraBuffer_ = container->Create(BufferType::CBV, sizeof(Matrix4x4), 1, BufferNum::MatchSwapChain, "CameraPosition");
+	}
+	renderer_.AddPSBuffer(cameraBuffer_, BufferType::CBV, 1);
 	instances_.reserve(kMaxCount);
 }
 
-void InfiniteGuideGrid::Update(const Vector3& center) {
+void InfiniteGuideGrid::Update(const Vector3& center, const Vector3& cameraPosition) {
 	// ImGuiで範囲外の値が入っても破綻しないよう、毎フレーム検証する
 	spacing_ = ConfigFile::Sanitize(spacing_, 0.5f, 1000.0f, 10.0f);
 	radius_ = ConfigFile::Sanitize(radius_, 0.01f, 10.0f, 0.08f);
@@ -40,6 +46,7 @@ void InfiniteGuideGrid::Update(const Vector3& center) {
 		}
 	}
 	renderer_.SetInstances(instances_);
+	cameraBuffer_->CopyBuffer(&cameraPosition, sizeof(Vector3));
 }
 
 void InfiniteGuideGrid::Draw(DCC* dcc, const Camera* camera) {

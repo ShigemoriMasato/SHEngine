@@ -8,11 +8,13 @@
 #include <string>
 #include <MoveLimit/MoveLimitSystem.h>
 #include <AreaTrigger/AreaTriggerSystem.h>
+#include <InteractArea/InteractAreaSystem.h>
 #include <UI/ParticleImage.h>
 
 class BinaryManager;
 
-/// @brief スタート地点の壁。インタラクトで少しずつほぐれ、hitsToBreak 回で吹き飛んで道(PathEmit)の形へ集まる
+/// @brief スタート地点の壁。インタラクトで少しずつほぐれ、hitsToBreak 回で吹き飛んで道(PathEmit)の形へ集まる。
+/// 道になった後にもう一度インタラクトすると、壁に戻る。インタラクトの判定は InteractAreaName::kWall のエリアで行う
 class StartPoint {
 public:
 
@@ -26,18 +28,13 @@ public:
 	StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planeParticle,
 		ICC* icc, BezierEditor* bezierEditor, SHEngine::TextureManager* textureManager,
 		PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent,
-		MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger);
+		MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger, InteractAreaSystem* interactArea);
 
 	void Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
+	/// @brief InteractAreaSystem::Update より後に呼ぶ
 	/// @param playerPosition プレイヤーのワールド座標
-	/// @param interact このフレームにインタラクトを押したか
-	Event Update(float deltaTime, const Vector3& playerPosition, bool interact);
-
-	void Hit(Vector3 playerPosition);
-
-	/// @brief プレイヤーが壁にインタラクトできる距離にいるか (壁が残っている間だけ)
-	bool CanInteract(const Vector3& playerPosition) const;
+	Event Update(float deltaTime, const Vector3& playerPosition);
 
 	/// @brief 壁を元に戻す (Initialize をやり直す)
 	void ResetWall();
@@ -80,7 +77,6 @@ private:
 
 	/// @brief 壁を壊す演出の調整値
 	struct BreakConfig {
-		float interactRange = 10.0f;	// 壁にインタラクトできる距離
 		uint32_t hitsToBreak = 3;		// 完全に壊れるまでのインタラクト回数
 		float brokenDuration = 1.5f;	// 壊れてから道へ補完し始めるまで[秒]
 
@@ -131,14 +127,16 @@ private:
 
 		float roadStagger = 0.0f;
 		float roadBlendTime = 0.0f;
-		float padding[2] = {};
+		float rippleTime = 0.0f;
+		float padding = 0.0f;
 	};
 	static_assert(sizeof(BreakGPUState) == 96, "BreakCommon.hlsli の BreakState と合わせる");
 
 	/// @brief StartPoint の調整値。実行中状態(エミッター・LUT等)は含めない
 	struct Data {
 		// v2: breakConfig を追加 (v1 も読める)
-		static constexpr uint32_t kVersion = 2;
+		// v3: breakConfig.interactRange を削除 (判定は InteractArea で行う)
+		static constexpr uint32_t kVersion = 3;
 		static inline const std::string kFileName = "StartPoint.bin";
 
 		uint32_t wallSize[2] = { 1024, 256 };
@@ -163,6 +161,7 @@ private:
 
 	MoveLimitSystem* moveLimit_;
 	AreaTriggerSystem* areaTrigger_;
+	InteractAreaSystem* interactArea_;
 
 	std::unique_ptr<Particle::Image> titleImage_;
 	Particle::Image::Config titleImageConfig_;
@@ -202,7 +201,6 @@ private:
 	SHEngine::ComputeTrigger* wallUpdate_ = nullptr;
 	SHEngine::ComputeTrigger* brokenTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* roadUpdate_ = nullptr;
-	SHEngine::ComputeTrigger* hitTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* breakResetTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* breakInteractTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* breakUpdateTrigger_ = nullptr;
@@ -212,6 +210,8 @@ private:
 	uint32_t hitCount_ = 0;
 	float phaseTime_ = 0.0f;
 	float time_ = 0.0f;
+	static constexpr float kNoRipple = 1000.0f;	// 波が壁の外へ抜けきっている秒数
+	float rippleTime_ = kNoRipple;	// 最後に叩いて波が立ってからの秒数
 	Vector3 lastHitPosition_ = {};	// エミッターのローカル
 
 	// ---- エディタ ----

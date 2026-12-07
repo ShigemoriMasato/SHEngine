@@ -46,6 +46,10 @@ public:
 	/// 決め打ちせず頂点から求める。頂点が無い場合は0.5
 	float GetModelRadius() const { return modelRadius_; }
 
+	void SetPS(const std::string& shaderName);
+	void SetVS(const std::string& shaderName);
+	void AddPSBuffer(SHEngine::GPUBuffer* buffer, BufferType type, int registerIndex);
+
 private:
 
 	SHEngine::BufferContainer container_;
@@ -57,4 +61,6 @@ private:
 	uint32_t maxInstanceCount_ = 0;
 	uint32_t instanceCount_ = 0;
 	float modelRadius_ = 0.5f;
+
+	std::string name_;
 };
