@@ -1,6 +1,8 @@
 #pragma once
 #include <Space/SpaceGame/MoveLimit/MoveLimitVolume.h>
-#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Space/SpaceGame/Area/AreaGizmo.h>
+#include <Space/SpaceGame/Area/AreaGroupSelector.h>
+#include <Space/SpaceGame/Area/AreaLineRenderer.h>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -12,7 +14,7 @@ struct ModelData;
 /// @brief プレイヤーの移動制限をまとめて管理する。
 /// グループ名と初期状態はコードで RegisterGroup し、ボリュームの配置と所属グループはEditorで編集・保存する。
 /// グループを無効にすると、そのグループに属するボリュームが全て判定から外れる。
-/// 形状ごとの処理は MoveLimitShape に任せ、ここでは形状の種類を知らない
+/// 形状ごとの処理は AreaShape に任せ、ここでは形状の種類を知らない
 class MoveLimitSystem {
 public:
 
@@ -55,11 +57,6 @@ private:
 		bool enabled = true;
 	};
 
-	enum class GizmoOperation {
-		Translate,
-		RotateY,
-	};
-
 	const Group* FindGroup(std::string_view name) const;
 	Group* FindGroup(std::string_view name);
 	/// @brief 登録済みかつ有効なグループに属しているか
@@ -68,10 +65,6 @@ private:
 
 	/// @brief 新しいボリュームをプレイヤーの位置に追加して選択する
 	void AddVolume(MoveLimitVolume volume);
-
-	// ---- 描画 ----
-	void AddLineDots(const MoveLimitLine& line, const Vector4& color);
-	void AddDot(const Vector3& position, const Vector4& color);
 
 	std::vector<Group> groups_;
 	std::vector<MoveLimitVolume> volumes_;
@@ -82,21 +75,13 @@ private:
 	static constexpr int kPushIterations = 4;
 
 	// ================- 描画 -================
-	static constexpr uint32_t kMaxInstanceCount = 32768;
-	static constexpr int kMaxDotsPerLine = 512;
-	static constexpr float kDotSpacing = 0.5f;
-	static constexpr float kDotRadius = 0.05f;
-
-	InstancedModelRenderer renderer_;
-	std::vector<ModelInstance> instances_;
-	std::vector<MoveLimitLine> lineBuffer_;
-	float modelRadius_ = 0.5f;
+	AreaLineRenderer lineRenderer_;
 
 	// ================- Editor -================
-	int selected_ = -1;
-	int addTypeIndex_ = 0;	// 追加する形状(MoveLimitShapeFactory::GetTypeNames() の番号)
-	GizmoOperation gizmoOperation_ = GizmoOperation::Translate;
-	bool showGizmo_ = true;
+	AreaGroupSelector groupSelector_;	// 編集するグループ
+	int selected_ = -1;			// volumes_ の番号。常に編集中のグループのもの
+	int addTypeIndex_ = 0;	// 追加する形状(AreaShapeFactory::GetTypeNames() の番号)
+	AreaGizmo gizmo_;
 #ifdef USE_IMGUI
 	bool showVolumes_ = true;
 #else
@@ -104,4 +89,6 @@ private:
 #endif
 	// 無効なグループのボリュームも(暗く)表示する
 	bool showDisabled_ = true;
+	// 編集中でないグループの範囲も表示する
+	bool showOtherGroups_ = true;
 };

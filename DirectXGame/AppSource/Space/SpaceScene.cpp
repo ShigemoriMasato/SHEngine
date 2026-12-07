@@ -37,9 +37,7 @@ void SpaceScene::Initialize() {
 		spaceGame_ = std::make_unique<SpaceGame>(init);
 	}
 
-	imguiManager_.PushGroup("Space");
 	spaceGame_->Initialize(screenSize);
-	imguiManager_.PopGroup();
 }
 
 std::unique_ptr<IScene> SpaceScene::Update() {

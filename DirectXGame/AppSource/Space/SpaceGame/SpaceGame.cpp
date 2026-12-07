@@ -4,6 +4,7 @@
 #include <Space/SpaceGame/Common/GameMath.h>
 #include <Space/SpaceGame/Zone/Events/TrainZone.h>
 #include <Space/SpaceGame/MoveLimit/MoveLimitGroups.h>
+#include <Space/SpaceGame/AreaTrigger/AreaTriggerNames.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -23,6 +24,7 @@ SpaceGame::SpaceGame(const InitElement& element)
 	cubeParticle_.Initialize(computeContext_);
 	const ModelData* sphere = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Sphere);
 	moveLimit_.Initialize(sphere, &player_);
+	areaTrigger_.Initialize(sphere, &player_);
 	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_, gameContainer_, &moveLimit_);
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 }
@@ -56,11 +58,15 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	// 移動制限
 	RegisterMoveLimitGroups();
 
+	// エリアトリガー
+	RegisterAreaTriggers();
+
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 
 	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
 
-	// ImGuiManagerに描画関数を登録する
+	// ImGuiManagerに描画関数を登録する。再初期化で呼ばれても同じ項目になるよう、グループはここで指定する
+	imguiManager_->PushGroup("Space");
 	imguiManager_->Add([&]() {
 		cameraController_.DrawImGui();
 		}, "Camera");
@@ -77,8 +83,12 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 		moveLimit_.DrawEditorImGui();
 		}, "MoveLimit");
 	imguiManager_->Add([&]() {
+		areaTrigger_.DrawEditorImGui();
+		}, "AreaTrigger");
+	imguiManager_->Add([&]() {
 		startPoint_->DrawImGui();
 		}, "StartPoint");
+	imguiManager_->PopGroup();
 }
 
 void SpaceGame::RegisterZones() {
@@ -92,6 +102,10 @@ void SpaceGame::RegisterZones() {
 
 void SpaceGame::RegisterMoveLimitGroups() {
 	moveLimit_.RegisterGroup(MoveLimitGroup::kStage, true);
+}
+
+void SpaceGame::RegisterAreaTriggers() {
+	areaTrigger_.RegisterTrigger(AreaTriggerName::kTitle);
 }
 
 void SpaceGame::Update(float deltaTime) {
@@ -112,6 +126,8 @@ void SpaceGame::Update(float deltaTime) {
 	player_.Update(deltaTime, moveWorld, vertical);
 	// 移動の直後に移動制限で位置を補正する
 	player_.SetPosition(moveLimit_.Resolve(player_.GetPosition(), player_.GetRadius()));
+	// 位置が確定したので、どのエリアにいるかを判定する
+	areaTrigger_.Update();
 
 	// スタート地点の壁: 近くでインタラクトすると衝撃が入り、hitsToBreak 回で壊れる
 	const bool interactWall = inputState_.interact && !zoneManager_.TakesPlayerControl();
@@ -148,12 +164,14 @@ void SpaceGame::Draw() {
 	guideGrid_.Draw(directContext_, camera);
 	zoneManager_.Draw(directContext_, camera);
 	moveLimit_.Draw(directContext_, camera);
+	areaTrigger_.Draw(directContext_, camera);
 	playerRenderer_.Draw(directContext_, camera);
 }
 
 void SpaceGame::DrawViewportImGui() {
 	zoneManager_.DrawGizmo(cameraController_.GetCamera());
 	moveLimit_.DrawGizmo(cameraController_.GetCamera());
+	areaTrigger_.DrawGizmo(cameraController_.GetCamera());
 }
 
 void SpaceGame::DrawImGui() {
@@ -179,6 +197,7 @@ void SpaceGame::SaveConfigs() const {
 	cameraController_.SaveConfig();
 	zoneManager_.Save();
 	moveLimit_.Save();
+	areaTrigger_.Save();
 	if (startPoint_) {
 		startPoint_->SaveData();
 	}
@@ -259,4 +278,6 @@ void SpaceGame::UpdateRenderers() {
 
 	// 移動制限の点線(Editorでの変更・グループの切り替えを毎フレーム反映する)
 	moveLimit_.UpdateRenderer();
+	// エリアトリガーの点線
+	areaTrigger_.UpdateRenderer();
 }

@@ -1,7 +1,7 @@
 // StartPoint の毎フレームの更新
 //   Wall  : 固定された粒は元の位置へ戻り、ほぐれた粒は漂う
 //   Broken: 吹き飛んだ粒が減速しながら回る
-//   Road  : 粒ごとに少しずつずらして、道の座標 (RoadPosition/RoadRotation/RoadColor) へ補完する
+//   Road  : 道の手前から奥へ順に、道の座標 (RoadPosition/RoadRotation/RoadColor) へ補完する
 #include "BreakCommon.hlsli"
 
 cbuffer WallColor : register(b2)
@@ -12,6 +12,9 @@ cbuffer WallColor : register(b2)
 StructuredBuffer<float3> roadPosition : register(t1);
 StructuredBuffer<float3> roadRotation : register(t2);
 StructuredBuffer<float16_t4> roadColor : register(t3);
+
+// 道の奥行き (ローカル Z)。BezierPath/StartPoint の終点に合わせる
+static const float kRoadLength = 262.0f;
 
 // a から b へ、dt 秒分だけ指数で近づける割合
 float Approach(float sharpness, float dt)
@@ -82,8 +85,9 @@ void main(uint3 DTid : SV_DispatchThreadID)
     }
 
     // ---- Road ----
-    // 粒ごとに開始をずらし、補完の強さを 0 から上げていく
-    float delay = Rand01(state) * roadStagger;
+    // 道の手前の粒から順に開始し (少しだけばらつかせる)、補完の強さを 0 から上げていく
+    float along = saturate(roadPosition[index].z / kRoadLength);
+    float delay = (along * 0.9f + Rand01(state) * 0.1f) * roadStagger;
     float weight = saturate((phaseTime - delay) / max(roadBlendTime, 1e-4f));
     weight = weight * weight * (3.0f - 2.0f * weight);
 

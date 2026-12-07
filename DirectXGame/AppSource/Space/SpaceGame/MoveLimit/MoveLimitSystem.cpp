@@ -1,14 +1,9 @@
 #include "MoveLimitSystem.h"
-#include <Camera/Camera.h>
 #include <Space/SpaceGame/Common/GameMath.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
-#include <Utility/MatrixFactory.h>
 #include <algorithm>
 #include <cfloat>
-#include <cmath>
-#include <cstring>
 #include <imgui/imgui.h>
-#include <imgui/ImGuizmo.h>
 
 namespace {
 	constexpr float kEpsilonSq = 1.0e-8f;
@@ -30,9 +25,7 @@ namespace {
 
 void MoveLimitSystem::Initialize(const ModelData* dotModel, const SpacePlayer* player) {
 	player_ = player;
-	renderer_.Initialize(dotModel, kMaxInstanceCount);
-	modelRadius_ = renderer_.GetModelRadius();
-	instances_.reserve(kMaxInstanceCount);
+	lineRenderer_.Initialize(dotModel);
 
 	// 読み込めなければ空のまま
 	MoveLimitFile::Load(volumes_);
@@ -113,10 +106,13 @@ Vector3 MoveLimitSystem::Resolve(const Vector3& position, float radius) const {
 }
 
 void MoveLimitSystem::UpdateRenderer() {
-	instances_.clear();
+	lineRenderer_.Begin();
 	if (showVolumes_) {
 		for (int i = 0; i < static_cast<int>(volumes_.size()); ++i) {
 			const MoveLimitVolume& volume = volumes_[i];
+			if (!showOtherGroups_ && volume.group != groupSelector_.GetCurrent()) {
+				continue;
+			}
 			const bool active = IsActive(volume);
 			if (!active && !showDisabled_ && i != selected_) {
 				continue;
@@ -129,57 +125,59 @@ void MoveLimitSystem::UpdateRenderer() {
 				color = Scale(color, kDisabledScale);
 			}
 
-			lineBuffer_.clear();
-			volume.shape->CollectLines(lineBuffer_);
-			for (const MoveLimitLine& line : lineBuffer_) {
-				AddLineDots(line, color);
-			}
+			lineRenderer_.AddShape(*volume.shape, color);
 		}
 	}
-	renderer_.SetInstances(instances_);
+	lineRenderer_.End();
 }
 
 void MoveLimitSystem::Draw(DCC* dcc, const Camera* camera) {
-	if (instances_.empty()) {
-		return;
-	}
-	renderer_.Draw(dcc, camera);
+	lineRenderer_.Draw(dcc, camera);
 }
 
 void MoveLimitSystem::DrawEditorImGui() {
 #ifdef USE_IMGUI
 	// ================- グループ -================
-	// ここでの切り替えはプレビュー用(保存しない)。初期状態はコードの RegisterGroup で決める
-	ImGui::SeparatorText("Groups (preview, not saved)");
-	for (Group& group : groups_) {
-		ImGui::Checkbox(group.name.c_str(), &group.enabled);
-		ImGui::SameLine();
-		ImGui::TextDisabled("(default: %s)", group.defaultEnabled ? "on" : "off");
+	std::vector<std::string> groupNames;
+	for (const Group& group : groups_) {
+		groupNames.push_back(group.name);
 	}
-	if (ImGui::Button("Reset Groups")) {
+	std::vector<std::string> usedGroups;
+	for (const MoveLimitVolume& volume : volumes_) {
+		usedGroups.push_back(volume.group);
+	}
+	ImGui::SetNextItemWidth(200.0f);
+	if (groupSelector_.DrawImGui("Group", groupNames, usedGroups)) {
+		selected_ = -1;
+	}
+
+	// ここでの切り替えはプレビュー用(保存しない)。初期状態はコードの RegisterGroup で決める
+	if (Group* group = FindGroup(groupSelector_.GetCurrent())) {
+		ImGui::Checkbox("Enabled", &group->enabled);
+		ImGui::SetItemTooltip("Preview only (not saved). Default: %s", group->defaultEnabled ? "on" : "off");
+		ImGui::SameLine();
+	}
+	if (ImGui::Button("Reset All Groups")) {
 		for (Group& group : groups_) {
 			group.enabled = group.defaultEnabled;
 		}
 	}
+	ImGui::SetItemTooltip("Set Enabled of every group back to its default");
 
 	// ================- 一覧 -================
+	// 編集中のグループに属するものだけを出す。番号はグループ内で振る
 	ImGui::SeparatorText("Volumes");
 	if (ImGui::BeginListBox("##Volumes", ImVec2(-FLT_MIN, 8.0f * ImGui::GetTextLineHeightWithSpacing()))) {
+		int number = 0;
 		for (int i = 0; i < static_cast<int>(volumes_.size()); ++i) {
 			const MoveLimitVolume& volume = volumes_[i];
-			const bool known = FindGroup(volume.group) != nullptr;
-			const std::string label = std::to_string(i) + ": [" + volume.group + (known ? "" : " ?") + "] "
-				+ volume.shape->GetTypeName() + " / " + MoveLimitVolume::ToString(volume.mode)
-				+ "##" + std::to_string(i);
-			const bool active = IsActive(volume);
-			if (!active) {
-				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+			if (volume.group != groupSelector_.GetCurrent()) {
+				continue;
 			}
+			const std::string label = std::to_string(number++) + ": " + volume.shape->GetTypeName()
+				+ " / " + MoveLimitVolume::ToString(volume.mode) + "##" + std::to_string(i);
 			if (ImGui::Selectable(label.c_str(), selected_ == i)) {
 				selected_ = i;
-			}
-			if (!active) {
-				ImGui::PopStyleColor();
 			}
 		}
 		ImGui::EndListBox();
@@ -187,24 +185,22 @@ void MoveLimitSystem::DrawEditorImGui() {
 
 	// ================- 追加 -================
 	// 形状は追加するときに選び、あとから変えない
-	const std::vector<const char*>& typeNames = MoveLimitShapeFactory::GetTypeNames();
+	const std::vector<const char*>& typeNames = AreaShapeFactory::GetTypeNames();
 	addTypeIndex_ = std::clamp(addTypeIndex_, 0, static_cast<int>(typeNames.size()) - 1);
 	ImGui::SetNextItemWidth(120.0f);
 	ImGui::Combo("##AddType", &addTypeIndex_, typeNames.data(), static_cast<int>(typeNames.size()));
 	ImGui::SameLine();
 	if (ImGui::Button("Add")) {
 		MoveLimitVolume volume;
-		volume.shape = MoveLimitShapeFactory::Create(typeNames[addTypeIndex_]);
+		volume.shape = AreaShapeFactory::Create(typeNames[addTypeIndex_]);
+		volume.group = groupSelector_.GetCurrent();
 		if (IsValidSelection()) {
-			// グループとモードは選択中のものを引き継ぐ
-			volume.group = volumes_[selected_].group;
+			// モードは選択中のものを引き継ぐ
 			volume.mode = volumes_[selected_].mode;
-		} else if (!groups_.empty()) {
-			volume.group = groups_.front().name;
 		}
 		AddVolume(std::move(volume));
 	}
-	ImGui::SetItemTooltip("Add the chosen shape at the player position");
+	ImGui::SetItemTooltip("Add the chosen shape to the current group at the player position");
 
 	if (IsValidSelection()) {
 		ImGui::SameLine();
@@ -215,27 +211,18 @@ void MoveLimitSystem::DrawEditorImGui() {
 		ImGui::SameLine();
 		if (ImGui::Button("Delete")) {
 			volumes_.erase(volumes_.begin() + selected_);
-			selected_ = std::min(selected_, static_cast<int>(volumes_.size()) - 1);
+			selected_ = -1;
 		}
 	}
 
 	// ================- 選択中 -================
 	if (IsValidSelection()) {
 		MoveLimitVolume& volume = volumes_[selected_];
-		ImGui::SeparatorText(("Volume " + std::to_string(selected_) + " : " + volume.shape->GetTypeName()).c_str());
+		ImGui::SeparatorText((std::string("Selected : ") + volume.shape->GetTypeName()).c_str());
 		ImGui::PushID(selected_);
 
 		// グループ
-		const bool known = FindGroup(volume.group) != nullptr;
-		const std::string preview = known ? volume.group : volume.group + " (unregistered)";
-		if (ImGui::BeginCombo("Group", preview.c_str())) {
-			for (const Group& group : groups_) {
-				if (ImGui::Selectable(group.name.c_str(), group.name == volume.group)) {
-					volume.group = group.name;
-				}
-			}
-			ImGui::EndCombo();
-		}
+		groupSelector_.DrawMoveToImGui("Move To Group", groupNames, volume.group);
 
 		// モード
 		int modeIndex = static_cast<int>(volume.mode);
@@ -256,17 +243,7 @@ void MoveLimitSystem::DrawEditorImGui() {
 		}
 
 		// ギズモ
-		ImGui::Checkbox("Show Gizmo", &showGizmo_);
-		if (volume.shape->CanRotateY()) {
-			ImGui::SameLine();
-			if (ImGui::RadioButton("Translate", gizmoOperation_ == GizmoOperation::Translate)) {
-				gizmoOperation_ = GizmoOperation::Translate;
-			}
-			ImGui::SameLine();
-			if (ImGui::RadioButton("Rotate Y", gizmoOperation_ == GizmoOperation::RotateY)) {
-				gizmoOperation_ = GizmoOperation::RotateY;
-			}
-		}
+		gizmo_.DrawOptionImGui(*volume.shape);
 		ImGui::PopID();
 	}
 
@@ -274,8 +251,10 @@ void MoveLimitSystem::DrawEditorImGui() {
 	ImGui::SeparatorText("View");
 	ImGui::Checkbox("Show Volumes", &showVolumes_);
 	ImGui::SameLine();
+	ImGui::Checkbox("Show Other Groups", &showOtherGroups_);
+	ImGui::SameLine();
 	ImGui::Checkbox("Show Disabled", &showDisabled_);
-	ImGui::Text("Dots: %u / %u", static_cast<uint32_t>(instances_.size()), kMaxInstanceCount);
+	ImGui::Text("Dots: %u / %u", lineRenderer_.GetDotCount(), AreaLineRenderer::kMaxInstanceCount);
 
 	// ================- 保存 -================
 	ImGui::SeparatorText("File");
@@ -293,44 +272,10 @@ void MoveLimitSystem::DrawEditorImGui() {
 #endif
 }
 
-void MoveLimitSystem::DrawGizmo([[maybe_unused]] const Camera* camera) {
-#ifdef USE_IMGUI
-	if (!showGizmo_ || !camera || !IsValidSelection()) {
-		return;
+void MoveLimitSystem::DrawGizmo(const Camera* camera) {
+	if (IsValidSelection()) {
+		gizmo_.Manipulate(*volumes_[selected_].shape, camera, "MoveLimitSystem");
 	}
-	MoveLimitShape& shape = *volumes_[selected_].shape;
-	const bool rotate = gizmoOperation_ == GizmoOperation::RotateY && shape.CanRotateY();
-
-	float view[16];
-	float projection[16];
-	float world[16];
-	const Matrix4x4 viewMatrix = camera->GetViewMatrix();
-	const Matrix4x4 projectionMatrix = camera->GetProjectionMatrix();
-	const Matrix4x4 worldMatrix = Matrix::MakeRotationYMatrix(shape.GetYaw()) * Matrix::MakeTranslationMatrix(shape.GetPivot());
-	std::memcpy(view, viewMatrix.m, sizeof(view));
-	std::memcpy(projection, projectionMatrix.m, sizeof(projection));
-	std::memcpy(world, worldMatrix.m, sizeof(world));
-
-	// 移動はYだけ形状のスナップ量で丸める(ドラッグ開始位置からの移動量がスナップ量の倍数になる)
-	const float translateSnap[3] = { 0.0f, shape.GetSnapY(), 0.0f };
-
-	ImGuizmo::PushID("MoveLimitSystem");
-	ImGuizmo::Enable(true);
-	const bool changed = rotate
-		? ImGuizmo::Manipulate(view, projection, ImGuizmo::ROTATE_Y, ImGuizmo::WORLD, world)
-		: ImGuizmo::Manipulate(view, projection, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, world, nullptr, translateSnap);
-	ImGuizmo::PopID();
-
-	if (!changed) {
-		return;
-	}
-	if (rotate) {
-		// MakeRotationYMatrix の1行目は (cos, 0, -sin)
-		shape.SetYaw(std::atan2(-world[2], world[0]));
-	} else {
-		shape.SetPivot({ world[12], world[13], world[14] });
-	}
-#endif
 }
 
 void MoveLimitSystem::Save() const {
@@ -379,30 +324,4 @@ void MoveLimitSystem::AddVolume(MoveLimitVolume volume) {
 	}
 	volumes_.push_back(std::move(volume));
 	selected_ = static_cast<int>(volumes_.size()) - 1;
-}
-
-void MoveLimitSystem::AddLineDots(const MoveLimitLine& line, const Vector4& color) {
-	const Vector3 diff = line.to - line.from;
-	const float length = std::sqrt(GameMath::Dot(diff, diff));
-	if (!std::isfinite(length) || length <= 0.0f) {
-		AddDot(line.from, color);
-		return;
-	}
-	// 終点は次の線分の始点と重なるので打たない
-	const int count = std::clamp(static_cast<int>(length / kDotSpacing), 1, kMaxDotsPerLine);
-	for (int i = 0; i < count; ++i) {
-		const float t = static_cast<float>(i) / static_cast<float>(count);
-		AddDot(line.from + diff * t, color);
-	}
-}
-
-void MoveLimitSystem::AddDot(const Vector3& position, const Vector4& color) {
-	if (instances_.size() >= kMaxInstanceCount) {
-		return;
-	}
-	ModelInstance instance;
-	instance.world = GameMath::MakeWorldMatrix(kDotRadius / modelRadius_, Matrix4x4::Identity(), position);
-	instance.color = color;
-	instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
-	instances_.push_back(instance);
 }

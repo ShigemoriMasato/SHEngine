@@ -114,6 +114,9 @@ void StartPoint::ResetWall() {
 	hitCount_ = 0;
 	phaseTime_ = 0.0f;
 
+	// 壊したときに無効にした移動制限を戻す
+	moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, true);
+
 	// Initialize (壁と道の座標) -> BreakReset (速度・ほぐれ・光) の順に実行される
 	emitter_->Request("Initialize");
 	emitter_->Request("BreakReset");

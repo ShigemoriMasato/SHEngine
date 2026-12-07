@@ -1,4 +1,4 @@
-#include "MoveLimitShape.h"
+#include "AreaShape.h"
 #include <Space/SpaceGame/Common/ConfigFile.h>
 #include <Space/SpaceGame/Common/GameMath.h>
 #include <Tool/Binary/BinaryManager.h>
@@ -60,6 +60,18 @@ namespace {
 	float WrapAngle(float angle) {
 		return std::remainder(angle, 2.0f * kPi);
 	}
+}
+
+// ================================================================
+// AreaShape
+// ================================================================
+
+float AreaShape::Distance(const Vector3& p) const {
+	// ClampInside は半径 0 なら一番近い内側の点を返す
+	const Vector3 d = ClampInside(p, 0.0f) - p;
+	const float distanceSq = GameMath::Dot(d, d);
+	// 回転した箱では内側の点でも座標変換の誤差が残るので、ごく小さい距離は 0 とみなす
+	return distanceSq < kEpsilonSq ? 0.0f : std::sqrt(distanceSq);
 }
 
 // ================================================================
@@ -188,7 +200,7 @@ bool CylinderShape::DrawImGui() {
 	return changed;
 }
 
-void CylinderShape::CollectLines(std::vector<MoveLimitLine>& out) const {
+void CylinderShape::CollectLines(std::vector<AreaLine>& out) const {
 	auto point = [this](float angle, float y) {
 		return Vector3{ center_.x + std::cos(angle) * radius_, y, center_.y + std::sin(angle) * radius_ };
 	};
@@ -271,7 +283,7 @@ bool BoxShape::DrawImGui() {
 	return changed;
 }
 
-void BoxShape::CollectLines(std::vector<MoveLimitLine>& out) const {
+void BoxShape::CollectLines(std::vector<AreaLine>& out) const {
 	const Vector2 corners[4] = {
 		ToWorld({ -halfExtent_.x, -halfExtent_.y }),
 		ToWorld({ halfExtent_.x, -halfExtent_.y }),
@@ -319,23 +331,23 @@ Vector2 BoxShape::ToWorld(const Vector2& local) const {
 }
 
 // ================================================================
-// MoveLimitShapeFactory
+// AreaShapeFactory
 // ================================================================
 
 namespace {
 	struct ShapeEntry {
 		const char* typeName;
-		std::unique_ptr<MoveLimitShape>(*create)();
+		std::unique_ptr<AreaShape>(*create)();
 	};
 
 	// 形状を増やすときはここに1行足す
 	const ShapeEntry kShapeEntries[] = {
-		{ BoxShape::kTypeName, []() -> std::unique_ptr<MoveLimitShape> { return std::make_unique<BoxShape>(); } },
-		{ CylinderShape::kTypeName, []() -> std::unique_ptr<MoveLimitShape> { return std::make_unique<CylinderShape>(); } },
+		{ BoxShape::kTypeName, []() -> std::unique_ptr<AreaShape> { return std::make_unique<BoxShape>(); } },
+		{ CylinderShape::kTypeName, []() -> std::unique_ptr<AreaShape> { return std::make_unique<CylinderShape>(); } },
 	};
 }
 
-const std::vector<const char*>& MoveLimitShapeFactory::GetTypeNames() {
+const std::vector<const char*>& AreaShapeFactory::GetTypeNames() {
 	static const std::vector<const char*> names = []() {
 		std::vector<const char*> result;
 		for (const ShapeEntry& entry : kShapeEntries) {
@@ -346,7 +358,7 @@ const std::vector<const char*>& MoveLimitShapeFactory::GetTypeNames() {
 	return names;
 }
 
-std::unique_ptr<MoveLimitShape> MoveLimitShapeFactory::Create(std::string_view typeName) {
+std::unique_ptr<AreaShape> AreaShapeFactory::Create(std::string_view typeName) {
 	for (const ShapeEntry& entry : kShapeEntries) {
 		if (typeName == entry.typeName) {
 			return entry.create();
