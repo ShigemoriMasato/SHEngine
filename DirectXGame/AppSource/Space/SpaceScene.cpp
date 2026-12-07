@@ -15,6 +15,10 @@ void SpaceScene::Initialize() {
 	const auto size = commonData_->display->GetTextureData()->GetSize();
 	const Vector2 screenSize = { static_cast<float>(size.first), static_cast<float>(size.second) };
 
+	postEffectContext_.Initialize(size.first, size.second);
+	bloomEffect_.Initialize(engine_);
+	bloomEffect_.SetMaskTexture(commonData_->display->GetTextureAllData()[1]->GetHandle());
+
 	// 道作成用エディタ
 	bezierEditor_ = std::make_unique<BezierEditor>();
 	pathProfileEditor_ = std::make_unique<PathProfileEditor>(textureManager_, modelManager_, bezierEditor_.get());
@@ -25,6 +29,12 @@ void SpaceScene::Initialize() {
 	imguiManager_.Add([&]() {
 		pathProfileEditor_->DrawImGui();
 		}, "PathProfile");
+
+	imguiManager_.PushGroup("PostEffect");
+	imguiManager_.Add([&]() {
+		bloomEffect_.DrawImGui();
+		}, "Bloom");
+	imguiManager_.PopGroup();
 
 	if (!spaceGame_) {
 		SpaceGame::InitElement init;
@@ -37,9 +47,7 @@ void SpaceScene::Initialize() {
 		spaceGame_ = std::make_unique<SpaceGame>(init);
 	}
 
-	imguiManager_.PushGroup("Space");
 	spaceGame_->Initialize(screenSize);
-	imguiManager_.PopGroup();
 }
 
 std::unique_ptr<IScene> SpaceScene::Update() {
@@ -86,6 +94,12 @@ void SpaceScene::Draw() {
 	directContext_->SetRenderTarget(commonData_->display.get(), false);
 
 	spaceGame_->Draw();
+
+	commonData_->display.get()->ToTexture(directContext_);
+
+	postEffectContext_.Begin(commonData_->display.get());
+	bloomEffect_.Apply(&postEffectContext_);
+	postEffectContext_.End();
 
 	spaceGame_->DrawImGui();
 	imguiManager_.DrawImGui();

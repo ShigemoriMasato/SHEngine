@@ -167,6 +167,7 @@
     <ClCompile Include="Tool\AnimationModel\AnimationModel.cpp" />
     <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp" />
     <ClCompile Include="Tool\Binary\BinaryManager.cpp" />
+    <ClCompile Include="Tool\Binary\ConfigFile.cpp" />
     <ClCompile Include="Tool\BezierEditor\BezierEditor.cpp" />
     <ClCompile Include="Tool\BezierEditor\Data\BezierFrameLUT.cpp" />
     <ClCompile Include="Tool\BezierEditor\Data\BezierPath.cpp" />
@@ -274,6 +275,7 @@
     <ClInclude Include="Tool\AnimationModel\AnimationModel.h" />
     <ClInclude Include="Tool\AnimationModel\SkinningModel.h" />
     <ClInclude Include="Tool\Binary\BinaryManager.h" />
+    <ClInclude Include="Tool\Binary\ConfigFile.h" />
     <ClInclude Include="Tool\Binary\Value.h" />
     <ClInclude Include="Tool\BezierEditor\BezierEditor.h" />
     <ClInclude Include="Tool\BezierEditor\BezierEditorLog.h" />

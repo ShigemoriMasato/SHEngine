@@ -4,14 +4,16 @@
 #include <vector>
 
 #include <Common/KeyConfig/InputDevice.h>
-#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Render/InstancedModelRenderer.h>
 #include <Space/SpaceGame/Render/InfiniteGuideGrid.h>
-#include <Space/SpaceGame/SpaceInput.h>
+#include <Space/SpaceGame/Common/SpaceInput.h>
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
-#include <Space/SpaceGame/Zone/SpaceZoneManager.h>
 #include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
-#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
+#include <MoveLimit/MoveLimitSystem.h>
+#include <AreaTrigger/AreaTriggerSystem.h>
+#include <InteractArea/InteractAreaSystem.h>
+#include <InteractArea/InteractAreaRenderer.h>
 #include <Particle/ParticleSystem.h>
 #include <Tool/BezierEditor/BezierEditor.h>
 #include <Tool/PathProfileEditor/PathProfileEditor.h>
@@ -69,10 +71,12 @@ private:
 
 	void UpdateRenderers();
 
-	/// @brief ゾーンを登録する。ゾーンを増やすときはここに AddZone を足す
-	void RegisterZones();
 	/// @brief 移動制限のグループを登録する。グループを増やすときは MoveLimitGroups.h に名前を足してここで登録する
 	void RegisterMoveLimitGroups();
+	/// @brief エリアトリガーを登録する。増やすときは AreaTriggerNames.h に名前を足してここで登録する
+	void RegisterAreaTriggers();
+	/// @brief インタラクトエリアを登録する。増やすときは InteractAreaNames.h に名前を足してここで登録する
+	void RegisterInteractAreas();
 
 	// ================- 外部(非所有) -================
 	SHEngine::Engine* engine_ = nullptr;
@@ -88,17 +92,23 @@ private:
 	SpacePlayer player_;
 	SpaceCameraController cameraController_;
 	SpaceInput inputState_{};
-	// 緑のエリア。イベントへ player_ / cameraController_ / inputState_ を渡すため、それらより後に宣言する
-	SpaceZoneManager zoneManager_;
 	// プレイヤーの移動制限(AABB・円柱)
 	MoveLimitSystem moveLimit_;
+	// プレイヤーがどのエリアにいるか(演出のきっかけ)
+	AreaTriggerSystem areaTrigger_;
+	// 中に入ってボタンを押すエリア(判定だけ)
+	InteractAreaSystem interactArea_;
 
 	// ================- パーティクル -================
 	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;
+	static constexpr uint32_t kPlaneParticleCount = 1024 * 256;	// Title.png (800x128) で約10万個使う
 	SHEngine::BufferContainer* gameContainer_ = nullptr;
 	ParticleSystem cubeParticle_;
-	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
+	ParticleSystem planeParticle_;	// ビルボードしない板 (画像のパーティクル用)
+	// cubeParticle_ と planeParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
+	// インタラクトエリアの柱と誘導線。これも cubeParticle_ より後に宣言する
+	InteractAreaRenderer interactAreaRenderer_;
 
 	// 壁にインタラクトしたとき / 完全に壊したときのカメラシェイク
 	struct ShakeParam {

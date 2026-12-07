@@ -20,7 +20,7 @@ class BloomEffect : public IPostEffect {
 public:
 	BloomEffect(uint32_t width = 1280, uint32_t height = 720) : width_(width), height_(height) {}
 
-	void Initialize(SHEngine::Engine& engine) override;
+	void Initialize(SHEngine::Engine* engine) override;
 	void DrawImGui() override;
 	void Save(BinaryManager& bin) const override;
 	void Load(BinaryManager& bin) override;

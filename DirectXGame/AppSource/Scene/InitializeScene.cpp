@@ -146,8 +146,8 @@ void InitializeScene::Initialize() {
 
 std::unique_ptr<IScene> InitializeScene::Update() {
 	//更新処理
-	return std::make_unique<TestScene>();
 	return std::make_unique<SpaceScene>();
+	return std::make_unique<TestScene>();
 	return nullptr;
 }
 

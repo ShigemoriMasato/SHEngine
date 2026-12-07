@@ -22,6 +22,12 @@ public:
 
 	// ---- 描画設定 ----
 
+	// @brief MeshShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは isCube なら "Mesh/Particle/Cube.MS.hlsl"、そうでなければ "Mesh/Particle/Quad.MS.hlsl"
+	// @note ASとバッファは変わらないので、元のMSに合わせること
+	//       - 1グループの粒の数: Cubeは16、Quadは64 (ASが起動するグループ数と対になっている)
+	//       - t0: Positions / t1: Scales / t2: ParentIndices / t3: ParentMatrices / b0: MaxNum / b1: Camera
+	//       - 出力はPixelShaderの入力 (PSInput) と揃える
+	void SetMeshShader(const std::string& ms) { renderer_->SetMeshShader(ms); }
 	// @brief PixelShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは "Game/GPUParticle.PS.hlsl"
 	// @note 入力は PSInput { float4 position : SV_POSITION; uint instanceID : INSTANCE0; }、出力は SV_TARGET(色) と SV_TARGET1(ブラーマスク)
 	void SetPixelShader(const std::string& ps) { renderer_->SetPixelShader(ps); }

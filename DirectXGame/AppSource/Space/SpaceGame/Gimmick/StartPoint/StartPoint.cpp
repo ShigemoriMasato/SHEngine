@@ -1,15 +1,21 @@
 #include "StartPoint.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
+#include <Tool/Binary/ConfigFile.h>
 #include <Tool/Binary/BinaryManager.h>
+#include <Assets/Texture/TextureManager.h>
 #include <algorithm>
 #include <cmath>
 #include <exception>
 #include <Utility/MatrixFactory.h>
 #include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
-#include <Space/SpaceGame/MoveLimit/MoveLimitGroups.h>
+#include <Space/SpaceGame/Common/MoveLimitGroups.h>
+#include <Space/SpaceGame/Common/AreaTriggerNames.h>
+#include <Space/SpaceGame/Common/InteractAreaNames.h>
 
-StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit) {
+StartPoint::StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planeParticle,
+	ICC* icc, BezierEditor* bezierEditor, SHEngine::TextureManager* textureManager,
+	PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent,
+	MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger, InteractAreaSystem* interactArea) {
 	// 親のコンテナから子コンテナを作る
 	container_ = parent->CreateChild("StartPoint");
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
@@ -30,7 +36,6 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bez
 	initializeTrigger_ = emitter_->CreateTrigger("Initialize");
 	// 旧来の壁の更新グラフ。毎フレームの更新は BreakUpdate に置き換えた
 	wallUpdate_ = emitter_->CreateTrigger("Wall");
-	hitTrigger_ = emitter_->CreateTrigger("Hit");
 	brokenTrigger_ = emitter_->CreateTrigger("Broken");
 	roadUpdate_ = emitter_->CreateTrigger("Road");
 	breakResetTrigger_ = emitter_->CreateTrigger("BreakReset");
@@ -39,6 +44,13 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bez
 
 	moveLimit_ = moveLimit;
 	moveLimit_->RegisterGroup(MoveLimitGroup::kStartPoint, true);
+
+	areaTrigger_ = areaTrigger;
+	areaTrigger_->RegisterTrigger(AreaTriggerName::kTitle);
+
+	interactArea_ = interactArea;
+
+	titleImage_ = std::make_unique<Particle::Image>(planeParticle, textureManager->GetTextureData("Texture/UI/Title.png"), icc);
 
 	bezierEditor_ = bezierEditor;
 	pathProfileEditor_ = pathProfileEditor;
@@ -92,11 +104,14 @@ void StartPoint::SetupBreakGraphs() {
 		graph->ConnectArgument(updateID, Type::SRV, 1, "RoadPosition");
 		graph->ConnectArgument(updateID, Type::SRV, 2, "RoadRotation");
 		graph->ConnectArgument(updateID, Type::SRV, 3, "RoadColor");
+		graph->ConnectArgument(updateID, Type::Texture, 4, "WallNoise");
 	}
 }
 
 void StartPoint::Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
 	SetupPathEmit(textureManager, modelManager);
+	// 壁のムラ
+	breakUpdateTrigger_->Bind("WallNoise", textureManager->GetTextureData("Texture/noise0.png"));
 
 	wallSizeBuffer_->CopyBuffer(&data_.wallSize, sizeof(uint32_t) * 2);
 	wallColorBuffer_->CopyBuffer(&data_.wallColor, sizeof(Vector4));
@@ -113,6 +128,13 @@ void StartPoint::ResetWall() {
 	phase_ = Phase::Wall;
 	hitCount_ = 0;
 	phaseTime_ = 0.0f;
+	rippleTime_ = kNoRipple;
+
+	// 壊したときに無効にした移動制限を戻す
+	moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, true);
+
+	interactArea_->SetState(InteractAreaName::kWall, InteractAreaSystem::State::Active);
+	interactArea_->SetAcceptInput(InteractAreaName::kWall, true);
 
 	// Initialize (壁と道の座標) -> BreakReset (速度・ほぐれ・光) の順に実行される
 	emitter_->Request("Initialize");
@@ -120,7 +142,7 @@ void StartPoint::ResetWall() {
 	// 状態は次の Update で GPU へ送る (同じフレームで二重に書き込まない)
 }
 
-StartPoint::Event StartPoint::Update(float deltaTime, const Vector3& playerPosition, bool interact) {
+StartPoint::Event StartPoint::Update(float deltaTime, const Vector3& playerPosition) {
 #ifndef SH_RELEASE
 	const uint32_t pathRevision = bezierEditor_->GetRevision(bezierName_);
 	const uint32_t profileRevision = pathProfileEditor_->GetRevision(pathProfileName_);
@@ -134,36 +156,40 @@ StartPoint::Event StartPoint::Update(float deltaTime, const Vector3& playerPosit
 
 	time_ += deltaTime;
 	phaseTime_ += deltaTime;
+	rippleTime_ = std::min(rippleTime_ + deltaTime, kNoRipple);
 
 	Event event = Event::None;
-	if (interact && CanInteract(playerPosition)) {
-		event = Interact(playerPosition);
+	if (interactArea_->IsInteracted(InteractAreaName::kWall)) {
+		if (phase_ == Phase::Road) {
+			// 道になった後は、壁に戻す
+			ResetWall();
+		} else {
+			event = Interact(playerPosition);
+		}
 	}
 
 	// 壊れてから brokenDuration 秒後に、道の座標へ補完し始める
 	if (phase_ == Phase::Broken && phaseTime_ >= data_.breakConfig.brokenDuration) {
 		phase_ = Phase::Road;
 		phaseTime_ = 0.0f;
+		// 連打が収まる頃なので、壁に戻す入力を受け付ける
+		interactArea_->SetAcceptInput(InteractAreaName::kWall, true);
 	}
 
 	// Request したグラフ・毎フレームの更新は、この後の ParticleSystem::Update で実行される
 	UploadBreakState(deltaTime);
-	return event;
-}
 
-bool StartPoint::CanInteract(const Vector3& playerPosition) const {
-	if (phase_ != Phase::Wall) {
-		return false;
+	// Title画像の visibility を更新する
+	if (areaTrigger_->IsInside(AreaTriggerName::kTitle)) {
+		visibility = std::min(visibility + deltaTime, 1.0f);
+	} else {
+		visibility = std::max(visibility - deltaTime, 0.0f);
 	}
+	titleImage_->SetVisibility(visibility);
 
-	// 壁(エミッターのローカルの XY 平面上の長方形)までの最短距離
-	const Vector3 local = playerPosition - data_.emitterPosition;
-	const Vector2 halfSize = GetWallHalfSize();
-	const float dx = local.x - std::clamp(local.x, -halfSize.x, halfSize.x);
-	const float dy = local.y - std::clamp(local.y, -halfSize.y, halfSize.y);
-	const float distanceSq = dx * dx + dy * dy + local.z * local.z;
-	const float range = data_.breakConfig.interactRange;
-	return distanceSq <= range * range;
+	titleImage_->SetTransform(Matrix::MakeTranslationMatrix(titleImagePosition_));
+
+	return event;
 }
 
 StartPoint::Event StartPoint::Interact(const Vector3& playerPosition) {
@@ -184,6 +210,8 @@ StartPoint::Event StartPoint::Interact(const Vector3& playerPosition) {
 	emitter_->Request("BreakInteract");
 
 	if (hitCount_ < data_.breakConfig.hitsToBreak) {
+		// 叩いた場所から大きな波を立てる (完全に壊れるときは立てない)
+		rippleTime_ = 0.0f;
 		return Event::Hit;
 	}
 
@@ -191,6 +219,9 @@ StartPoint::Event StartPoint::Interact(const Vector3& playerPosition) {
 	moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, false);
 	phase_ = Phase::Broken;
 	phaseTime_ = 0.0f;
+	// 次に押すと壁に戻る。壊した勢いの連打で戻らないよう、道になり始めるまで入力を受け付けない
+	interactArea_->SetState(InteractAreaName::kWall, InteractAreaSystem::State::WaitInitialize);
+	interactArea_->SetAcceptInput(InteractAreaName::kWall, false);
 	emitter_->Request("Broken");
 	return Event::Broken;
 }
@@ -228,14 +259,8 @@ void StartPoint::UploadBreakState(float deltaTime) {
 	state.roadSharpness = config.roadSharpness;
 	state.roadStagger = config.roadStagger;
 	state.roadBlendTime = config.roadBlendTime;
+	state.rippleTime = rippleTime_;
 	breakStateBuffer_->CopyBuffer(&state, sizeof(state));
-}
-
-void StartPoint::Hit(Vector3 playerPosition) {
-	data_.hitConfig.hitPosition = playerPosition - data_.emitterPosition;
-	hitConfigBuffer_->CopyBuffer(&data_.hitConfig, sizeof(HitConfig));
-
-	emitter_->Request("Hit");
 }
 
 void StartPoint::DrawImGui() {
@@ -258,13 +283,17 @@ void StartPoint::DrawImGui() {
 
 	ImGui::Separator();
 
+	ImGui::DragFloat3("Image Position", &titleImagePosition_.x, 0.1f);
+	if (titleImageConfig_.DrawImGui()) {
+		titleImage_->SetConfig(titleImageConfig_);
+	}
+
+	ImGui::Separator();
+
 	ImGui::DragFloat("Color Radius", &data_.hitConfig.colorRadius, 0.1f, 0.0f, 10.0f);
 	ImGui::DragFloat("Stress Radius", &data_.hitConfig.stressRadius, 0.1f, 0.0f);
 	ImGui::DragFloat("Stress Ratio", &data_.hitConfig.stressRatio, 0.01f, 0.0f, 1.0f);
 	ImGui::DragFloat("Stress Max", &data_.hitConfig.stressMax, 0.01f, 0.0f);
-	if (ImGui::Button("Hit")) {
-		Hit({});
-	}
 
 	ImGui::SeparatorText("壁の破壊");
 	{
@@ -272,7 +301,6 @@ void StartPoint::DrawImGui() {
 		ImGui::Text("Phase: %s  Hit: %u / %u  Time: %.2f", kPhaseNames[uint32_t(phase_)], hitCount_, data_.breakConfig.hitsToBreak, phaseTime_);
 
 		BreakConfig& config = data_.breakConfig;
-		ImGui::DragFloat("インタラクト距離", &config.interactRange, 0.1f, 0.0f, 1000.0f);
 		int hitsToBreak = int(config.hitsToBreak);
 		if (ImGui::SliderInt("壊れるまでの回数", &hitsToBreak, 1, 10)) {
 			config.hitsToBreak = uint32_t(hitsToBreak);
@@ -318,6 +346,8 @@ void StartPoint::SetupPathEmit(SHEngine::TextureManager* textureManager, SHEngin
 bool StartPoint::SaveData() const {
 	BinaryManager file;
 	data_.Save(file);
+	titleImageConfig_.Save(file);
+	file.Register(titleImagePosition_);
 	try {
 		file.Write(Data::kFileName);
 	} catch (const std::exception&) {
@@ -333,12 +363,25 @@ bool StartPoint::LoadData() {
 	}
 
 	// 失敗した場合は今の値を維持する
-	Data loaded{};
-	if (!loaded.Load(file) || file.IsFailed()) {
-		return false;
+	{
+		Data loaded{};
+		if (!loaded.Load(file) || file.IsFailed()) {
+			return false;
+		}
+		loaded.Validate();
+		data_ = loaded;
 	}
-	loaded.Validate();
-	data_ = loaded;
+	{
+		Particle::Image::Config loaded{};
+		loaded.Load(file);
+		if (file.IsFailed()) {
+			return false;
+		}
+		titleImageConfig_ = loaded;
+		titleImageConfig_.Validate();
+
+		file.Reverse(titleImagePosition_);
+	}
 	return true;
 }
 
@@ -353,7 +396,6 @@ void StartPoint::Data::Save(BinaryManager& manager) const {
 	manager.Register(pathDesc.seed);
 
 	// v2
-	manager.Register(breakConfig.interactRange);
 	manager.Register(breakConfig.hitsToBreak);
 	manager.Register(breakConfig.brokenDuration);
 	manager.Register(breakConfig.shockRadius);
@@ -384,7 +426,11 @@ bool StartPoint::Data::Load(BinaryManager& manager) {
 
 	// v1 には breakConfig が無いので既定値のまま
 	if (version >= 2) {
-		manager.Reverse(breakConfig.interactRange);
+		if (version == 2) {
+			// 使わなくなった interactRange を読み飛ばす
+			float unused = 0.0f;
+			manager.Reverse(unused);
+		}
 		manager.Reverse(breakConfig.hitsToBreak);
 		manager.Reverse(breakConfig.brokenDuration);
 		manager.Reverse(breakConfig.shockRadius);
@@ -418,7 +464,6 @@ void StartPoint::Data::Validate() {
 
 	BreakConfig& b = breakConfig;
 	const BreakConfig& d = defaults.breakConfig;
-	b.interactRange = ConfigFile::Sanitize(b.interactRange, 0.0f, 1000.0f, d.interactRange);
 	b.hitsToBreak = ConfigFile::Sanitize(b.hitsToBreak, 1u, 10u);
 	b.brokenDuration = ConfigFile::Sanitize(b.brokenDuration, 0.0f, 10.0f, d.brokenDuration);
 	b.shockRadius = ConfigFile::Sanitize(b.shockRadius, 0.0f, 1000.0f, d.shockRadius);
