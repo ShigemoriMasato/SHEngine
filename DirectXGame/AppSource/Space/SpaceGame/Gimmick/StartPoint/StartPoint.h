@@ -6,7 +6,7 @@
 #include <Utility/Vector.h>
 #include <memory>
 #include <string>
-#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
+#include <MoveLimit/MoveLimitSystem.h>
 
 class BinaryManager;
 

@@ -1,17 +1,16 @@
 #pragma once
-#include <Space/SpaceGame/Area/AreaGizmo.h>
-#include <Space/SpaceGame/Area/AreaGroupSelector.h>
-#include <Space/SpaceGame/Area/AreaLineRenderer.h>
-#include <Space/SpaceGame/AreaTrigger/AreaTriggerVolume.h>
+#include <Area/AreaGizmo.h>
+#include <Area/AreaGroupSelector.h>
+#include <Area/AreaLineRenderer.h>
+#include <AreaTrigger/AreaTriggerVolume.h>
 #include <string>
 #include <string_view>
 #include <vector>
 
 class Camera;
-class SpacePlayer;
 struct ModelData;
 
-/// @brief プレイヤーがエリアの中にいるかを答える。何を起こすかは知らず、使う側が毎フレーム問い合わせる。
+/// @brief 対象がエリアの中にいるかを答える。何を起こすかは知らず、使う側が毎フレーム問い合わせる。
 /// トリガー名はコードで RegisterTrigger し、範囲の配置はEditorで編集・保存する。
 /// 1つのトリガーに範囲を複数置ける(どれかに入っていれば中、影響度は一番大きいもの)
 ///
@@ -20,14 +19,14 @@ class AreaTriggerSystem {
 public:
 
 	/// @param dotModel 範囲の点線に使うモデル(非所有)
-	/// @param player 判定する対象(非所有)
-	void Initialize(const ModelData* dotModel, const SpacePlayer* player);
+	/// @param targetPosition 判定する対象の位置(非所有。毎フレーム参照するので、このクラスより長く生きるもの)
+	void Initialize(const ModelData* dotModel, const Vector3* targetPosition);
 
 	/// @brief トリガーを登録する
 	/// @return 同名が既にあれば false(登録しない)
 	bool RegisterTrigger(const std::string& name);
 
-	/// @brief プレイヤーの位置で判定し直す。位置が確定した後に1フレーム1回呼ぶ
+	/// @brief 対象の位置で判定し直す。位置が確定した後に1フレーム1回呼ぶ
 	void Update();
 
 	// ================- 問い合わせ(未登録の名前なら 0 / false) -================
@@ -63,13 +62,13 @@ private:
 	const Trigger* FindTrigger(std::string_view name) const;
 	bool IsValidSelection() const;
 
-	/// @brief 新しい範囲をプレイヤーの位置に追加して選択する
+	/// @brief 新しい範囲を対象の位置に追加して選択する
 	void AddVolume(AreaTriggerVolume volume);
 
 	std::vector<Trigger> triggers_;
 	std::vector<AreaTriggerVolume> volumes_;
 
-	const SpacePlayer* player_ = nullptr;
+	const Vector3* targetPosition_ = nullptr;
 
 	// ================- 描画 -================
 	AreaLineRenderer lineRenderer_;

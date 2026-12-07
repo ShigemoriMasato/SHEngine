@@ -1,73 +1,68 @@
-#include "AreaTriggerVolume.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
+#include "MoveLimitVolume.h"
+#include <Tool/Binary/ConfigFile.h>
 #include <Tool/Binary/BinaryManager.h>
-#include <algorithm>
 #include <exception>
 
 // ================================================================
-// AreaTriggerVolume
+// MoveLimitVolume
 // ================================================================
 
-AreaTriggerVolume::AreaTriggerVolume(const AreaTriggerVolume& other)
-	: trigger(other.trigger)
-	, fadeDistance(other.fadeDistance)
+MoveLimitVolume::MoveLimitVolume(const MoveLimitVolume& other)
+	: group(other.group)
+	, mode(other.mode)
 	, shape(other.shape ? other.shape->Clone() : nullptr) {
 }
 
-AreaTriggerVolume& AreaTriggerVolume::operator=(const AreaTriggerVolume& other) {
+MoveLimitVolume& MoveLimitVolume::operator=(const MoveLimitVolume& other) {
 	if (this != &other) {
-		trigger = other.trigger;
-		fadeDistance = other.fadeDistance;
+		group = other.group;
+		mode = other.mode;
 		shape = other.shape ? other.shape->Clone() : nullptr;
 	}
 	return *this;
 }
 
-float AreaTriggerVolume::GetInfluence(const Vector3& point) const {
-	const float distance = shape->Distance(point);
-	if (distance <= 0.0f) {
-		return 1.0f;
-	}
-	if (fadeDistance <= 0.0f) {
-		return 0.0f;
-	}
-	return std::max(1.0f - distance / fadeDistance, 0.0f);
-}
-
-void AreaTriggerVolume::Save(BinaryManager& manager) const {
-	manager.Register(trigger);
-	manager.Register(fadeDistance);
+void MoveLimitVolume::Save(BinaryManager& manager) const {
+	manager.Register(group);
+	manager.Register(static_cast<uint32_t>(mode));
 	manager.Register(std::string(shape->GetTypeName()));
 	shape->Save(manager);
 }
 
-bool AreaTriggerVolume::Load(BinaryManager& manager) {
+bool MoveLimitVolume::Load(BinaryManager& manager) {
+	uint32_t modeValue = 0;
 	std::string typeName;
-	manager.Reverse(trigger);
-	manager.Reverse(fadeDistance);
+	manager.Reverse(group);
+	manager.Reverse(modeValue);
 	manager.Reverse(typeName);
 	if (manager.IsFailed()) {
 		return false;
 	}
+	mode = modeValue == static_cast<uint32_t>(Mode::KeepInside) ? Mode::KeepInside : Mode::KeepOutside;
 
 	shape = AreaShapeFactory::Create(typeName);
 	if (!shape || !shape->Load(manager)) {
 		return false;
 	}
-	Validate();
+	shape->Validate();
 	return true;
 }
 
-void AreaTriggerVolume::Validate() {
-	fadeDistance = ConfigFile::Sanitize(fadeDistance, 0.0f, kMaxFadeDistance, 0.0f);
-	shape->Validate();
+const char* MoveLimitVolume::ToString(Mode value) {
+	switch (value) {
+	case Mode::KeepInside:
+		return "KeepInside";
+	case Mode::KeepOutside:
+		return "KeepOutside";
+	}
+	return "?";
 }
 
 // ================================================================
-// AreaTriggerFile
+// MoveLimitFile
 // ================================================================
 
-bool AreaTriggerFile::Load(std::vector<AreaTriggerVolume>& out) {
+bool MoveLimitFile::Load(std::vector<MoveLimitVolume>& out) {
 	BinaryManager file;
 	if (!file.Boot(kFileName)) {
 		return false;
@@ -82,8 +77,8 @@ bool AreaTriggerFile::Load(std::vector<AreaTriggerVolume>& out) {
 		return false;
 	}
 
-	std::vector<AreaTriggerVolume> loaded(count);
-	for (AreaTriggerVolume& volume : loaded) {
+	std::vector<MoveLimitVolume> loaded(count);
+	for (MoveLimitVolume& volume : loaded) {
 		if (!volume.Load(file)) {
 			return false;
 		}
@@ -93,11 +88,11 @@ bool AreaTriggerFile::Load(std::vector<AreaTriggerVolume>& out) {
 	return true;
 }
 
-bool AreaTriggerFile::Save(const std::vector<AreaTriggerVolume>& volumes) {
+bool MoveLimitFile::Save(const std::vector<MoveLimitVolume>& volumes) {
 	BinaryManager file;
 	file.Register(kVersion);
 	file.Register(static_cast<uint32_t>(volumes.size()));
-	for (const AreaTriggerVolume& volume : volumes) {
+	for (const MoveLimitVolume& volume : volumes) {
 		volume.Save(file);
 	}
 	try {

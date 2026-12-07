@@ -1,5 +1,5 @@
 #include "CameraProfile.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
+#include <Tool/Binary/ConfigFile.h>
 #include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
 #include <cmath>

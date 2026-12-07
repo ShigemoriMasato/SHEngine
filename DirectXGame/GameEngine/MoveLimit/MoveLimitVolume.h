@@ -1,5 +1,5 @@
 #pragma once
-#include <Space/SpaceGame/Area/AreaShape.h>
+#include <Area/AreaShape.h>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -7,7 +7,7 @@
 
 class BinaryManager;
 
-/// @brief プレイヤーの移動を制限する範囲1つ分(所属グループ + モード + 形状)。
+/// @brief 対象の移動を制限する範囲1つ分(所属グループ + モード + 形状)。
 /// 形状は生成時に決め、あとから別の形状には変えない
 struct MoveLimitVolume {
 

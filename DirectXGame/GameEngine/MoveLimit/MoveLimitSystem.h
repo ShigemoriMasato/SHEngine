@@ -1,17 +1,16 @@
 #pragma once
-#include <Space/SpaceGame/MoveLimit/MoveLimitVolume.h>
-#include <Space/SpaceGame/Area/AreaGizmo.h>
-#include <Space/SpaceGame/Area/AreaGroupSelector.h>
-#include <Space/SpaceGame/Area/AreaLineRenderer.h>
+#include <MoveLimit/MoveLimitVolume.h>
+#include <Area/AreaGizmo.h>
+#include <Area/AreaGroupSelector.h>
+#include <Area/AreaLineRenderer.h>
 #include <string>
 #include <string_view>
 #include <vector>
 
 class Camera;
-class SpacePlayer;
 struct ModelData;
 
-/// @brief プレイヤーの移動制限をまとめて管理する。
+/// @brief 対象の移動制限をまとめて管理する。
 /// グループ名と初期状態はコードで RegisterGroup し、ボリュームの配置と所属グループはEditorで編集・保存する。
 /// グループを無効にすると、そのグループに属するボリュームが全て判定から外れる。
 /// 形状ごとの処理は AreaShape に任せ、ここでは形状の種類を知らない
@@ -19,8 +18,8 @@ class MoveLimitSystem {
 public:
 
 	/// @param dotModel 範囲の点線に使うモデル(非所有)
-	/// @param player 「プレイヤーの位置に追加」用(非所有, nullptr可)
-	void Initialize(const ModelData* dotModel, const SpacePlayer* player);
+	/// @param targetPosition Editorの「対象の位置に追加」用(非所有, nullptr可。渡すならこのクラスより長く生きるもの)
+	void Initialize(const ModelData* dotModel, const Vector3* targetPosition);
 
 	/// @brief グループを登録する
 	/// @param defaultEnabled 初期状態(Editorの Reset Groups でもこの値に戻る)
@@ -32,9 +31,9 @@ public:
 	bool SetGroupEnabled(std::string_view name, bool enabled);
 	bool IsGroupEnabled(std::string_view name) const;
 
-	/// @brief 有効なボリュームでプレイヤー(球)の位置を補正する
-	/// @param position プレイヤーの中心
-	/// @param radius プレイヤーの半径
+	/// @brief 有効なボリュームで対象(球)の位置を補正する
+	/// @param position 対象の中心
+	/// @param radius 対象の半径
 	/// @return 補正後の位置
 	Vector3 Resolve(const Vector3& position, float radius) const;
 
@@ -63,13 +62,13 @@ private:
 	bool IsActive(const MoveLimitVolume& volume) const;
 	bool IsValidSelection() const;
 
-	/// @brief 新しいボリュームをプレイヤーの位置に追加して選択する
+	/// @brief 新しいボリュームを対象の位置に追加して選択する
 	void AddVolume(MoveLimitVolume volume);
 
 	std::vector<Group> groups_;
 	std::vector<MoveLimitVolume> volumes_;
 
-	const SpacePlayer* player_ = nullptr;
+	const Vector3* targetPosition_ = nullptr;
 
 	// KeepOutside を数回繰り返す(押し出した先で別のボリュームにめり込むため)
 	static constexpr int kPushIterations = 4;

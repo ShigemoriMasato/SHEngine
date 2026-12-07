@@ -1,10 +1,11 @@
 #include "SpaceGame.h"
 #include <Common/KeyConfig/KeyManager.h>
 #include <Tool/ImGui/ImGuiWindowManager.h>
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Utility/MatrixFactory.h>
+#include <Utility/MyMath.h>
 #include <Space/SpaceGame/Zone/Events/TrainZone.h>
-#include <Space/SpaceGame/MoveLimit/MoveLimitGroups.h>
-#include <Space/SpaceGame/AreaTrigger/AreaTriggerNames.h>
+#include <Space/SpaceGame/Common/MoveLimitGroups.h>
+#include <Space/SpaceGame/Common/AreaTriggerNames.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -23,8 +24,8 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, cubeParticle_(kCubeParticleCount, true, gameContainer_) {
 	cubeParticle_.Initialize(computeContext_);
 	const ModelData* sphere = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Sphere);
-	moveLimit_.Initialize(sphere, &player_);
-	areaTrigger_.Initialize(sphere, &player_);
+	moveLimit_.Initialize(sphere, &player_.GetPosition());
+	areaTrigger_.Initialize(sphere, &player_.GetPosition());
 	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_, gameContainer_, &moveLimit_);
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 }
@@ -220,7 +221,7 @@ SpaceInput SpaceGame::MakeInput() const {
 			(key[Key::Right] ? 1.0f : 0.0f) - (key[Key::Left] ? 1.0f : 0.0f),
 			(key[Key::Up] ? 1.0f : 0.0f) - (key[Key::Down] ? 1.0f : 0.0f)
 		};
-		if (!GameMath::TryNormalize(digital, input.move)) {
+		if (!MyMath::TryNormalize(digital, input.move)) {
 			input.move = { 0.0f, 0.0f };
 		}
 	}
@@ -267,7 +268,7 @@ void SpaceGame::UpdateRenderers() {
 	{
 		const float scale = player_.GetRadius() / playerRenderer_.GetModelRadius();
 		ModelInstance& instance = playerInstances_.front();
-		instance.world = GameMath::MakeWorldMatrix(scale, Matrix4x4::Identity(), player_.GetPosition());
+		instance.world = Matrix::MakeScaleTranslationMatrix(scale, player_.GetPosition());
 		instance.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
 		playerRenderer_.SetInstances(playerInstances_);

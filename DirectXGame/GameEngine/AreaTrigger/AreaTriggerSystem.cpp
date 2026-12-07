@@ -1,5 +1,4 @@
 #include "AreaTriggerSystem.h"
-#include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <algorithm>
 #include <cfloat>
 #include <imgui/imgui.h>
@@ -14,8 +13,8 @@ namespace {
 	}
 }
 
-void AreaTriggerSystem::Initialize(const ModelData* dotModel, const SpacePlayer* player) {
-	player_ = player;
+void AreaTriggerSystem::Initialize(const ModelData* dotModel, const Vector3* targetPosition) {
+	targetPosition_ = targetPosition;
 	lineRenderer_.Initialize(dotModel);
 
 	// 読み込めなければ空のまま
@@ -33,10 +32,10 @@ bool AreaTriggerSystem::RegisterTrigger(const std::string& name) {
 }
 
 void AreaTriggerSystem::Update() {
-	if (!player_) {
+	if (!targetPosition_) {
 		return;
 	}
-	const Vector3& position = player_->GetPosition();
+	const Vector3& position = *targetPosition_;
 
 	for (Trigger& trigger : triggers_) {
 		trigger.wasInside = trigger.inside;
@@ -73,7 +72,7 @@ bool AreaTriggerSystem::IsExited(std::string_view name) const {
 
 void AreaTriggerSystem::UpdateRenderer() {
 	lineRenderer_.Begin();
-	if (showVolumes_ && player_) {
+	if (showVolumes_ && targetPosition_) {
 		for (int i = 0; i < static_cast<int>(volumes_.size()); ++i) {
 			const AreaTriggerVolume& volume = volumes_[i];
 			if (!showOtherTriggers_ && volume.trigger != triggerSelector_.GetCurrent()) {
@@ -82,7 +81,7 @@ void AreaTriggerSystem::UpdateRenderer() {
 			// 影響度が上がるほど明るくする
 			const Vector4 color = i == selected_
 				? kSelectedColor
-				: LerpColor(kOutsideColor, kInsideColor, volume.GetInfluence(player_->GetPosition()));
+				: LerpColor(kOutsideColor, kInsideColor, volume.GetInfluence(*targetPosition_));
 			lineRenderer_.AddShape(*volume.shape, color);
 		}
 	}
@@ -180,8 +179,8 @@ void AreaTriggerSystem::DrawEditorImGui() {
 		if (changed) {
 			volume.Validate();
 		}
-		if (ImGui::Button("Move To Player") && player_) {
-			volume.shape->SetPivot(player_->GetPosition());
+		if (ImGui::Button("Move To Player") && targetPosition_) {
+			volume.shape->SetPivot(*targetPosition_);
 		}
 
 		// ギズモ
@@ -244,8 +243,8 @@ void AreaTriggerSystem::AddVolume(AreaTriggerVolume volume) {
 		return;
 	}
 	volume.Validate();
-	if (player_) {
-		volume.shape->SetPivot(player_->GetPosition());
+	if (targetPosition_) {
+		volume.shape->SetPivot(*targetPosition_);
 	}
 	volumes_.push_back(std::move(volume));
 	selected_ = static_cast<int>(volumes_.size()) - 1;

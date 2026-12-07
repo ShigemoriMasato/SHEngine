@@ -16,8 +16,12 @@ namespace MyMath {
 	float cot(float radian);
 
 	Vector3 Normalize(Vector3 vec);
+	/// @brief ゼロ・非有限ベクトルを除外して正規化する。失敗時はoutを変更せずfalse
+	bool TryNormalize(const Vector2& vec, Vector2& out);
+	bool TryNormalize(const Vector3& vec, Vector3& out);
 
 	Vector3 cross(const Vector3& a, const Vector3& b);
+	float dot(const Vector2& a, const Vector2& b);
 	float dot(const Vector3& a, const Vector3& b);
 	float Length(const Vector3& vec);
 

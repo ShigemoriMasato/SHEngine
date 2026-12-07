@@ -1,5 +1,6 @@
 #include "AreaLineRenderer.h"
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Utility/MatrixFactory.h>
+#include <Utility/MyMath.h>
 #include <algorithm>
 #include <cmath>
 
@@ -34,7 +35,7 @@ void AreaLineRenderer::Draw(DCC* dcc, const Camera* camera) {
 
 void AreaLineRenderer::AddLineDots(const AreaLine& line, const Vector4& color) {
 	const Vector3 diff = line.to - line.from;
-	const float length = std::sqrt(GameMath::Dot(diff, diff));
+	const float length = std::sqrt(MyMath::dot(diff, diff));
 	if (!std::isfinite(length) || length <= 0.0f) {
 		AddDot(line.from, color);
 		return;
@@ -52,7 +53,7 @@ void AreaLineRenderer::AddDot(const Vector3& position, const Vector4& color) {
 		return;
 	}
 	ModelInstance instance;
-	instance.world = GameMath::MakeWorldMatrix(kDotRadius / modelRadius_, Matrix4x4::Identity(), position);
+	instance.world = Matrix::MakeScaleTranslationMatrix(kDotRadius / modelRadius_, position);
 	instance.color = color;
 	instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
 	instances_.push_back(instance);

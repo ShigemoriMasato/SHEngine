@@ -1,7 +1,7 @@
 #include "SpaceCameraController.h"
-#include <Space/SpaceGame/SpaceInput.h>
-#include <Space/SpaceGame/Common/ConfigFile.h>
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Space/SpaceGame/Common/SpaceInput.h>
+#include <Tool/Binary/ConfigFile.h>
+#include <Utility/MyMath.h>
 #include <Tool/Logger/Logger.h>
 #include <algorithm>
 #include <cmath>
@@ -637,8 +637,8 @@ void SpaceCameraController::ApplyMatrix() {
 
 	// 左手系・行ベクトル規約のLookAt(ピッチは±90°未満に制限しているので、ワールド上方向との外積は潰れない)
 	Vector3 right = { 1.0f, 0.0f, 0.0f };
-	GameMath::TryNormalize(GameMath::Cross({ 0.0f, 1.0f, 0.0f }, forward), right);
-	const Vector3 up = GameMath::Cross(forward, right);
+	MyMath::TryNormalize(MyMath::cross({ 0.0f, 1.0f, 0.0f }, forward), right);
+	const Vector3 up = MyMath::cross(forward, right);
 
 	// カメラシェイク: 向きは変えず、視点を画面の右・上方向へずらす
 	const Vector3 eye = baseEye + right * shakeOffset_.x + up * shakeOffset_.y + forward * shakeOffset_.z;
@@ -647,7 +647,7 @@ void SpaceCameraController::ApplyMatrix() {
 		right.x, up.x, forward.x, 0.0f,
 		right.y, up.y, forward.y, 0.0f,
 		right.z, up.z, forward.z, 0.0f,
-		-GameMath::Dot(right, eye), -GameMath::Dot(up, eye), -GameMath::Dot(forward, eye), 1.0f
+		-MyMath::dot(right, eye), -MyMath::dot(up, eye), -MyMath::dot(forward, eye), 1.0f
 	};
 
 	camera_.SetTransform(view);

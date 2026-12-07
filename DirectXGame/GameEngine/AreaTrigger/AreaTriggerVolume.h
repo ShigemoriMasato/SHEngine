@@ -1,5 +1,5 @@
 #pragma once
-#include <Space/SpaceGame/Area/AreaShape.h>
+#include <Area/AreaShape.h>
 #include <cstdint>
 #include <memory>
 #include <string>

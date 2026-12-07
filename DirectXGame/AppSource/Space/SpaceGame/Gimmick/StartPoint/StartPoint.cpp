@@ -1,5 +1,5 @@
 #include "StartPoint.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
+#include <Tool/Binary/ConfigFile.h>
 #include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <Utility/MatrixFactory.h>
 #include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
-#include <Space/SpaceGame/MoveLimit/MoveLimitGroups.h>
+#include <Space/SpaceGame/Common/MoveLimitGroups.h>
 
 StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit) {
 	// 親のコンテナから子コンテナを作る

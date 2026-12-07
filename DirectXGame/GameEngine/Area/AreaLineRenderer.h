@@ -1,6 +1,6 @@
 #pragma once
-#include <Space/SpaceGame/Area/AreaShape.h>
-#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Area/AreaShape.h>
+#include <Render/InstancedModelRenderer.h>
 #include <Utility/Vector.h>
 #include <cstdint>
 #include <vector>

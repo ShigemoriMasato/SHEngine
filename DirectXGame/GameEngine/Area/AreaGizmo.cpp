@@ -1,6 +1,6 @@
 #include "AreaGizmo.h"
 #include <Camera/Camera.h>
-#include <Space/SpaceGame/Area/AreaShape.h>
+#include <Area/AreaShape.h>
 #include <Utility/MatrixFactory.h>
 #include <cmath>
 #include <cstring>

@@ -1,6 +1,5 @@
 #include "MoveLimitSystem.h"
-#include <Space/SpaceGame/Common/GameMath.h>
-#include <Space/SpaceGame/Player/SpacePlayer.h>
+#include <Utility/MyMath.h>
 #include <algorithm>
 #include <cfloat>
 #include <imgui/imgui.h>
@@ -19,12 +18,12 @@ namespace {
 
 	float DistanceSq(const Vector3& a, const Vector3& b) {
 		const Vector3 d = a - b;
-		return GameMath::Dot(d, d);
+		return MyMath::dot(d, d);
 	}
 }
 
-void MoveLimitSystem::Initialize(const ModelData* dotModel, const SpacePlayer* player) {
-	player_ = player;
+void MoveLimitSystem::Initialize(const ModelData* dotModel, const Vector3* targetPosition) {
+	targetPosition_ = targetPosition;
 	lineRenderer_.Initialize(dotModel);
 
 	// 読み込めなければ空のまま
@@ -238,8 +237,8 @@ void MoveLimitSystem::DrawEditorImGui() {
 		if (volume.shape->DrawImGui()) {
 			volume.shape->Validate();
 		}
-		if (ImGui::Button("Move To Player") && player_) {
-			volume.shape->SetPivot(player_->GetPosition());
+		if (ImGui::Button("Move To Player") && targetPosition_) {
+			volume.shape->SetPivot(*targetPosition_);
 		}
 
 		// ギズモ
@@ -319,8 +318,8 @@ void MoveLimitSystem::AddVolume(MoveLimitVolume volume) {
 		return;
 	}
 	volume.shape->Validate();
-	if (player_) {
-		volume.shape->SetPivot(player_->GetPosition());
+	if (targetPosition_) {
+		volume.shape->SetPivot(*targetPosition_);
 	}
 	volumes_.push_back(std::move(volume));
 	selected_ = static_cast<int>(volumes_.size()) - 1;
