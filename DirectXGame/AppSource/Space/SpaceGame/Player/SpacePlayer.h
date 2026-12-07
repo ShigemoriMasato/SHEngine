@@ -7,13 +7,15 @@ class BinaryManager;
 
 /// @brief SpacePlayerの調整値。実行中状態(位置・速度)は含めない
 struct SpacePlayerConfig {
-	static constexpr uint32_t kVersion = 1;
+	// v2: startPosition を追加 (v1 も読める)
+	static constexpr uint32_t kVersion = 2;
 	static inline const std::string kFileName = "SpacePlayerConfig.bin";
 
 	float horizontalSpeed = 10.0f;	// XZ平面の最大速度(ワールド単位/秒, 0～1000)。即時反映
 	float verticalSpeed = 8.0f;		// 上昇・下降の最大速度(ワールド単位/秒, 0～1000)。即時反映
 	float responsiveness = 8.0f;	// 目標速度への追従の鋭さ(1/秒, 0.1～100)。大きいほどキビキビ動く。即時反映
 	float radius = 0.5f;			// 描画半径(ワールド単位, 0.05～100)。即時反映
+	Vector3 startPosition = { 0.0f, 0.0f, 0.0f };	// ゲーム開始時の位置(ワールド単位)。次の初期化・Reset Position で反映
 
 	void Save(BinaryManager& manager) const;
 	bool Load(BinaryManager& manager);

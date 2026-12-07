@@ -7,6 +7,8 @@
 #include <memory>
 #include <string>
 #include <MoveLimit/MoveLimitSystem.h>
+#include <AreaTrigger/AreaTriggerSystem.h>
+#include <UI/ParticleImage.h>
 
 class BinaryManager;
 
@@ -21,7 +23,10 @@ public:
 		Broken,		// 完全に壊した
 	};
 
-	StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit);
+	StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planeParticle,
+		ICC* icc, BezierEditor* bezierEditor, SHEngine::TextureManager* textureManager,
+		PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent,
+		MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger);
 
 	void Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
@@ -157,6 +162,12 @@ private:
 	static constexpr uint32_t kParticleCount = 1024 * 256;
 
 	MoveLimitSystem* moveLimit_;
+	AreaTriggerSystem* areaTrigger_;
+
+	std::unique_ptr<Particle::Image> titleImage_;
+	Particle::Image::Config titleImageConfig_;
+	Vector3 titleImagePosition_ = { 0.0f, 0.0f, 0.0f };
+	float visibility = 0.0f;	// 1: 画像の形 / 0: 霧散して見えない
 
 	const std::string bezierName_ = "StartPoint";
 	const std::string pathProfileName_ = "StartPoint";

@@ -9,12 +9,13 @@
 // 各Configは次の3関数を持つ。
 //   void Save(BinaryManager&) const : 先頭に kVersion(uint32_t)、続けて全フィールドを固定順で Register する
 //   bool Load(BinaryManager&)       : Save と同じ順で Reverse する。バージョン不一致なら false
+//                                     項目を足すときは kVersion を上げて末尾に足し、旧バージョンでは読まずに既定値のままにする
 //   void Validate()                 : NaN/Inf は宣言時の既定値へ戻し、範囲外の値は許容範囲へ Clamp する
 // 保存先は BinaryManager の基準パス(Assets/Binary/)直下。ファイル名は Config ごとに一意にする。
 // 実行中状態(HP現在値・位置・速度・タイマー・コンテナ等)は保存しない。
 namespace ConfigFile {
 
-	/// @brief 設定を読み込む。ファイル欠損・バージョン違い・サイズ不一致の場合は config を変更せず false を返す(既定値を維持)
+	/// @brief 設定を読み込む。ファイル欠損・未対応のバージョン・データの過不足がある場合は config を変更せず false を返す(既定値を維持)
 	template<typename T>
 	bool Load(const std::string& fileName, T& config) {
 		BinaryManager file;
@@ -22,18 +23,9 @@ namespace ConfigFile {
 			return false;
 		}
 
-		// Config は可変長データを含まないため、既定値で書き出したサイズと一致しない場合は旧形式・破損とみなす。
-		// (末尾に余分なデータが残る旧形式は Reverse の失敗として現れないため、サイズで弾く)
-		BinaryManager probe;
-		const T defaults{};
-		defaults.Save(probe);
-		if (file.GetInputRawData().size() != probe.GetOutputRawData().size()) {
-			return false;
-		}
-
 		T loaded{};
-		// 型・サイズ不一致や末尾超過があれば IsFailed() が立つので既定値を維持する
-		if (!loaded.Load(file) || file.IsFailed()) {
+		// 型違い・データ不足は IsFailed、余分なデータ(旧形式・破損)は IsEnd で弾き、既定値を維持する
+		if (!loaded.Load(file) || file.IsFailed() || !file.IsEnd()) {
 			return false;
 		}
 		loaded.Validate();

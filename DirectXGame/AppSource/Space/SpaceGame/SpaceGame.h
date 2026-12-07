@@ -100,9 +100,11 @@ private:
 
 	// ================- パーティクル -================
 	static constexpr uint32_t kCubeParticleCount = 1024 * 1024;
+	static constexpr uint32_t kPlaneParticleCount = 1024 * 256;	// Title.png (800x128) で約10万個使う
 	SHEngine::BufferContainer* gameContainer_ = nullptr;
 	ParticleSystem cubeParticle_;
-	// cubeParticle_ のエミッターを使うため、cubeParticle_ より後に宣言する(先に破棄される)
+	ParticleSystem planeParticle_;	// ビルボードしない板 (画像のパーティクル用)
+	// cubeParticle_ と planeParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
 
 	// 壁にインタラクトしたとき / 完全に壊したときのカメラシェイク

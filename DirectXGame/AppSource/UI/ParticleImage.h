@@ -5,6 +5,8 @@
 #include <Utility/Matrix.h>
 #include <cstdint>
 
+class BinaryManager;
+
 namespace Particle {
 
 	/// @brief テクスチャを 1ピクセル = 1粒 で並べ、visibility (0～1) で霧散・出現させる。
@@ -30,6 +32,16 @@ namespace Particle {
 			float randomness = 0.3f;		// 流れに混ぜる粒ごとのランダムさ。0 なら筋がくっきり残る
 			Vector3 drift = { 0.0f, 0.5f, 0.0f };			// 霧散しきったときに全体が流れる量
 			Vector4 tint = { 1.0f, 1.0f, 1.0f, 1.0f };		// 画像の色に掛ける色
+
+			/// @brief 調整値を編集する (Begin/End は呼び出し側。複数並べるときは PushID で区別する)
+			/// @return 値が変わったか
+			bool DrawImGui();
+			/// @brief 全ての値を固定順で書き出す。バージョンは持たないので、持ち主の設定のバージョンで管理する
+			void Save(BinaryManager& manager) const;
+			/// @brief Save と同じ順で読む。途中で失敗したら何も変更しない (失敗は manager.IsFailed() で分かる)
+			void Load(BinaryManager& manager);
+			/// @brief 非有限の値は既定値へ戻し、範囲外の値は丸める
+			void Validate();
 		};
 
 		/// @param particleSystem エミッターの作成先 (非所有, Initialize 済みであること)

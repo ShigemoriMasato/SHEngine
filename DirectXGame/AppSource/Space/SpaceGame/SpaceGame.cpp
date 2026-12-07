@@ -21,13 +21,21 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, pathProfileEditor_(element.pathProfileEditor)
 	, cameraController_(engine_->GetInput())
 	, gameContainer_(element.bufferContainer->CreateChild("SpaceGame"))
-	, cubeParticle_(kCubeParticleCount, true, gameContainer_) {
+	, cubeParticle_(kCubeParticleCount, true, gameContainer_)
+	// 同じ親を渡すと中のコンテナ(Pool)が共有されてしまうため、専用の子コンテナを渡す
+	, planeParticle_(kPlaneParticleCount, false, gameContainer_->CreateChild("PlaneParticle")) {
 	cubeParticle_.Initialize(computeContext_);
+	planeParticle_.Initialize(computeContext_);
+	planeParticle_.SetMeshShader("Mesh/Particle/Plane.MS.hlsl");
 	const ModelData* sphere = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Sphere);
 	moveLimit_.Initialize(sphere, &player_.GetPosition());
 	areaTrigger_.Initialize(sphere, &player_.GetPosition());
-	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, computeContext_, bezierEditor_, pathProfileEditor_, gameContainer_, &moveLimit_);
+	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_,
+		computeContext_, bezierEditor_, engine_->GetTextureManager(),
+		pathProfileEditor_, gameContainer_,
+		&moveLimit_, &areaTrigger_);
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
+	planeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 }
 
 SpaceGame::~SpaceGame() {
@@ -63,6 +71,7 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	RegisterAreaTriggers();
 
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
+	planeParticle_.SetCamera(cameraController_.GetCamera());
 
 	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
 
@@ -150,13 +159,16 @@ void SpaceGame::Update(float deltaTime) {
 
 	// パーティクル(Requestされたグラフ -> UpdateGraph の順に Compute へ積む)
 	cubeParticle_.Update(computeContext_);
+	planeParticle_.Update(computeContext_);
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
+	planeParticle_.SetCamera(cameraController_.GetCamera());
 
 	UpdateRenderers();
 }
 
 void SpaceGame::DrawParticle() {
 	cubeParticle_.Draw(directContext_);
+	planeParticle_.Draw(directContext_);
 }
 
 void SpaceGame::Draw() {

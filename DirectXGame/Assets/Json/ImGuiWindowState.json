@@ -11,7 +11,7 @@
     "Space/Camera": false,
     "Space/Guide": false,
     "Space/MoveLimit": true,
-    "Space/Player": false,
+    "Space/Player": true,
     "Space/StartPoint": true,
     "Space/Zone": false,
     "StartPoint": false,

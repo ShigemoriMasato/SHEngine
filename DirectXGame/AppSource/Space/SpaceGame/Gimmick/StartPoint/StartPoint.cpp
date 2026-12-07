@@ -9,8 +9,12 @@
 #include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
 #include <Space/SpaceGame/Common/MoveLimitGroups.h>
+#include <Space/SpaceGame/Common/AreaTriggerNames.h>
 
-StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent, MoveLimitSystem* moveLimit) {
+StartPoint::StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planeParticle,
+	ICC* icc, BezierEditor* bezierEditor, SHEngine::TextureManager* textureManager,
+	PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent,
+	MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger) {
 	// 親のコンテナから子コンテナを作る
 	container_ = parent->CreateChild("StartPoint");
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
@@ -40,6 +44,11 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bez
 
 	moveLimit_ = moveLimit;
 	moveLimit_->RegisterGroup(MoveLimitGroup::kStartPoint, true);
+
+	areaTrigger_ = areaTrigger;
+	areaTrigger_->RegisterTrigger(AreaTriggerName::kTitle);
+
+	titleImage_ = std::make_unique<Particle::Image>(planeParticle, textureManager->GetTextureData("Texture/UI/Title.png"), icc);
 
 	bezierEditor_ = bezierEditor;
 	pathProfileEditor_ = pathProfileEditor;
@@ -155,6 +164,17 @@ StartPoint::Event StartPoint::Update(float deltaTime, const Vector3& playerPosit
 
 	// Request したグラフ・毎フレームの更新は、この後の ParticleSystem::Update で実行される
 	UploadBreakState(deltaTime);
+
+	// Title画像の visibility を更新する
+	if (areaTrigger_->IsInside(AreaTriggerName::kTitle)) {
+		visibility = std::min(visibility + deltaTime, 1.0f);
+	} else {
+		visibility = std::max(visibility - deltaTime, 0.0f);
+	}
+	titleImage_->SetVisibility(visibility);
+
+	titleImage_->SetTransform(Matrix::MakeTranslationMatrix(titleImagePosition_));
+
 	return event;
 }
 
@@ -265,6 +285,13 @@ void StartPoint::DrawImGui() {
 
 	ImGui::Separator();
 
+	ImGui::DragFloat3("Image Position", &titleImagePosition_.x, 0.1f);
+	if (titleImageConfig_.DrawImGui()) {
+		titleImage_->SetConfig(titleImageConfig_);
+	}
+
+	ImGui::Separator();
+
 	ImGui::DragFloat("Color Radius", &data_.hitConfig.colorRadius, 0.1f, 0.0f, 10.0f);
 	ImGui::DragFloat("Stress Radius", &data_.hitConfig.stressRadius, 0.1f, 0.0f);
 	ImGui::DragFloat("Stress Ratio", &data_.hitConfig.stressRatio, 0.01f, 0.0f, 1.0f);
@@ -325,6 +352,8 @@ void StartPoint::SetupPathEmit(SHEngine::TextureManager* textureManager, SHEngin
 bool StartPoint::SaveData() const {
 	BinaryManager file;
 	data_.Save(file);
+	titleImageConfig_.Save(file);
+	file.Register(titleImagePosition_);
 	try {
 		file.Write(Data::kFileName);
 	} catch (const std::exception&) {
@@ -340,12 +369,25 @@ bool StartPoint::LoadData() {
 	}
 
 	// 失敗した場合は今の値を維持する
-	Data loaded{};
-	if (!loaded.Load(file) || file.IsFailed()) {
-		return false;
+	{
+		Data loaded{};
+		if (!loaded.Load(file) || file.IsFailed()) {
+			return false;
+		}
+		loaded.Validate();
+		data_ = loaded;
 	}
-	loaded.Validate();
-	data_ = loaded;
+	{
+		Particle::Image::Config loaded{};
+		loaded.Load(file);
+		if (file.IsFailed()) {
+			return false;
+		}
+		titleImageConfig_ = loaded;
+		titleImageConfig_.Validate();
+
+		file.Reverse(titleImagePosition_);
+	}
 	return true;
 }
 

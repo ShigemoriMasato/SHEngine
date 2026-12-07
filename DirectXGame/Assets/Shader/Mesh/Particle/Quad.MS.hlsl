@@ -4,6 +4,7 @@ static const uint MS_GROUPS_PER_AS_THREAD = 16;
 struct VertexOutput
 {
     float4 position : SV_POSITION;
+    float2 uv : UV0;
     uint instanceID : INSTANCE0;
 };
 
@@ -54,6 +55,11 @@ out indices uint3 triangles[128]
     vertices[vertexOffset + 1].instanceID = threadID;
     vertices[vertexOffset + 2].instanceID = threadID;
     vertices[vertexOffset + 3].instanceID = threadID;
+
+    vertices[vertexOffset + 0].uv = float2(0.0f, 0.0f);
+    vertices[vertexOffset + 1].uv = float2(1.0f, 0.0f);
+    vertices[vertexOffset + 2].uv = float2(0.0f, 1.0f);
+    vertices[vertexOffset + 3].uv = float2(1.0f, 1.0f);
     
     if (threadID >= maxNum)
     {
