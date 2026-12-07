@@ -14,6 +14,8 @@ namespace Matrix {
 	Matrix4x4 MakeRotationZMatrix(float angle);
 
 	Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& position);
+	/// @brief 一様スケール * 平行移動。回転が要らないものを大量に作るとき用(行列の掛け算をしない)
+	Matrix4x4 MakeScaleTranslationMatrix(float uniformScale, const Vector3& position);
 
 
 	Matrix3x3 MakeTranslationMatrix(const Vector2& pos);

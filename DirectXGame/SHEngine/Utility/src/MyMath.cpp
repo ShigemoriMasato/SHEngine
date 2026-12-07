@@ -5,6 +5,9 @@
 #include <numbers>
 
 namespace {
+	// 方向ベクトルとして正規化を許可する最小の長さ
+	constexpr float kDirectionEpsilon = 1.0e-5f;
+
 	bool ZeroChecker(float* value, int size) {
 		bool isNotZero = true;
 
@@ -226,6 +229,28 @@ Vector3 MyMath::cross(const Vector3& a, const Vector3& b) {
 		a.z * b.x - a.x * b.z,
 		a.x * b.y - a.y * b.x
 	);
+}
+
+bool MyMath::TryNormalize(const Vector2& vec, Vector2& out) {
+	const float length = vec.Length();
+	if (!std::isfinite(length) || length <= kDirectionEpsilon) {
+		return false;
+	}
+	out = { vec.x / length, vec.y / length };
+	return true;
+}
+
+bool MyMath::TryNormalize(const Vector3& vec, Vector3& out) {
+	const float length = vec.Length();
+	if (!std::isfinite(length) || length <= kDirectionEpsilon) {
+		return false;
+	}
+	out = { vec.x / length, vec.y / length, vec.z / length };
+	return true;
+}
+
+float MyMath::dot(const Vector2& a, const Vector2& b) {
+	return a.x * b.x + a.y * b.y;
 }
 
 float MyMath::dot(const Vector3& a, const Vector3& b) {

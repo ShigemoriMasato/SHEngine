@@ -3,6 +3,15 @@
 //   - 壁の縁から hitCount * loosenDepth の深さまでの粒を「ほぐれた」状態にして漂わせる
 #include "BreakCommon.hlsli"
 
+// 剥がれる深さのムラ (-1 ~ 1)。波長の違う波を重ねて、場所ごとになめらかに変える (ブロックで区切ると塊が残って見える)
+float EdgeSwell(float3 origin)
+{
+    float2 p = origin.xy;
+    return sin(dot(p, float2(0.45f, 0.3f))) * 0.45f
+        + sin(dot(p, float2(0.17f, -0.8f)) + 2.0f) * 0.3f
+        + sin(dot(p, float2(-1.1f, 1.3f)) + 4.0f) * 0.25f;
+}
+
 [numthreads(128, 1, 1)]
 void main(uint3 DTid : SV_DispatchThreadID)
 {
@@ -39,7 +48,8 @@ void main(uint3 DTid : SV_DispatchThreadID)
     {
         return;
     }
-    float depth = EdgeDepth(origin) + EdgeNoise(origin) * loosenDepth * 0.5f + (Rand01(state) - 0.5f) * loosenDepth * 0.3f;
+    float depth = EdgeDepth(origin) + EdgeNoise(origin) * loosenDepth * 0.1f + (Rand01(state) - 0.5f) * loosenDepth * 1.1f;
+    depth += EdgeSwell(origin) * loosenDepth * 0.4f;
     if (depth < loosenDepth * hitCount)
     {
         loose[index] = 1.0f;

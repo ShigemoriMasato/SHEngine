@@ -1,5 +1,5 @@
 #include "SpacePlayer.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
+#include <Tool/Binary/ConfigFile.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -10,16 +10,22 @@ void SpacePlayerConfig::Save(BinaryManager& manager) const {
 	manager.Register(verticalSpeed);
 	manager.Register(responsiveness);
 	manager.Register(radius);
+	manager.Register(startPosition);
 }
 
 bool SpacePlayerConfig::Load(BinaryManager& manager) {
-	if (!ConfigFile::ReadVersion(manager, kVersion)) {
+	uint32_t version = 0;
+	if (!ConfigFile::ReadVersion(manager, 1, kVersion, version)) {
 		return false;
 	}
 	manager.Reverse(horizontalSpeed);
 	manager.Reverse(verticalSpeed);
 	manager.Reverse(responsiveness);
 	manager.Reverse(radius);
+	// v1 には無いので既定値のまま
+	if (version >= 2) {
+		manager.Reverse(startPosition);
+	}
 	return true;
 }
 
@@ -29,6 +35,7 @@ void SpacePlayerConfig::DrawImGui() {
 	ImGui::DragFloat("Vertical Speed", &verticalSpeed, 0.1f, 0.0f, 1000.0f);
 	ImGui::DragFloat("Responsiveness", &responsiveness, 0.1f, 0.1f, 100.0f);
 	ImGui::DragFloat("Radius", &radius, 0.01f, 0.05f, 100.0f);
+	ImGui::DragFloat3("Start Position", &startPosition.x, 0.1f);
 #endif
 }
 
@@ -38,11 +45,12 @@ void SpacePlayerConfig::Validate() {
 	verticalSpeed = ConfigFile::Sanitize(verticalSpeed, 0.0f, 1000.0f, defaults.verticalSpeed);
 	responsiveness = ConfigFile::Sanitize(responsiveness, 0.1f, 100.0f, defaults.responsiveness);
 	radius = ConfigFile::Sanitize(radius, 0.05f, 100.0f, defaults.radius);
+	// startPosition はゲーム開始時の位置なので、範囲制限はしない
 }
 
 void SpacePlayer::Initialize() {
 	ConfigFile::Load(SpacePlayerConfig::kFileName, config_);
-	position_ = { 0.0f, 0.0f, 0.0f };
+	position_ = config_.startPosition;
 	velocity_ = { 0.0f, 0.0f, 0.0f };
 }
 
@@ -71,7 +79,7 @@ void SpacePlayer::DrawImGui() {
 	ImGui::Text("Position: %.2f, %.2f, %.2f", position_.x, position_.y, position_.z);
 	ImGui::Text("Velocity: %.2f, %.2f, %.2f", velocity_.x, velocity_.y, velocity_.z);
 	if (ImGui::Button("Reset Position")) {
-		position_ = { 0.0f, 0.0f, 0.0f };
+		position_ = config_.startPosition;
 		velocity_ = { 0.0f, 0.0f, 0.0f };
 	}
 #endif

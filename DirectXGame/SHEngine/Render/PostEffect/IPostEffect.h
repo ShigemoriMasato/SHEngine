@@ -8,7 +8,7 @@ class IPostEffect {
 public:
     virtual ~IPostEffect() = default;
 
-    virtual void Initialize(SHEngine::Engine& engine) = 0;
+    virtual void Initialize(SHEngine::Engine* engine) = 0;
     virtual void DrawImGui() = 0;
     virtual void Save(BinaryManager& bin) const {};
     virtual void Load(BinaryManager& bin) {};

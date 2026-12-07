@@ -209,6 +209,7 @@
     <ClCompile Include="Tool\AnimationModel\AnimationModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
     <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
     <ClCompile Include="Tool\Binary\BinaryManager.cpp"><Filter>Tool\Binary</Filter></ClCompile>
+    <ClCompile Include="Tool\Binary\ConfigFile.cpp"><Filter>Tool\Binary</Filter></ClCompile>
     <ClCompile Include="Tool\CurveEditor\CurveEditor.cpp"><Filter>Tool\CurveEditor</Filter></ClCompile>
     <ClCompile Include="Tool\BezierEditor\BezierEditor.cpp"><Filter>Tool\BezierEditor</Filter></ClCompile>
     <ClCompile Include="Tool\PathProfileEditor\Data\PathProfile.cpp"><Filter>Tool\PathProfileEditor\Data</Filter></ClCompile>
@@ -316,6 +317,7 @@
     <ClInclude Include="Tool\AnimationModel\AnimationModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
     <ClInclude Include="Tool\AnimationModel\SkinningModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
     <ClInclude Include="Tool\Binary\BinaryManager.h"><Filter>Tool\Binary</Filter></ClInclude>
+    <ClInclude Include="Tool\Binary\ConfigFile.h"><Filter>Tool\Binary</Filter></ClInclude>
     <ClInclude Include="Tool\Binary\Value.h"><Filter>Tool\Binary</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\CurveEditor.h"><Filter>Tool\CurveEditor</Filter></ClInclude>
     <ClInclude Include="Tool\CurveEditor\CurveEditorLog.h"><Filter>Tool\CurveEditor</Filter></ClInclude>

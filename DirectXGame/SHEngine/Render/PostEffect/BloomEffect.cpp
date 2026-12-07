@@ -4,8 +4,8 @@
 #include <string>
 #include <imgui/imgui.h>
 
-void BloomEffect::Initialize(SHEngine::Engine& engine) {
-	auto tm = engine.GetTextureManager();
+void BloomEffect::Initialize(SHEngine::Engine* engine) {
+	auto tm = engine->GetTextureManager();
 	intermediate_ = std::make_unique<SHEngine::Screen::Display>();
 	intermediate_->Initialize(width_, height_, "Bloom::Intermediate");
 	intermediate_->AddRenderTarget(tm, 0xff);

@@ -40,7 +40,8 @@ cbuffer BreakState : register(b1)
 
     float roadStagger;      // 粒ごとの補完開始のばらつき[秒]
     float roadBlendTime;    // 補完の強さが最大になるまで[秒]
-    float2 statePadding;
+    float rippleTime;       // 最後に叩いて大きな波が立ってからの秒数
+    float statePadding;
 };
 
 StructuredBuffer<uint> indexList : register(t0);

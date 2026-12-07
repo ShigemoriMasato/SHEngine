@@ -24,6 +24,10 @@ void Particle::Renderer::Initialize(Data* data, SHEngine::BufferContainer* conta
 	SetBlendMode(SHEngine::PSO::BlendStateID::Add);
 }
 
+void Particle::Renderer::SetMeshShader(const std::string& ms) {
+	meshRenderer_->SetMS(ms);
+}
+
 void Particle::Renderer::SetPixelShader(const std::string& ps) {
 	meshRenderer_->SetPS(ps);
 }

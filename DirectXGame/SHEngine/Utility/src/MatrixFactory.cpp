@@ -162,6 +162,15 @@ Matrix4x4 Matrix::InverseMatrix(const Matrix4x4& matrix) {
 	return result;
 }
 
+Matrix4x4 Matrix::MakeScaleTranslationMatrix(float uniformScale, const Vector3& position) {
+	return {
+		uniformScale, 0.0f, 0.0f, 0.0f,
+		0.0f, uniformScale, 0.0f, 0.0f,
+		0.0f, 0.0f, uniformScale, 0.0f,
+		position.x, position.y, position.z, 1.0f
+	};
+}
+
 Matrix4x4 Matrix::Transpose(const Matrix4x4& matrix) {
 	Matrix4x4 result;
 	for (int y = 0; y < 4; ++y) {
