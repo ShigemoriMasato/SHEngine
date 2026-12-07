@@ -4,15 +4,15 @@
 #include <vector>
 
 #include <Common/KeyConfig/InputDevice.h>
-#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Render/InstancedModelRenderer.h>
 #include <Space/SpaceGame/Render/InfiniteGuideGrid.h>
-#include <Space/SpaceGame/SpaceInput.h>
+#include <Space/SpaceGame/Common/SpaceInput.h>
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <Space/SpaceGame/Zone/SpaceZoneManager.h>
 #include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
-#include <Space/SpaceGame/MoveLimit/MoveLimitSystem.h>
-#include <Space/SpaceGame/AreaTrigger/AreaTriggerSystem.h>
+#include <MoveLimit/MoveLimitSystem.h>
+#include <AreaTrigger/AreaTriggerSystem.h>
 #include <Particle/ParticleSystem.h>
 #include <Tool/BezierEditor/BezierEditor.h>
 #include <Tool/PathProfileEditor/PathProfileEditor.h>

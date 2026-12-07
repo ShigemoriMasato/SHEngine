@@ -1,7 +1,7 @@
 #include "SpaceZoneManager.h"
 #include <Camera/Camera.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
-#include <Space/SpaceGame/SpaceInput.h>
+#include <Space/SpaceGame/Common/SpaceInput.h>
 #include <Utility/MatrixFactory.h>
 #include <algorithm>
 #include <cfloat>

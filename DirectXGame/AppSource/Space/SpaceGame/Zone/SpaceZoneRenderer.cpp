@@ -1,7 +1,8 @@
 #include "SpaceZoneRenderer.h"
 #include "SpaceZoneLayout.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Tool/Binary/ConfigFile.h>
+#include <Utility/MatrixFactory.h>
+#include <Utility/MyMath.h>
 #include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
 #include <cmath>
@@ -130,7 +131,7 @@ void SpaceZoneRenderer::AddZone(const SpaceZoneLayout& layout, ZoneLook look) {
 
 void SpaceZoneRenderer::AddGuide(const Vector3& from, const Vector3& to) {
 	const Vector3 diff = to - from;
-	const float length = std::sqrt(GameMath::Dot(diff, diff));
+	const float length = std::sqrt(MyMath::dot(diff, diff));
 	if (!std::isfinite(length) || length <= 0.0f) {
 		return;
 	}
@@ -182,7 +183,7 @@ void SpaceZoneRenderer::AddDot(const Vector3& position, float dotScale, const Ve
 		return;
 	}
 	ModelInstance instance;
-	instance.world = GameMath::MakeWorldMatrix(dotScale / modelRadius_, Matrix4x4::Identity(), position);
+	instance.world = Matrix::MakeScaleTranslationMatrix(dotScale / modelRadius_, position);
 	instance.color = color;
 	instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
 	instances_.push_back(instance);

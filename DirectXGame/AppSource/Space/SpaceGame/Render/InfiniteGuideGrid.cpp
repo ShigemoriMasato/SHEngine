@@ -1,6 +1,6 @@
 #include "InfiniteGuideGrid.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Tool/Binary/ConfigFile.h>
+#include <Utility/MatrixFactory.h>
 #include <cmath>
 #include <imgui/imgui.h>
 
@@ -32,7 +32,7 @@ void InfiniteGuideGrid::Update(const Vector3& center) {
 						snapped.y + static_cast<float>(y) * spacing_,
 						snapped.z + static_cast<float>(z) * spacing_
 					};
-					instance.world = GameMath::MakeWorldMatrix(scale, Matrix4x4::Identity(), position);
+					instance.world = Matrix::MakeScaleTranslationMatrix(scale, position);
 					instance.color = color_;
 					instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
 				}

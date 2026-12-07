@@ -1,6 +1,6 @@
 #include "AreaShape.h"
-#include <Space/SpaceGame/Common/ConfigFile.h>
-#include <Space/SpaceGame/Common/GameMath.h>
+#include <Tool/Binary/ConfigFile.h>
+#include <Utility/MyMath.h>
 #include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
 #include <cmath>
@@ -35,7 +35,7 @@ namespace {
 		// 矩形上の最近接点
 		const Vector2 q = { std::clamp(p.x, -halfExtent.x, halfExtent.x), std::clamp(p.y, -halfExtent.y, halfExtent.y) };
 		const Vector2 d = p - q;
-		const float distanceSq = GameMath::Dot(d, d);
+		const float distanceSq = MyMath::dot(d, d);
 		if (distanceSq >= r * r) {
 			return p;
 		}
@@ -69,7 +69,7 @@ namespace {
 float AreaShape::Distance(const Vector3& p) const {
 	// ClampInside は半径 0 なら一番近い内側の点を返す
 	const Vector3 d = ClampInside(p, 0.0f) - p;
-	const float distanceSq = GameMath::Dot(d, d);
+	const float distanceSq = MyMath::dot(d, d);
 	// 回転した箱では内側の点でも座標変換の誤差が残るので、ごく小さい距離は 0 とみなす
 	return distanceSq < kEpsilonSq ? 0.0f : std::sqrt(distanceSq);
 }
@@ -221,7 +221,7 @@ void CylinderShape::CollectLines(std::vector<AreaLine>& out) const {
 Vector2 CylinderShape::ClampInsideXZ(const Vector2& p, float r) const {
 	const Vector2 d = p - center_;
 	const float maxDistance = std::max(radius_ - r, 0.0f);
-	const float distanceSq = GameMath::Dot(d, d);
+	const float distanceSq = MyMath::dot(d, d);
 	if (distanceSq <= maxDistance * maxDistance) {
 		return p;
 	}
@@ -230,7 +230,7 @@ Vector2 CylinderShape::ClampInsideXZ(const Vector2& p, float r) const {
 
 Vector2 CylinderShape::PushOutsideXZ(const Vector2& p, float r) const {
 	Vector2 d = p - center_;
-	float distanceSq = GameMath::Dot(d, d);
+	float distanceSq = MyMath::dot(d, d);
 	const float minDistance = radius_ + r;
 	if (distanceSq >= minDistance * minDistance) {
 		return p;
@@ -323,7 +323,7 @@ Vector2 BoxShape::GetAxisZ() const {
 
 Vector2 BoxShape::ToLocal(const Vector2& p) const {
 	const Vector2 d = p - center_;
-	return { GameMath::Dot(d, GetAxisX()), GameMath::Dot(d, GetAxisZ()) };
+	return { MyMath::dot(d, GetAxisX()), MyMath::dot(d, GetAxisZ()) };
 }
 
 Vector2 BoxShape::ToWorld(const Vector2& local) const {

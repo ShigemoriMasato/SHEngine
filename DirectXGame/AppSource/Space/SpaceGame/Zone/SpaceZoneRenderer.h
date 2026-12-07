@@ -1,5 +1,5 @@
 #pragma once
-#include <Space/SpaceGame/Render/InstancedModelRenderer.h>
+#include <Render/InstancedModelRenderer.h>
 #include <Utility/Vector.h>
 #include <cstdint>
 #include <string>
