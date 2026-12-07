@@ -1,6 +1,7 @@
 #include "StartPoint.h"
 #include <Tool/Binary/ConfigFile.h>
 #include <Tool/Binary/BinaryManager.h>
+#include <Assets/Texture/TextureManager.h>
 #include <algorithm>
 #include <cmath>
 #include <exception>
@@ -92,11 +93,14 @@ void StartPoint::SetupBreakGraphs() {
 		graph->ConnectArgument(updateID, Type::SRV, 1, "RoadPosition");
 		graph->ConnectArgument(updateID, Type::SRV, 2, "RoadRotation");
 		graph->ConnectArgument(updateID, Type::SRV, 3, "RoadColor");
+		graph->ConnectArgument(updateID, Type::Texture, 4, "WallNoise");
 	}
 }
 
 void StartPoint::Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager) {
 	SetupPathEmit(textureManager, modelManager);
+	// 壁のムラ
+	breakUpdateTrigger_->Bind("WallNoise", textureManager->GetTextureData("Texture/noise0.png"));
 
 	wallSizeBuffer_->CopyBuffer(&data_.wallSize, sizeof(uint32_t) * 2);
 	wallColorBuffer_->CopyBuffer(&data_.wallColor, sizeof(Vector4));

@@ -7,7 +7,7 @@ SimplePostEffect::SimplePostEffect(std::unique_ptr<ISPEData> data, size_t size, 
 	buffer_ = std::make_unique<SHEngine::GPUBuffer>(BufferType::CBV, size_);
 }
 
-void SimplePostEffect::Initialize(SHEngine::Engine& engine) {
+void SimplePostEffect::Initialize(SHEngine::Engine* engine) {
 
 }
 

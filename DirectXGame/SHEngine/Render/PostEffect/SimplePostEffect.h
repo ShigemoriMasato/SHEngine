@@ -10,7 +10,7 @@ public:
 	// @param shaderName ピクセルシェーダーの名前 [PostEffect/]の先から入力。[.PS.hlsl]は省略してください。
 	SimplePostEffect(std::unique_ptr<ISPEData> data, size_t size, const std::string& shaderName);
 
-	void Initialize(SHEngine::Engine& engine) override;
+	void Initialize(SHEngine::Engine* engine) override;
 	void DrawImGui() override;
 	void Save(BinaryManager& bin) const override;
 	void Load(BinaryManager& bin) override;
