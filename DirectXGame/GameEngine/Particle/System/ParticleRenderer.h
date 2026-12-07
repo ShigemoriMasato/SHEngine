@@ -15,6 +15,8 @@ namespace Particle {
 		void SetInstance(uint32_t instanceNum);
 		void SetCamera(const Camera* camera);
 
+		// @brief MeshShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。詳細は ParticleSystem::SetMeshShader
+		void SetMeshShader(const std::string& ms);
 		// @brief PixelShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは "Game/GPUParticle.PS.hlsl"
 		void SetPixelShader(const std::string& ps);
 		// @brief PixelShaderで使用するCBV/SRV/UAVを追加する。

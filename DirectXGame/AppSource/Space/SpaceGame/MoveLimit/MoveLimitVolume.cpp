@@ -40,7 +40,7 @@ bool MoveLimitVolume::Load(BinaryManager& manager) {
 	}
 	mode = modeValue == static_cast<uint32_t>(Mode::KeepInside) ? Mode::KeepInside : Mode::KeepOutside;
 
-	shape = MoveLimitShapeFactory::Create(typeName);
+	shape = AreaShapeFactory::Create(typeName);
 	if (!shape || !shape->Load(manager)) {
 		return false;
 	}

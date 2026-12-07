@@ -1,10 +1,12 @@
 {
+    "AreaTrigger": false,
     "Bezier": true,
     "Camera": false,
     "Guide": false,
     "MoveLimit": false,
     "PathProfile": true,
     "Player": false,
+    "Space/AreaTrigger": false,
     "Space/Camera": false,
     "Space/Guide": false,
     "Space/MoveLimit": true,

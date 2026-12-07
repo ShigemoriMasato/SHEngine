@@ -1,5 +1,5 @@
 #pragma once
-#include <Space/SpaceGame/MoveLimit/MoveLimitShape.h>
+#include <Space/SpaceGame/Area/AreaShape.h>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -18,7 +18,7 @@ struct MoveLimitVolume {
 
 	std::string group;						// 所属グループ(MoveLimitGroups.h で定義したもの)
 	Mode mode = Mode::KeepOutside;
-	std::unique_ptr<MoveLimitShape> shape;	// 常に非null(Load失敗時を除く)
+	std::unique_ptr<AreaShape> shape;	// 常に非null(Load失敗時を除く)
 
 	MoveLimitVolume() = default;
 	MoveLimitVolume(const MoveLimitVolume& other);

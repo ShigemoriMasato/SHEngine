@@ -7,28 +7,31 @@
 class BinaryManager;
 
 /// @brief 点線で描く線分(デバッグ表示用)
-struct MoveLimitLine {
+struct AreaLine {
 	Vector3 from;
 	Vector3 to;
 };
 
-/// @brief 移動制限の形状(抽象)。判定は「半径 r の球」に対して行う。
-/// 形状を増やすときは、このクラス(またはYRangeShape)を継承し、MoveLimitShape.cpp の生成表に1行足す
-class MoveLimitShape {
+/// @brief 範囲の形状(抽象)。移動制限など、範囲を使うもので共有する。判定は「半径 r の球」に対して行う。
+/// 形状を増やすときは、このクラス(またはYRangeShape)を継承し、AreaShape.cpp の生成表に1行足す
+class AreaShape {
 public:
 
-	virtual ~MoveLimitShape() = default;
+	virtual ~AreaShape() = default;
 
 	// ================- 判定 -================
 	/// @brief 球を内側へ戻した中心。既に内側ならそのまま返す
 	virtual Vector3 ClampInside(const Vector3& p, float r) const = 0;
 	/// @brief 球を外側へ押し出した中心。当たっていなければそのまま返す
 	virtual Vector3 PushOutside(const Vector3& p, float r) const = 0;
+	/// @brief 点から形状までの距離。内側(境界を含む)なら 0
+	float Distance(const Vector3& p) const;
+	bool Contains(const Vector3& p) const { return Distance(p) <= 0.0f; }
 
 	// ================- 生成・保存 -================
 	/// @brief 保存に使う型名(生成表の名前と一致させる)
 	virtual const char* GetTypeName() const = 0;
-	virtual std::unique_ptr<MoveLimitShape> Clone() const = 0;
+	virtual std::unique_ptr<AreaShape> Clone() const = 0;
 	virtual void Save(BinaryManager& manager) const = 0;
 	virtual bool Load(BinaryManager& manager) = 0;
 	/// @brief NaN/Infは既定値へ、範囲外はClampする
@@ -38,7 +41,7 @@ public:
 	/// @return 値を変更したら true
 	virtual bool DrawImGui() = 0;
 	/// @brief デバッグ表示の線分を out に追加する
-	virtual void CollectLines(std::vector<MoveLimitLine>& out) const = 0;
+	virtual void CollectLines(std::vector<AreaLine>& out) const = 0;
 
 	/// @brief ギズモの位置(ワールド)
 	virtual Vector3 GetPivot() const = 0;
@@ -55,7 +58,7 @@ public:
 
 /// @brief XZ平面の形状 + Yの区間 [bottomY, topY] を持つ形状(抽象)。
 /// 内側へ戻すときはXZとYの両方を補正し、外側へ押し出すときはYが重なっている場合だけXZで押し出す
-class YRangeShape : public MoveLimitShape {
+class YRangeShape : public AreaShape {
 public:
 
 	/// @brief Yを編集するときの丸め単位(ワールド単位)。bottomY / topY はこの倍数に揃える
@@ -98,12 +101,12 @@ public:
 	static constexpr const char* kTypeName = "Cylinder";
 
 	const char* GetTypeName() const override { return kTypeName; }
-	std::unique_ptr<MoveLimitShape> Clone() const override { return std::make_unique<CylinderShape>(*this); }
+	std::unique_ptr<AreaShape> Clone() const override { return std::make_unique<CylinderShape>(*this); }
 	void Save(BinaryManager& manager) const override;
 	bool Load(BinaryManager& manager) override;
 	void Validate() override;
 	bool DrawImGui() override;
-	void CollectLines(std::vector<MoveLimitLine>& out) const override;
+	void CollectLines(std::vector<AreaLine>& out) const override;
 
 protected:
 
@@ -122,12 +125,12 @@ public:
 	static constexpr const char* kTypeName = "Box";
 
 	const char* GetTypeName() const override { return kTypeName; }
-	std::unique_ptr<MoveLimitShape> Clone() const override { return std::make_unique<BoxShape>(*this); }
+	std::unique_ptr<AreaShape> Clone() const override { return std::make_unique<BoxShape>(*this); }
 	void Save(BinaryManager& manager) const override;
 	bool Load(BinaryManager& manager) override;
 	void Validate() override;
 	bool DrawImGui() override;
-	void CollectLines(std::vector<MoveLimitLine>& out) const override;
+	void CollectLines(std::vector<AreaLine>& out) const override;
 
 	bool CanRotateY() const override { return true; }
 	float GetYaw() const override { return yaw_; }
@@ -151,10 +154,10 @@ private:
 };
 
 /// @brief 形状の生成表
-namespace MoveLimitShapeFactory {
+namespace AreaShapeFactory {
 
 	/// @brief 生成できる型名の一覧(Editorの選択肢)
 	const std::vector<const char*>& GetTypeNames();
 	/// @brief 型名から生成する。未知の型名なら nullptr
-	std::unique_ptr<MoveLimitShape> Create(std::string_view typeName);
+	std::unique_ptr<AreaShape> Create(std::string_view typeName);
 }
