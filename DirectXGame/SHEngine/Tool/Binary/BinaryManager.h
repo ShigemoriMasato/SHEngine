@@ -34,6 +34,8 @@ public:
 	bool IsEmpty() const { return inputBuffer_.empty(); }
 	/// @brief 読み込みに一度でも失敗したか
 	bool IsFailed() const { return failed_; }
+	/// @brief 入力を最後まで読み切ったか
+	bool IsEnd() const { return readIndex_ >= inputBuffer_.size(); }
 
 	std::string GetOutputRawData() const { return outputBuffer_; }
 	std::string GetInputRawData() const { return inputBuffer_; }

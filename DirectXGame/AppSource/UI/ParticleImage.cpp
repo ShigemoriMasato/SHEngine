@@ -1,6 +1,75 @@
 #include "ParticleImage.h"
+#include <Tool/Binary/BinaryManager.h>
+#include <Tool/Binary/ConfigFile.h>
 #include <algorithm>
 #include <imgui/imgui.h>
+
+// ================================================================
+// Config
+// ================================================================
+
+bool Particle::Image::Config::DrawImGui() {
+	bool changed = false;
+#ifdef USE_IMGUI
+	changed |= ImGui::DragFloat("1ピクセルの大きさ", &pixelSize, 0.001f, 0.001f, 10.0f);
+	changed |= ImGui::DragFloat("霧散する距離", &scatterDistance, 0.05f, 0.0f, 100.0f);
+	changed |= ImGui::DragFloat("流れの細かさ", &flowScale, 0.01f, 0.0f, 20.0f);
+	changed |= ImGui::SliderFloat("開始のばらつき", &stagger, 0.0f, 0.95f);
+	changed |= ImGui::SliderFloat("ランダムさ", &randomness, 0.0f, 2.0f);
+	changed |= ImGui::SliderFloat("アルファのしきい値", &alphaThreshold, 0.01f, 1.0f);
+	changed |= ImGui::DragFloat3("全体が流れる量", &drift.x, 0.05f);
+	changed |= ImGui::ColorEdit4("色", &tint.x);
+#endif
+	return changed;
+}
+
+void Particle::Image::Config::Save(BinaryManager& manager) const {
+	manager.Register(pixelSize);
+	manager.Register(scatterDistance);
+	manager.Register(flowScale);
+	manager.Register(stagger);
+	manager.Register(alphaThreshold);
+	manager.Register(randomness);
+	manager.Register(drift);
+	manager.Register(tint);
+}
+
+void Particle::Image::Config::Load(BinaryManager& manager) {
+	Config loaded{};
+	manager.Reverse(loaded.pixelSize);
+	manager.Reverse(loaded.scatterDistance);
+	manager.Reverse(loaded.flowScale);
+	manager.Reverse(loaded.stagger);
+	manager.Reverse(loaded.alphaThreshold);
+	manager.Reverse(loaded.randomness);
+	manager.Reverse(loaded.drift);
+	manager.Reverse(loaded.tint);
+	if (manager.IsFailed()) {
+		return;
+	}
+	loaded.Validate();
+	*this = loaded;
+}
+
+void Particle::Image::Config::Validate() {
+	const Config defaults{};
+	pixelSize = ConfigFile::Sanitize(pixelSize, 0.001f, 10.0f, defaults.pixelSize);
+	scatterDistance = ConfigFile::Sanitize(scatterDistance, 0.0f, 100.0f, defaults.scatterDistance);
+	flowScale = ConfigFile::Sanitize(flowScale, 0.0f, 20.0f, defaults.flowScale);
+	// 1 にするとシェーダーで 0 除算になる
+	stagger = ConfigFile::Sanitize(stagger, 0.0f, 0.95f, defaults.stagger);
+	// 0 にすると透明なピクセルも粒になる
+	alphaThreshold = ConfigFile::Sanitize(alphaThreshold, 0.01f, 1.0f, defaults.alphaThreshold);
+	randomness = ConfigFile::Sanitize(randomness, 0.0f, 2.0f, defaults.randomness);
+	drift.x = ConfigFile::Sanitize(drift.x, -1000.0f, 1000.0f, defaults.drift.x);
+	drift.y = ConfigFile::Sanitize(drift.y, -1000.0f, 1000.0f, defaults.drift.y);
+	drift.z = ConfigFile::Sanitize(drift.z, -1000.0f, 1000.0f, defaults.drift.z);
+	tint = ConfigFile::SanitizeColor(tint, defaults.tint);
+}
+
+// ================================================================
+// Image
+// ================================================================
 
 Particle::Image::Image(ParticleSystem* particleSystem, SHEngine::TextureData* texture, ICC* icc) {
 	const auto [width, height] = texture->GetSize();
@@ -48,8 +117,7 @@ void Particle::Image::SetTransform(const Matrix4x4& world) {
 
 void Particle::Image::SetConfig(const Config& config) {
 	config_ = config;
-	// 1 にするとシェーダーで 0 除算になる
-	config_.stagger = std::clamp(config_.stagger, 0.0f, 0.95f);
+	config_.Validate();
 	Upload();
 }
 
@@ -79,16 +147,7 @@ void Particle::Image::DrawImGui() {
 	}
 
 	Config config = config_;
-	bool changed = false;
-	changed |= ImGui::DragFloat("1ピクセルの大きさ", &config.pixelSize, 0.001f, 0.001f, 10.0f);
-	changed |= ImGui::DragFloat("霧散する距離", &config.scatterDistance, 0.05f, 0.0f, 100.0f);
-	changed |= ImGui::DragFloat("流れの細かさ", &config.flowScale, 0.01f, 0.0f, 20.0f);
-	changed |= ImGui::SliderFloat("開始のばらつき", &config.stagger, 0.0f, 0.95f);
-	changed |= ImGui::SliderFloat("ランダムさ", &config.randomness, 0.0f, 2.0f);
-	changed |= ImGui::SliderFloat("アルファのしきい値", &config.alphaThreshold, 0.01f, 1.0f);
-	changed |= ImGui::DragFloat3("全体が流れる量", &config.drift.x, 0.05f);
-	changed |= ImGui::ColorEdit4("色", &config.tint.x);
-	if (changed) {
+	if (config.DrawImGui()) {
 		SetConfig(config);
 	}
 
