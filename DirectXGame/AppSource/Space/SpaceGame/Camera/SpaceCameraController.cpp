@@ -650,6 +650,8 @@ void SpaceCameraController::ApplyMatrix() {
 		-MyMath::dot(right, eye), -MyMath::dot(up, eye), -MyMath::dot(forward, eye), 1.0f
 	};
 
+	// SetTransform は行列しか更新しないので、GetPosition 用に位置も渡す
+	camera_.SetPosition(eye);
 	camera_.SetTransform(view);
 	camera_.MakeMatrix();
 }

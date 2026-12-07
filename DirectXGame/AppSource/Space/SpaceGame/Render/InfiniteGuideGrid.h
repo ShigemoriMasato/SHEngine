@@ -18,10 +18,11 @@ public:
 		(kHalfCountXZ * 2 + 1) * (kHalfCountXZ * 2 + 1) * (kHalfCountY * 2 + 1);
 
 	/// @param model 目印に使うモデル(ModelManager所有, 非所有)
-	void Initialize(const ModelData* model);
+	/// @param container バッファを格納するコンテナ(非所有)
+	void Initialize(const ModelData* model, SHEngine::BufferContainer* container);
 
 	/// @brief center を格子間隔でスナップした点を中心に並べ直す
-	void Update(const Vector3& center);
+	void Update(const Vector3& center, const Vector3& cameraPosition);
 
 	void Draw(DCC* dcc, const Camera* camera);
 	void DrawImGui();
@@ -33,6 +34,8 @@ private:
 
 	InstancedModelRenderer renderer_;
 	std::vector<ModelInstance> instances_;
+
+	SHEngine::GPUBuffer* cameraBuffer_ = nullptr;	// PS b1
 
 	bool visible_ = true;
 	float spacing_ = 10.0f;		// 格子間隔(ワールド単位, 0.5～1000)

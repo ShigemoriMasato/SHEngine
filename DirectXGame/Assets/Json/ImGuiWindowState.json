@@ -10,6 +10,7 @@
     "Space/AreaTrigger": true,
     "Space/Camera": false,
     "Space/Guide": false,
+    "Space/InteractArea": true,
     "Space/MoveLimit": true,
     "Space/Player": true,
     "Space/StartPoint": true,

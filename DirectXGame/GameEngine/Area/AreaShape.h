@@ -78,6 +78,9 @@ public:
 
 	static float SnapY(float y);
 
+	float GetBottomY() const { return bottomY_; }
+	float GetTopY() const { return topY_; }
+
 protected:
 
 	/// @brief XZで円を内側へ戻す / 外側へ押し出す
@@ -99,6 +102,12 @@ class CylinderShape final : public YRangeShape {
 public:
 
 	static constexpr const char* kTypeName = "Cylinder";
+
+	CylinderShape() = default;
+	/// @param bottomCenter 底の中心(ワールド)
+	CylinderShape(const Vector3& bottomCenter, float radius, float height);
+
+	float GetRadius() const { return radius_; }
 
 	const char* GetTypeName() const override { return kTypeName; }
 	std::unique_ptr<AreaShape> Clone() const override { return std::make_unique<CylinderShape>(*this); }

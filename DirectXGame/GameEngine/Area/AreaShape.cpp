@@ -174,6 +174,14 @@ void YRangeShape::SnapMoveY() {
 // CylinderShape
 // ================================================================
 
+CylinderShape::CylinderShape(const Vector3& bottomCenter, float radius, float height) {
+	center_ = { bottomCenter.x, bottomCenter.z };
+	bottomY_ = bottomCenter.y;
+	topY_ = bottomCenter.y + height;
+	radius_ = radius;
+	CylinderShape::Validate();
+}
+
 void CylinderShape::Save(BinaryManager& manager) const {
 	YRangeShape::Save(manager);
 	manager.Register(radius_);

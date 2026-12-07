@@ -6,8 +6,9 @@ void InstancedModelRenderer::Initialize(const ModelData* model, uint32_t maxInst
 	maxInstanceCount_ = std::max(1u, maxInstanceCount);
 	instanceCount_ = 0;
 
-	instanceBuffer_ = container_.Create(BufferType::SRV, sizeof(ModelInstance), maxInstanceCount_);
-	instanceBuffer_->SetName(model->modelName + "_Instances");
+	name_ = "IMR_" + (model ? model->modelName : "InstancedModel") + "_";
+
+	instanceBuffer_ = container_.Create(BufferType::SRV, sizeof(ModelInstance), maxInstanceCount_, BufferNum::MatchSwapChain, name_ + "Instances");
 
 	renderers_.clear();
 	materialBuffers_.clear();
@@ -41,7 +42,7 @@ void InstancedModelRenderer::Initialize(const ModelData* model, uint32_t maxInst
 				material.textureIndex = model->materials[materialIndex].textureIndex;
 			}
 		}
-		SHEngine::GPUBuffer* materialBuffer = materialBuffers_.emplace_back(container_.Create(BufferType::CBV, sizeof(ModelMaterial), 1, BufferNum::Single));
+		SHEngine::GPUBuffer* materialBuffer = materialBuffers_.emplace_back(container_.Create(BufferType::CBV, sizeof(ModelMaterial), 1, BufferNum::Single, name_ + "_Material"));
 		materialBuffer->CopyBuffer(&material, sizeof(ModelMaterial));
 
 		auto& renderer = renderers_.emplace_back(std::make_unique<SHEngine::Renderer>(SHEngine::VertexType::Default, mesh));
@@ -71,10 +72,27 @@ void InstancedModelRenderer::Draw(DCC* dcc, const Camera* camera) {
 
 	for (size_t i = 0; i < renderers_.size(); ++i) {
 		auto& renderer = renderers_[i];
-		renderer->ResetGPUBuffers();
 		renderer->SetVSBuffer(BufferType::SRV, 0, instanceBuffer_);
 		renderer->SetVSBuffer(BufferType::CBV, 0, camera->GetVPBuffer());
 		renderer->SetPSBuffer(BufferType::CBV, 0, materialBuffers_[i]);
 		renderer->Draw(dcc);
+	}
+}
+
+void InstancedModelRenderer::SetPS(const std::string& shaderName) {
+	for (auto& renderer : renderers_) {
+		renderer->SetPS(shaderName);
+	}
+}
+
+void InstancedModelRenderer::SetVS(const std::string& shaderName) {
+	for (auto& renderer : renderers_) {
+		renderer->SetVS(shaderName);
+	}
+}
+
+void InstancedModelRenderer::AddPSBuffer(SHEngine::GPUBuffer* buffer, BufferType type, int registerIndex) {
+	for (auto& renderer : renderers_) {
+		renderer->SetPSBuffer(type, registerIndex, buffer);
 	}
 }

@@ -40,6 +40,32 @@ float Wave(float3 origin)
     return ring * 0.7f + diagonal * 0.3f;
 }
 
+// ---- 叩いたときの大きな波 ----
+static const float kRippleHeight = 2.5f;    // 1回目の高さ (プレイヤー側への膨らみ)
+static const float kRippleGrow = 0.5f;      // 叩くごとに高くなる割合
+static const float kRippleMaxHeight = 6.0f;
+static const float kRippleSpeed = 80.0f;    // 広がる速さ
+static const float kRippleWidth = 4.0f;     // 波の幅。高さに対して細すぎると、粒の間に隙間が出る
+static const float kRippleReach = 40.0f;    // 弱まるまでの距離
+static const float3 kRippleLight = float3(0.1f, 0.1f, 0.1f); // 波の頭の光 (Bloom で白飛びしやすいのでごく弱く)
+
+// 叩いてから t 秒後の波の強さ (0 ~ 1)。叩いた場所を中心にした輪が、外へ広がる
+float Ripple(float3 origin, float t)
+{
+    float dist = length(origin.xy - hitPosition.xy);
+    float front = max(t, 0.0f) * kRippleSpeed;
+    float x = (dist - front) / kRippleWidth;
+    // 出始めは 0 から立ち上げる
+    return exp(-x * x) * saturate(front / kRippleWidth) * exp(-dist / kRippleReach);
+}
+
+// 波の強さを Z のずれにする。プレイヤーのいる側へ膨らませる
+float RippleOffset(float strength)
+{
+    float height = min(kRippleHeight * (1.0f + kRippleGrow * (max(hitCount, 1u) - 1u)), kRippleMaxHeight);
+    return strength * height * (hitPosition.z <= 0.0f ? -1.0f : 1.0f);
+}
+
 float LoadNoise(int2 p)
 {
     // sRGB として読まれるので元の明るさへ戻し、ほぼ -1 ~ 1 に広げる
@@ -93,6 +119,9 @@ void main(uint3 DTid : SV_DispatchThreadID)
         {
             return;
         }
+        float3 origin = WallOrigin(index);
+        float ripple = Ripple(origin, rippleTime);
+
         if (loose[index] > 0.0f)
         {
             // ほぐれた粒: ゆらぎながら漂い、少しずつ小さくなる
@@ -107,14 +136,17 @@ void main(uint3 DTid : SV_DispatchThreadID)
         else
         {
             // 固定された粒: 衝撃で押し出された分が、波打つ壁の位置へ戻る。叩くほど前後の揺れが荒くなる
-            float3 target = WallOrigin(index);
-            float wave = Wave(target);
+            float3 target = origin;
+            float wave = Wave(origin);
             target.y += wave * kWaveY;
             target.z += wave * kWaveZ * (1.0f + hitCount);
+            // 大きな波は、前のフレームの分を外してから今の分を足す。戻る速さに関係なく波の形がそのまま出る
+            pos.z -= RippleOffset(Ripple(origin, rippleTime - dt));
             pos = lerp(pos, target, Approach(springSharpness, dt));
+            pos.z += RippleOffset(ripple);
         }
         positions[localIndex] = pos;
-        color[localIndex] = float16_t4(saturate(WaveColor(index) + flash));
+        color[localIndex] = float16_t4(saturate(WaveColor(index) + flash + float4(kRippleLight * ripple, 0.0f)));
         return;
     }
 
