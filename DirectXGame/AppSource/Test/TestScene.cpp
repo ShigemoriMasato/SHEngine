@@ -15,7 +15,6 @@ void TestScene::Initialize() {
 	SystemInitialize();
 
 	// ↓↓↓ ここから下は呼ぶたびに状態を初期化する(GPUリソースは作らない) ==============
-
 	gameCamera_->SetProjectionMatrix(PerspectiveFovDesc());
 
 	orthoCamera_.SetProjectionMatrix(OrthographicDesc());
