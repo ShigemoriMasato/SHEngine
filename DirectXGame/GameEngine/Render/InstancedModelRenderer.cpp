@@ -2,8 +2,7 @@
 #include <Camera/Camera.h>
 #include <algorithm>
 
-void InstancedModelRenderer::Initialize(const ModelData* model, uint32_t maxInstanceCount) {
-	maxInstanceCount_ = std::max(1u, maxInstanceCount);
+InstancedModelRenderer::InstancedModelRenderer(const ModelData* model, uint32_t maxInstanceCount) : maxInstanceCount_(std::max(1u, maxInstanceCount)) {
 	instanceCount_ = 0;
 
 	name_ = "IMR_" + (model ? model->modelName : "InstancedModel") + "_";
@@ -46,6 +45,18 @@ void InstancedModelRenderer::Initialize(const ModelData* model, uint32_t maxInst
 		materialBuffer->CopyBuffer(&material, sizeof(ModelMaterial));
 
 		auto& renderer = renderers_.emplace_back(std::make_unique<SHEngine::Renderer>(SHEngine::VertexType::Default, mesh));
+		renderer->SetVS("Game/Actor/ActorModel.VS.hlsl");
+		renderer->SetPS("Game/Actor/ActorModel.PS.hlsl");
+		renderer->SetUseTexture(true);
+		renderer->instanceNum_ = 0;
+	}
+}
+
+void InstancedModelRenderer::Initialize() {
+	instanceCount_ = 0;
+
+	for (auto& renderer : renderers_) {
+		renderer->ResetGPUBuffers();
 		renderer->SetVS("Game/Actor/ActorModel.VS.hlsl");
 		renderer->SetPS("Game/Actor/ActorModel.PS.hlsl");
 		renderer->SetUseTexture(true);

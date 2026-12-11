@@ -36,7 +36,7 @@ private:
 	void AddLineDots(const AreaLine& line, const Vector4& color);
 	void AddDot(const Vector3& position, const Vector4& color);
 
-	InstancedModelRenderer renderer_;
+	std::unique_ptr<InstancedModelRenderer> renderer_;
 	std::vector<ModelInstance> instances_;
 	std::vector<AreaLine> lineBuffer_;
 	float modelRadius_ = 0.5f;

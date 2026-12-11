@@ -120,7 +120,7 @@ private:
 	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };
 
 	// ================- 描画 -================
-	InstancedModelRenderer playerRenderer_;
+	std::unique_ptr<InstancedModelRenderer> playerRenderer_;
 	std::vector<ModelInstance> playerInstances_;
 
 	// 何も無い空間だと移動が分からないため、プレイヤー周辺に目印の格子を無限に続いて見せる(デバッグ用, 保存しない)

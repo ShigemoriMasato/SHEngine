@@ -50,7 +50,9 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	// モデルの設定(テスト用の球を白で描く)
 	SHEngine::ModelManager* modelManager = engine_->GetModelManager();
 	const ModelData* sphere = modelManager->GetModelData(SHEngine::TestModel::Sphere);
-	playerRenderer_.Initialize(sphere, 1);
+
+	playerRenderer_ = std::make_unique<InstancedModelRenderer>(sphere, 1);
+	playerRenderer_->Initialize();
 	playerInstances_.resize(1);
 	guideGrid_.Initialize(sphere, gameContainer_);
 
@@ -160,7 +162,7 @@ void SpaceGame::Draw() {
 	guideGrid_.Draw(directContext_, camera);
 	moveLimit_.Draw(directContext_, camera);
 	areaTrigger_.Draw(directContext_, camera);
-	playerRenderer_.Draw(directContext_, camera);
+	playerRenderer_->Draw(directContext_, camera);
 }
 
 void SpaceGame::DrawViewportImGui() {
@@ -259,12 +261,12 @@ Vector2 SpaceGame::ToWorldMove(const Vector2& move) const {
 void SpaceGame::UpdateRenderers() {
 	// プレイヤー: 描画半径 = config.radius になるようモデルの実寸からスケールする
 	{
-		const float scale = player_.GetRadius() / playerRenderer_.GetModelRadius();
+		const float scale = player_.GetRadius() / playerRenderer_->GetModelRadius();
 		ModelInstance& instance = playerInstances_.front();
 		instance.world = Matrix::MakeScaleTranslationMatrix(scale, player_.GetPosition());
 		instance.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
-		playerRenderer_.SetInstances(playerInstances_);
+		playerRenderer_->SetInstances(playerInstances_);
 	}
 
 	// 目印の格子はプレイヤーを中心に並べ直す
