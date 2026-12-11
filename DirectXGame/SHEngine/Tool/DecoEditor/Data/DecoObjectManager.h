@@ -14,6 +14,7 @@ namespace Decorate {
 		void Update(Camera* camera);
 
 		void Draw(DCC* dcc);
+		/// @brief 既定のシェーダーで描画する
 		void NormalDraw(DCC* dcc);
 
 		void SetCamera(Camera* camera);

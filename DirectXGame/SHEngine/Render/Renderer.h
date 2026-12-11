@@ -7,6 +7,7 @@
 
 namespace SHEngine {
 
+	// @brief 頂点・バッファ・シェーダーを設定してモデルを描画する
 	class Renderer {
 	public:
 

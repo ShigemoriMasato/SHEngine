@@ -18,6 +18,7 @@ namespace SHEngine {
 // 位置はエミッターのローカル空間。オブジェクトの Transform は Emitter::SetParentMatrix で与える
 namespace Particle::PathEmit {
 
+	/// @brief パスに沿って粒を並べるときの設定
 	struct Desc {
 		/// @brief パーティクルのスケール
 		float particleScale = 0.01f;

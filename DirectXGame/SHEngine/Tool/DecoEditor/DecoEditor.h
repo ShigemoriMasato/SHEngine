@@ -5,6 +5,7 @@
 #include "Data/DecoObjectManager.h"
 #include "Data/DecoObjectController.h"
 
+/// @brief 背景オブジェクトを配置するエディタ
 class DecoEditor {
 public:
 
@@ -13,10 +14,12 @@ public:
 
 	void Update(Camera* camera, DCC* dcc);
 	void Draw(DCC* dcc);
+	/// @brief 既定のシェーダーで描画する
 	void NormalDraw(DCC* dcc);
 
 	void Undo() { decoDataManager_->Undo(); }
 	void Redo() { decoDataManager_->Redo(); }
+	/// @brief 選択中のオブジェクトを削除する
 	void DeleteSelectedObj() { decoDataManager_->EraseObject(decoDataManager_->GetCurrentID()); }
 
 	void SetData(const DecoObjData& data);

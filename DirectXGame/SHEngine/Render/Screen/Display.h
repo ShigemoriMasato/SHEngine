@@ -8,6 +8,7 @@
 
 namespace SHEngine::Screen {
 
+	// @brief オフスクリーンの描画先。描画結果をテクスチャとして使える
 	class Display final : public IDisplay {
 	public:
 
@@ -20,6 +21,7 @@ namespace SHEngine::Screen {
 		/// @param windowName ウィンドウ名（ImGuiやlogで表示される）
 		void Initialize(int width, int height, std::string windowName = "");
 
+		// @brief 同じサイズの深度テクスチャを作る。1回だけ呼べる
 		void CreateDepthTexture(TextureManager* textureManager);
 		/// @brief SwapChain用のRenderTargetを追加する
 		/// @param name テクスチャ(ID3D12Resource)の名前。空ならDisplay名から自動で付ける

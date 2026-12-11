@@ -44,6 +44,8 @@ namespace SHEngine::PSO {
 		[[nodiscard]]
 		bool SetPSO(ID3D12GraphicsCommandList* commandList, const PSO::Config& config);
 
+		/// @brief シェーダーと、それを使うPSOを破棄する。次に使うときに再コンパイルされる
+		/// @param shaderName "All"なら全シェーダー
 		void ResetShader(const std::string& shaderName = "All");
 
 	private:

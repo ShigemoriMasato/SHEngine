@@ -5,6 +5,7 @@
 
 namespace Particle {
 
+	// @brief 全パーティクルをインスタンシングで描画する
 	class Renderer {
 	public:
 

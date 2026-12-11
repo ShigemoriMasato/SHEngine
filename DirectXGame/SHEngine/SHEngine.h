@@ -22,6 +22,7 @@
 
 namespace SHEngine {
 
+	/// @brief エンジン本体。デバイス・コマンド・各種マネージャを生成して持つ
 	class Engine {
 	public:
 		~Engine();
@@ -36,6 +37,7 @@ namespace SHEngine {
 		// コマンドのクローズ
 		void PostDraw();
 
+		/// @brief 描画・Computeの両方のGPU処理が終わるまで待つ
 		void StopGPU() {
 			directCmdContext_->StopGPU();
 			computeCmdContext_->StopGPU();

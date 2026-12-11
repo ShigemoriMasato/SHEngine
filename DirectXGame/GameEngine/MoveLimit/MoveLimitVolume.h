@@ -30,6 +30,7 @@ struct MoveLimitVolume {
 	/// @brief 未知の形状名・破損なら false
 	bool Load(BinaryManager& manager);
 
+	/// @brief Modeの表示名
 	static const char* ToString(Mode value);
 };
 

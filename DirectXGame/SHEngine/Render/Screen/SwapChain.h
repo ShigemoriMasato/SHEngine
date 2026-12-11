@@ -5,6 +5,7 @@
 
 namespace SHEngine::Screen {
 
+	/// @brief ウィンドウに表示するための描画先(スワップチェーン)
 	class SwapChain : public IDisplay {
 	public:
 

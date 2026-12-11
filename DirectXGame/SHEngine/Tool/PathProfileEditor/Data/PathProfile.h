@@ -94,6 +94,7 @@ struct PathPartPeriodic {
 	bool operator==(const PathPartPeriodic& other) const = default;
 };
 
+/// @brief パスに沿って出すパーティクルの部品1つ
 struct PathPart {
 	std::string name;
 	PathPartType type = PathPartType::kContinuous;

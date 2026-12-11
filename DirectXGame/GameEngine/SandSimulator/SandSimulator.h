@@ -7,6 +7,7 @@
 #include <Tool/TimeViewer/TimeViewer.h>
 
 namespace Sand {
+	/// @brief SandSimulatorの生成に必要なもの
 	struct InitializeData {
 		//砂1一粒分のモデル
 		const ModelData* sandModel;
@@ -19,6 +20,7 @@ namespace Sand {
 	};
 }
 
+/// @brief GPUで砂の粒子を物理シミュレーションし、描画する
 class SandSimulator {
 public:
 
@@ -27,6 +29,7 @@ public:
 	void Initialize(SHEngine::ICommandContext* commandContext);
 	void Update(float deltaTime, SHEngine::ICommandContext* commandContext);
 	void Draw(DCC* dcc);
+	/// @brief デバッグ表示(未実装)
 	void DebugDraw(DCC* dcc);
 
 	void DrawImGui();

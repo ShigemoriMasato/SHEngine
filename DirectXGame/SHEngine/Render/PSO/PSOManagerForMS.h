@@ -5,6 +5,7 @@
 
 namespace SHEngine::PSO {
 
+	/// @brief メッシュシェーダー用のPSO設定
 	struct ConfigMSType {
 		std::string ms = "";
 		std::string as = "";

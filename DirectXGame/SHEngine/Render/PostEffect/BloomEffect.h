@@ -4,6 +4,7 @@
 #include <array>
 #include <vector>
 
+// Bloomのシェーダーに送るパラメータ
 struct Bloom {
 	uint32_t sampleCount = 16; // ブラーの比較ピクセル数
 	// 以下 3 つは BloomEffect が設定する(SetBloom では上書きされない)
@@ -16,6 +17,7 @@ struct Bloom {
 	void DrawImGui();
 };
 
+// 明るい部分を抽出・ぼかして元の画像に加算するポストエフェクト
 class BloomEffect : public IPostEffect {
 public:
 	BloomEffect(uint32_t width = 1280, uint32_t height = 720) : width_(width), height_(height) {}

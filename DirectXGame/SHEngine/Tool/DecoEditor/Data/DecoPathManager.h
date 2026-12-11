@@ -5,12 +5,14 @@
 
 namespace Decorate {
 
+	/// @brief モデルファイルのフォルダ階層
 	struct DecoPath {
 		std::string name;
 		std::string fullPath;
 		std::vector<DecoPath> children;
 	};
 
+	/// @brief 配置できるモデルの一覧を表示し、選んだモデルを配置する
 	class PathManager {
 	public:
 

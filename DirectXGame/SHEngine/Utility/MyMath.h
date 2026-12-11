@@ -8,11 +8,14 @@
 
 namespace MyMath {
 
+	/// @brief [min, max] の範囲に収まるまで、範囲の幅ずつ足し引きする
 	float Repeat(float value, float max, float min = 0.0f);
 
+	/// @brief xyz を取り出す / w を付けて Vector4 にする
 	Vector3 ConvertVector(const Vector4& v);
 	Vector4 ConvertVector(const Vector3& v, float w);
 
+	/// @brief コタンジェント
 	float cot(float radian);
 
 	Vector3 Normalize(Vector3 vec);
@@ -30,6 +33,7 @@ namespace MyMath {
 	std::vector<Vector3> GetCatmullPoints(const std::vector<Vector3>& points, int segmentsPerCurve);
 	Vector3 GetCatmullPoint(const std::vector<Vector3>& points, float t);
 	Vector2 GetSplinePoint(const std::vector<Vector2>& controlPoints, float t);
+	/// @brief 2つのベクトルのなす角(ラジアン)。どちらかが長さ0なら π
 	float CalculateAngle(const Vector3& a, const Vector3& b);
 
 }

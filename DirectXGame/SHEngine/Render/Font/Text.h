@@ -4,6 +4,7 @@
 
 namespace SHEngine {
 
+	// @brief 文字列を描画する
 	class Text {
 	public:
 

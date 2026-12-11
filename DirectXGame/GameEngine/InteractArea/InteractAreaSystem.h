@@ -36,6 +36,7 @@ public:
 
 		void Save(BinaryManager& manager) const;
 		void Load(BinaryManager& manager);
+		/// @brief NaN/Infや範囲外の色を defaults の値に戻す
 		void Validate(const ColorPreset& defaults);
 		/// @return 値を変更したら true
 		bool DrawImGui(const char* label);
@@ -59,11 +60,13 @@ public:
 		void Save(BinaryManager& manager) const;
 		/// @param version InteractAreas.bin のバージョン
 		bool Load(BinaryManager& manager, uint32_t version);
+		/// @brief NaN/Infは既定値へ、範囲外はClampする
 		void Validate();
 		/// @return 値を変更したら true
 		bool DrawImGui();
 	};
 
+	/// @brief 配置された1つのエリア。形状と名前は保存し、状態は実行中だけ持つ
 	struct Area {
 		std::string name;
 		CylinderShape shape;

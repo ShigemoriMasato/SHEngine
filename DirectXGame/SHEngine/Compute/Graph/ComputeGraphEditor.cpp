@@ -883,6 +883,7 @@ namespace {
 		}
 
 		switch (editor.menuTarget) {
+		// キャンバスを右クリック、または実行順のピンを何もない所へ引き出したとき
 		case EditorState::MenuTarget::Canvas:
 		case EditorState::MenuTarget::ExecDrop:
 		{
@@ -934,6 +935,7 @@ namespace {
 			}
 			break;
 		}
+		// ノードを右クリックしたとき
 		case EditorState::MenuTarget::Node:
 		{
 			GraphNode* node = graph.GetNode(editor.menuNode);
@@ -949,6 +951,7 @@ namespace {
 			}
 			if (ImGui::MenuItem("接続をすべて外す")) {
 				graph.DisconnectAll(node->id);
+				// Resource・Argumentは実行順を持たない
 				if (node->kind != GraphNodeKind::Resource && node->kind != GraphNodeKind::Argument) {
 					graph.SetNext(node->id, kInvalidNodeID);
 				}
@@ -959,6 +962,7 @@ namespace {
 			}
 			break;
 		}
+		// ピンを右クリックしたとき
 		case EditorState::MenuTarget::Pin:
 		{
 			const PinHandle& pin = editor.menuPin;
@@ -978,6 +982,7 @@ namespace {
 			} else if (pin.role == PinRole::ExecIn) {
 				if (ImGui::MenuItem("実行順を外す")) {
 					for (auto& [id, other] : graph.GetNodes()) {
+						// このノードを次に実行している側を外す
 						if (other.next == pin.node) graph.SetNext(id, kInvalidNodeID);
 					}
 				}

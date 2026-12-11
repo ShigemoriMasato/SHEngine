@@ -4,6 +4,7 @@
 
 namespace Particle {
 
+	// @brief パーティクル共通のComputeShader処理(粒の確保・解放・更新)を実行する
 	class Processor {
 	public:
 
@@ -12,7 +13,9 @@ namespace Particle {
 		void Initialize(ICC* icc);
 		void Update();
 
+		// @brief FreeListから countNum 個の粒を確保し、確保したインデックスを indexList に書き込む
 		void Allocate(SHEngine::GPUBuffer* indexList, SHEngine::GPUBuffer* emitterID, SHEngine::GPUBuffer* countBuffer, int countNum, ICC* icc);
+		// @brief indexList の粒をFreeListへ戻す
 		void Release(SHEngine::GPUBuffer* indexList, SHEngine::GPUBuffer* countBuffer, int countNum, ICC* icc);
 
 		// アプリケーション層からの隠ぺいのためSystemではなくProcessorに作成。

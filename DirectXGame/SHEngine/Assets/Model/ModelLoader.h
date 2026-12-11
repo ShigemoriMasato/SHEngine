@@ -5,8 +5,10 @@
 #include <Assets/Texture/TextureManager.h>
 
 namespace ModelLoader {
+	/// @brief aiNodeを再帰的にたどり、nodes に親子関係ごと追加する
 	void CreateNodes(const aiNode* node, std::vector<Node>& nodes, uint32_t parentIndex);
 
+	// 以下、assimpのシーンからモデルの各データを取り出す
 	std::vector<Node> LoadNodes(const aiScene* scene);
 	std::vector<Mesh> LoadMeshes(const aiScene* scene);
 	std::vector<Vector3> LoadPositions(const aiMesh* ai_mesh);
@@ -20,9 +22,13 @@ namespace ModelLoader {
 	std::vector<Material> LoadMaterials(const aiScene* scene, std::string directoryPath, SHEngine::TextureManager* textureManager);
 	std::vector<uint32_t> LoadMaterialIndices(const aiMesh* ai_mesh);
 
+	/// @brief ボーンを持つノードからSkeletonを作り、逆バインド行列を設定する
 	Skeleton CreateSkeleton(std::vector<Node>& nodes, const aiScene* scene);
 
+	/// @brief ノード木をたどり、boneNames に含まれるノードをJointとして追加する
+	/// @return 追加したJointのインデックス
 	int32_t CreateJoint(std::vector<Node>& nodes, int current, const std::optional<int32_t>& parent, Skeleton& skeleton, std::unordered_set<std::string>& boneNames, Matrix4x4 parentAccumulated);
 
+	/// @brief シーン内のアニメーションを名前ごとに読み込む
 	std::unordered_map<std::string, Animation>  LoadAnimations(const aiScene* scene);
 }

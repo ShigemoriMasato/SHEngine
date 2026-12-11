@@ -25,7 +25,9 @@ namespace SHEngine {
 		uint32_t registerIndex = 0;
 		std::string name;
 
+		// @brief 種類とレジスタ番号が同じか
 		bool SameRegister(const GraphPinKey& other) const { return type == other.type && registerIndex == other.registerIndex; }
+		// @brief 種類と変数名が同じか
 		bool SameName(const GraphPinKey& other) const { return type == other.type && name == other.name; }
 	};
 
@@ -129,6 +131,7 @@ namespace SHEngine {
 
 		// ---- ノード・リンクの編集 ----
 
+		// @brief ノードを追加する。IDは自動で振る
 		GraphNode& AddNode(GraphNodeKind kind, const Vector2& position);
 		// @brief ノードと、それにつながるリンクを削除する。Triggerノードは削除できない
 		void RemoveNode(GraphNodeID id);
@@ -144,6 +147,7 @@ namespace SHEngine {
 		void Disconnect(GraphNodeID to, const GraphPinKey& pin);
 		// @brief ノードにつながっているリンクをすべて外す
 		void DisconnectAll(GraphNodeID id);
+		// @brief GetLinks() のインデックスでリンクを外す
 		void RemoveLink(size_t index);
 		// @brief 実行順をつなぐ。循環する場合は失敗する。toの他の前段は外れる
 		bool SetNext(GraphNodeID from, GraphNodeID to);
@@ -178,6 +182,7 @@ namespace SHEngine {
 
 		// @brief シェーダーのリフレクションからピンを作り直し、リンクのキーを付け替える
 		void RefreshPins(GraphNode& node);
+		// @brief 全ノードのピンを作り直す
 		void RefreshAllPins();
 		// @brief 次の実行前にピンを作り直す(シェーダーを再コンパイルしたときなど。保存は不要)
 		void RequestRefresh() { needsRefresh_ = true; }
@@ -229,11 +234,13 @@ namespace SHEngine {
 
 		ComputeGraphRegistry() = delete;
 
+		// @brief Engineが呼ぶ
 		static void StaticInitialize(PSO::CSPSOManager* psoManager);
 		static PSO::CSPSOManager* GetPSOManager();
 
 		// @brief 名前のグラフを取得する。なければファイルから読み込み、ファイルもなければ新しく作る
 		static ComputeGraph* GetOrLoad(const std::string& name);
+		// @brief 読み込み済みのグラフを取得する。なければnullptr
 		static ComputeGraph* Find(const std::string& name);
 		static std::map<std::string, std::unique_ptr<ComputeGraph>>& GetGraphs();
 

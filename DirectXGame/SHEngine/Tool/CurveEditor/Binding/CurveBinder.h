@@ -31,6 +31,7 @@ public:
 	/// @brief Apply / Restore の後に1回呼ばれる処理(カメラの MakeMatrix など)
 	void AddPostApply(std::function<void()> func);
 
+	/// @brief バインドを外す
 	void Unbind(const std::string& name);
 	void Clear();
 

@@ -3,6 +3,7 @@
 
 namespace SHEngine::PSO {
 
+	/// @brief PSOの材料(シェーダー・ルートシグネチャ・ブレンドなどの各ステート)をまとめて管理する
 	class ShelfManager {
 	public:
 
@@ -24,8 +25,10 @@ namespace SHEngine::PSO {
 
 		std::map<SamplerID, D3D12_STATIC_SAMPLER_DESC> GetSamplers() const;
 
+		/// @brief シェーダーフォルダ内の全シェーダーをコンパイルする(Releaseビルドの起動時に使う)
 		void CompileAllShader();
 
+		/// @brief シェーダーを破棄する。次に使うときに再コンパイルされる。"All"なら全シェーダー
 		void ResetShader(const std::string& shaderName = "All");
 
 	private:

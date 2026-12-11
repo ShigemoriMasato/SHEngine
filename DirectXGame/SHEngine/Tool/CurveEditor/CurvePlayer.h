@@ -19,6 +19,7 @@ public:
 	void Pause() { isPlaying_ = false; }
 	/// @brief 停止して 0 秒に戻す(値も 0 秒の値を書き込む)
 	void Stop();
+	/// @brief 指定した時間へ移動し、その時間の値を書き込む
 	void Seek(float time);
 
 	/// @brief 再生中なら時間を進め、Binder に値を書き込む

@@ -2,6 +2,7 @@
 #include <Render/Renderer.h>
 #include <Assets/Model/ModelData.h>
 
+/// @brief モデルを描画する。ノードの階層とマテリアルを扱う
 class ModelDrawer {
 public:
 
@@ -10,6 +11,7 @@ public:
 		Deco,
 	};
 
+	/// @brief シェーダーに送るマテリアル
 	struct MaterialData {
 		Vector4 baseColor = { 1,1,1,1 };
 		float metallic = 1.0f;
@@ -18,6 +20,7 @@ public:
 		int normalTexture = -1;
 	};
 
+	/// @brief ノードの名前とTransform
 	struct EasyNode {
 		std::string name;
 		QuaternionTransform transform;
@@ -28,6 +31,7 @@ public:
 	void Initialize(const ModelData* modelData, std::string debugName = "NoName", Type type = Type::Normal);
 	void Update(const Camera* camera, float deltaTime = 0.0f);
 	void Draw(DCC* dcc);
+	/// @brief 既定のシェーダー(ModelDrawer.PS)で描画する
 	void NormalDraw(DCC* dcc);
 
 	void SetMaterial(const std::vector<MaterialData>& materials);

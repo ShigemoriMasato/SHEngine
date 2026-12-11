@@ -14,6 +14,7 @@ enum class BufferNum : uint8_t {
 
 namespace SHEngine {
 
+	// @brief GPUリソースとそのビュー(CBV/SRV/UAV)をまとめて持つ。CPUから書き換えるバッファはフレームごとに切り替えて使う
 	class GPUBuffer {
 	public:
 

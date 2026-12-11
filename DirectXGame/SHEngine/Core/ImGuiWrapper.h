@@ -13,6 +13,7 @@
 struct ImGui_ImplDX12_InitInfo;
 
 namespace SHEngine {
+	/// @brief ImGuiの初期化・フレーム開始・描画をまとめる
 	class ImGuiWrapper {
 	public:
 
@@ -20,6 +21,7 @@ namespace SHEngine {
 
 		void NewFrame();
 
+		/// @brief ImGuiの描画コマンドを cmdList に積む
 		void Render(ID3D12GraphicsCommandList* cmdList);
 
 		/// @brief メインウィンドウの外に出した ImGui ウィンドウを更新・描画する。
@@ -59,6 +61,7 @@ namespace SHEngine {
 
 namespace ImGuizmo {
 
+	/// @brief ImGuizmoの描画範囲を display の表示位置に合わせる。displayがnullptrならメインウィンドウ
 	void OriginalSetRect(SHEngine::Screen::IDisplay* display);
 
 }

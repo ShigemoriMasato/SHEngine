@@ -57,6 +57,7 @@ namespace SHEngine {
 		void Stop();
 		// @brief 一時停止する。Resumeで続きから再生
 		void Pause();
+		// @brief 一時停止した位置から再生を再開する
 		void Resume();
 
 		// @brief Playの音が再生中か(一時停止中はfalse)

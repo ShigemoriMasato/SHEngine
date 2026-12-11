@@ -2,6 +2,7 @@
 #include <Render/Font/Text.h>
 #include <SHEngine.h>
 
+// @brief 処理時間などを画面上に文字で表示する
 class TimeViewer {
 public:
 
@@ -12,6 +13,7 @@ public:
 	// @brief 表示する時間を追加する。名前が重複しないこと。重複した場合、上書きされる。
 	void Add(std::string name, double time);
 
+	// @brief 表示する時間を削除する
 	void Delete(std::string name) { texts_.erase(name); }
 
 	// @brief 描画処理

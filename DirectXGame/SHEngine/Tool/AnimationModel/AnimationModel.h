@@ -2,9 +2,11 @@
 #include <Assets/Model/ModelManager.h>
 #include <Render/DrawData.h>
 
+// @brief ボーンアニメーションするモデル。アニメーションを再生して描画用のデータを更新する
 class AnimationModel {
 public:
 
+	// @brief ModelManagerを設定する。Initializeより前に呼ぶ
 	void StaticInitialize(SHEngine::ModelManager* modelManager);
 
 	// @brief アニメーションモデルの初期化

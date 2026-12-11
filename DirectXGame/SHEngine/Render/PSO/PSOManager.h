@@ -56,6 +56,7 @@ namespace SHEngine::PSO {
 		ID3D12RootSignature* GetRootSignature(const RootSignatureConfig& config) const;
 
 
+		/// @brief shaderNameを使うPSOを破棄する。"All"なら全PSO
 		void ResetShader(const std::string& shaderName);
 
 	private:

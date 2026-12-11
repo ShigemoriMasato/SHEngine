@@ -11,6 +11,9 @@ Sand::Processor::Processor(SHEngine::BufferContainer* container, Particle* parti
 	//　定数確認用
 	const GridConfig gridConfig;
 
+	// 1フレームの実行順は Update を参照。
+	// FrameInitialize → AcceptForce → Counter → SplitBlock → PrefixSum → AssignCell でセルごとに粒を振り分け、
+	// Collider を Go / Back の2回1組で繰り返して衝突を解く
 	ballShape_ = createCO("BallShape");
 
 	subPosition_ = container->Create(BufferType::SRV_UAV, sizeof(float) * 3, particle->countNum);
@@ -21,6 +24,7 @@ Sand::Processor::Processor(SHEngine::BufferContainer* container, Particle* parti
 	forceData_ = container->Create(BufferType::CBV, sizeof(Vector3));
 	cellCountPerBlockBuffer_ = container->Create(BufferType::CBV, sizeof(uint32_t));
 	colliderBuffer_ = container->Create(BufferType::CBV, sizeof(float) * 2);
+	// (Threshold, Attenuation, Floor)
 	commonUpdateData_ = { 0.0f, 0.75f, 0.0f };
 	forceData_->CopyBuffer(&commonUpdateData_, sizeof(Vector3));
 	gravity_->CopyBuffer(&gravityData_, sizeof(Vector3));
@@ -40,6 +44,7 @@ Sand::Processor::Processor(SHEngine::BufferContainer* container, Particle* parti
 	frameInitialize_->SetGPUBuffers(BufferType::UAV, 0, { grid->particleCountInCell, grid->indexWriteBuffer });
 
 	counter_ = createCO("Counter");
+	// Counter / AssignCell は1スレッドで8粒を処理する
 	counter_->SetExecuteNum(particle->countNum / 8 + 1, 128);
 	counter_->SetGPUBuffers(BufferType::CBV, 0, { particle->count, grid->gridConfig });
 	counter_->SetGPUBuffer(BufferType::SRV, 0, particle->position);
@@ -63,6 +68,7 @@ Sand::Processor::Processor(SHEngine::BufferContainer* container, Particle* parti
 	assignCell_->SetGPUBuffers(BufferType::SRV, 0, { particle->position, grid->beginIndexForCell });
 	assignCell_->SetGPUBuffers(BufferType::UAV, 0, { grid->particleIndicesForCell, grid->indexWriteBuffer });
 
+	// 同じシェーダーで、書き込み先を subPosition_ ↔ position で入れ替える(ピンポン)
 	colliderGo_ = createCO("Collider");
 	colliderGo_->SetExecuteNum(particle->countNum, 128);
 	colliderGo_->SetGPUBuffers(BufferType::CBV, 0, { particle->count, particle->scale, grid->gridConfig, colliderBuffer_ });

@@ -20,6 +20,7 @@ struct SpacePlayerConfig {
 	void Save(BinaryManager& manager) const;
 	bool Load(BinaryManager& manager);
 	void DrawImGui();
+	/// @brief NaN/Infは既定値へ、範囲外はClampする
 	void Validate();
 };
 
@@ -34,6 +35,7 @@ public:
 	void Update(float deltaTime, const Vector2& moveWorld, float vertical);
 
 	void DrawImGui();
+	/// @brief 調整値をファイルに保存する
 	void SaveConfig() const;
 
 	const Vector3& GetPosition() const { return position_; }

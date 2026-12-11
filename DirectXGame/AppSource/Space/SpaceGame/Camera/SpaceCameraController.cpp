@@ -17,6 +17,7 @@ namespace {
 	}
 
 	/// @brief 旧形式(v1)の SpaceCameraConfig.bin を読み、操作系は config へ、見た目は profile へ移す
+	// 旧形式(v1)の設定ファイルを読む。プロファイル導入前の形式との互換用
 	bool LoadLegacyConfigV1(SpaceCameraConfig& config, CameraProfile& profile) {
 		BinaryManager file;
 		if (!file.Boot(SpaceCameraConfig::kFileName)) {

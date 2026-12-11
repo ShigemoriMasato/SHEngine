@@ -5,6 +5,7 @@
 
 namespace SHEngine {
 
+	/// @brief コマンドキューとコマンドリストを管理する基底。描画用・Compute用で共通の処理を持つ
 	class ICommandContext {
 	public:
 
@@ -25,8 +26,10 @@ namespace SHEngine {
 		// @brief GPUの処理がすべて終わるのを待つ
 		void StopGPU() { queue_->StopGPU(); }
 
+		/// @brief 他のキューのフェンスを、このキューがGPU上で待つ
 		void WaitFenceInGPU(const Command::WaitFence& waitFence) { queue_->WaitFenceInGPU(waitFence); }
 
+		/// @brief フェンスに到達するまでCPUを止めて待つ
 		void WaitFenceInCPU(const Command::WaitFence& waitFence) { queue_->WaitFenceInCPU(waitFence); }
 
 		ID3D12GraphicsCommandList6* GetCommandList() const { return cmdObjects_[currentCmdObjIndex_]->GetCommandList(); }
@@ -35,14 +38,17 @@ namespace SHEngine {
 
 	public:// 計測関係
 
+		/// @brief GPU処理時間の計測を開始する。EndTimeStampと対にして使い、入れ子にできる
 		void BeginTimeStamp(std::string name);
 
+		/// @brief 直前のBeginTimeStampの計測を終了する
 		void EndTimeStamp();
 
 		double GetTimeStampResult(std::string name);
 
 	protected:
 
+		/// @brief 派生クラスのInitializeから呼ぶ共通の初期化
 		void PrivateInitialize(DXDevice* device, Command::Type type, int initCmdObjNum = 2);
 
 		CmdObj* GetCurrentCmdObj() const { return cmdObjects_[currentCmdObjIndex_].get(); }

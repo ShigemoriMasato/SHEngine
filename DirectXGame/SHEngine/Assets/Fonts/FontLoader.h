@@ -9,6 +9,7 @@
 #include <Utility/Vector.h>
 #include <Assets/Texture/TextureManager.h>
 
+/// @brief フォントアトラス上の1文字分のUVと、配置に使うメトリクス
 struct CharPosition {
 	Vector2 uvStart;
 	Vector2 uvEnd;
@@ -20,6 +21,7 @@ struct CharPosition {
 
 namespace SHEngine {
 
+	/// @brief フォントを読み込んでアトラステクスチャを作り、文字ごとの位置を引けるようにする
 	class FontLoader {
 	public:
 

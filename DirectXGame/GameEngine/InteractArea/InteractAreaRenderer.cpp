@@ -192,6 +192,7 @@ void InteractAreaRenderer::UploadPillar(Pillar& pillar, float deltaTime, const C
 	gpu.closing = pillar.state.closing;
 	gpu.white = pillar.state.white;
 	gpu.pulse = pulse_;
+	// シェーダー側は粒と同じく、エリアの底の中心からの相対座標で扱う
 	gpu.targetPosition = targetPosition - origin;
 	const InteractAreaSystem::ColorPreset colors = GetColors(config, pillar.state);
 	gpu.outsideColor = colors.outsideColor;
@@ -228,6 +229,7 @@ void InteractAreaRenderer::UpdateGuide(float deltaTime, const InteractAreaSystem
 		gpu.color = LerpColor(colors.outsideColor, colors.insideColor, state.white);
 		if (guideIndex_ == desired) {
 			const float distance = (gpu.end - gpu.start).Length();
+			// つながる距離の内側に入るほど濃くなる。境界から range * kGuideFadeRatio の幅でフェードする
 			targetAlpha = std::clamp((range - distance) / (range * kGuideFadeRatio), 0.0f, 1.0f);
 		}
 	}

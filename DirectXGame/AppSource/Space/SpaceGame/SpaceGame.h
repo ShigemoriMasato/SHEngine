@@ -27,6 +27,7 @@ class ImGuiWindowManager;
 class SpaceGame {
 public:
 
+	/// @brief SpaceGameの生成に必要なもの。すべて非所有
 	struct InitElement {
 		SHEngine::Engine* engine;
 		const KeyManager* keyManager;

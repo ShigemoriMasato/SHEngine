@@ -52,6 +52,7 @@ void SkinningProcessor::Update(SHEngine::ICommandContext* cmdCtx) {
 
 	auto easyNode = renderer_->GetEasyNode();
 
+	// ノードごとのスケルトン空間の行列。nodes は親が子より前に並んでいるので、親は計算済み
 	for (uint32_t i = 0; i < nodeNum; ++i) {
 		const auto& node = modelData_->nodes[i];
 		if (node.skinIndex == -1) continue;
@@ -75,6 +76,7 @@ void SkinningProcessor::Update(SHEngine::ICommandContext* cmdCtx) {
 		result.skeletonSpaceMatrix = easyNode.transform.Matrix() * parentMatrix;
 	}
 
+	// 逆バインド行列を掛けてスキン行列にする。法線用に逆転置も作る
 	for (uint32_t i = 0; i < jointNum; ++i) {
 		const auto& joint = modelData_->skeleton.joints[i];
 		auto& result = skeletonMatricesData_[i];
@@ -90,6 +92,7 @@ void SkinningProcessor::Update(SHEngine::ICommandContext* cmdCtx) {
 		process_.SetGPUBuffers(BufferType::UAV, 0, { positions_[i], normals_[i] });
 		process_.SetGPUBuffers(BufferType::SRV, 0, { influences_[i], skeletonMatrices_, originalPositions_[i], originalNormals_[i] });
 		process_.SetGPUBuffers(BufferType::CBV, 0, { vertexNum_[i] });
+		// Skinning.CS の numthreads(128) に合わせたグループ数
 		process_.SetExecuteNum(static_cast<int>(modelData_->meshes[i].position.size()) / 128 + 1);
 		process_.Execute(cmdCtx);
 	}

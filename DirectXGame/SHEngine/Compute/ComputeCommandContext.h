@@ -3,6 +3,7 @@
 
 namespace SHEngine {
 
+	// @brief ComputeShader用のコマンドキューとコマンドリストを管理する
 	class ComputeCommandContext : public ICommandContext {
 	public:
 

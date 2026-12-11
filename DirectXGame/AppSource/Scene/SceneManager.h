@@ -1,6 +1,7 @@
 #pragma once
 #include "IScene.h"
 
+/// @brief 現在のシーンを持ち、Update・Drawの呼び出しとシーンの切り替えを行う
 class SceneManager {
 public:
 

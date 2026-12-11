@@ -3,6 +3,7 @@
 
 namespace Sand {
 
+	/// @brief 砂粒ごとのデータ(GPUバッファ)
 	struct Particle {
 
 		void Initialize(SHEngine::BufferContainer* bufferContainer, uint32_t particleCount);
@@ -25,6 +26,7 @@ namespace Sand {
 		int countNum = 0;
 	};
 
+	/// @brief 近傍探索用のグリッドの範囲とセルサイズ
 	struct GridConfig {
 		Vector3 leftBottomBack = {};
 		const float cellSize = 0.4f;
@@ -44,6 +46,7 @@ namespace Sand {
 	// セル番号からそのセルに含まれるパーティクルのインデックスが、1と2により3に書き込まれた場所がわかる
 	//
 
+	/// @brief 近傍探索用のグリッド。セルごとの粒の数・開始位置・インデックスを持つ(GPUバッファ)
 	struct Grid {
 		void Initialize(SHEngine::BufferContainer* bufferContainer, uint32_t particleCount);
 

@@ -47,6 +47,7 @@ void Engine::Initialize(HINSTANCE hInstance) {
 
 	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
+	// 生成順に依存関係があるので、入れ替えるときは注意(Device → CommandContext → 各マネージャ → 各クラスへの static 設定)
 	device_ = std::make_unique<DXDevice>();
 	device_->Initialize();
 

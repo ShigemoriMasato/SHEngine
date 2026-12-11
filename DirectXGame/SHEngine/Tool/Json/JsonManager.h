@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <Tool/Binary/Value.h>
 
+/// @brief Jsonファイルへの値の保存・読み込み
 class JsonManager {
 public:
 

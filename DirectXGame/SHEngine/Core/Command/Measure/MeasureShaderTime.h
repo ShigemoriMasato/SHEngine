@@ -5,13 +5,16 @@ namespace SHEngine {
 
 	class ICommandContext;
 
+	/// @brief タイムスタンプクエリでGPUの処理時間を計測する
 	class MeasureShaderTime {
 	public:
 
 		void Initialize(DXDevice* device, ID3D12CommandQueue* queue);
 
+		/// @brief 前回の計測結果を取り出し、このフレームの計測を始める
 		void NewFrame(SHEngine::ICommandContext* commandContext);
 
+		/// @brief このフレームの計測を終え、結果をリードバックバッファへコピーするコマンドを積む
 		void FinFrame(SHEngine::ICommandContext* commandContext);
 
 		void Begin(SHEngine::ICommandContext* commandContext, std::string name);
