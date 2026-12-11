@@ -7,6 +7,7 @@
 
 namespace Sand {
 
+	/// @brief 砂シミュレーションのComputeShaderを順番に実行する
 	class Processor {
 	public:
 
@@ -22,6 +23,7 @@ namespace Sand {
 
 	public:
 
+		/// @brief 処理ごとの計測時間
 		struct TimeConfig {
 			double prefixSum = 0.0f;
 		};

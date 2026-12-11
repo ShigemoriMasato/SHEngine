@@ -8,6 +8,7 @@ namespace SHEngine::Screen {
 
 namespace SHEngine::Command {
 
+	/// @brief フレームごとに切り替えて使う複数のコマンドリストをまとめたもの
 	class Object {
 	public:
 

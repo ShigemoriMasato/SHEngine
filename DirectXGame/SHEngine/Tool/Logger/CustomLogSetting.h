@@ -2,6 +2,7 @@
 #include <spdlog/fmt/fmt.h>
 #include <Utility/DataStructures.h>
 
+// 以下、ログに Vector や行列を出力するための fmt::formatter
 template <>
 struct fmt::formatter<Vector2> {
     constexpr auto parse(format_parse_context& ctx) {

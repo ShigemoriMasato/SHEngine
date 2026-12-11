@@ -3,6 +3,7 @@
 
 namespace Particle {
 
+	// @brief 全パーティクルの粒ごとのデータ(GPUバッファ)
 	struct Data {
 		void Initialize(SHEngine::BufferContainer* container, uint32_t particleCount);
 
@@ -26,6 +27,7 @@ namespace Particle {
 		const uint32_t parentMatricesMaxNum = 512;
 	};
 
+	// @brief 未使用の粒のインデックスを積んでおくリスト(GPUバッファ)
 	struct FreeList {
 		void Initialize(SHEngine::BufferContainer* container, uint32_t capacityCount);
 

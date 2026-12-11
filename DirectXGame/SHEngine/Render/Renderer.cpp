@@ -154,6 +154,7 @@ void SHEngine::Renderer::Draw(DirectCommandContext* dcc) {
 		return;
 	}
 
+	// 描画先によってPSOが変わるので、毎回描画先から設定し直す
 	psoConfig_.rtvFormat = display->GetRTVFormat();
 	psoConfig_.rtvNum = display->GetRenderTargetNum();
 	psoConfig_.isDSV = display->GetDepthTexture() != nullptr;
@@ -177,6 +178,7 @@ void SHEngine::Renderer::Draw(DirectCommandContext* dcc) {
 		cmdList->IASetIndexBuffer(&ibv);
 	}
 
+	// rootIndex の順番はルートシグネチャと同じ(Set*Bufferした順 → 最後にテクスチャ)
 	int rootIndex = 0;
 	for (auto& config : bufferConfigs_) {
 		config.buffer->TransitionBarrier(config.shader, config.type);

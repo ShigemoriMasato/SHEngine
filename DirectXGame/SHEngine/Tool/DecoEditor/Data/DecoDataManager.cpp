@@ -123,6 +123,8 @@ void Decorate::DataManager::SetObjectInfos(const DecoObjData& data) {
 	currentID_ = 0;
 }
 
+// 履歴は2段構成。history_ に操作の種類を順に積み、中身は種類ごとの配列(historyTransform_ など)に積む。
+// Undo / Redo では history_ で種類を見て、その種類の配列の index を1つ動かす
 void Decorate::DataManager::Undo() {
 	if (historyIndex_ < 0) {
 		return;

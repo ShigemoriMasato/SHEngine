@@ -14,11 +14,13 @@ namespace Decorate {
 	void Save(DecoObjData& data, BinaryManager& binManager);
 	void Load(DecoObjData& data, BinaryManager& binManager);
 
+	/// @brief 編集中のオブジェクトのIDとTransform
 	struct EditData {
 		int id;
 		Transform transform;
 	};
 
+	/// @brief 配置したオブジェクトのデータと、Undo / Redo の履歴を管理する
 	class DataManager {
 	public:
 
@@ -26,9 +28,14 @@ namespace Decorate {
 
 		const Transform& GetCurrentTransform() const;
 
+		/// @brief 編集するオブジェクトを切り替える
 		void EditID(uint32_t id);
+		/// @brief 編集中のオブジェクトのTransformを変更する。
+		/// @param correct 編集の確定(falseの間の変更は1つの履歴にまとめる)
 		void EditTransform(const Transform& transform, bool correct);
+		/// @brief path のモデルを、カメラの前方から position ずらした位置に配置する
 		void AddObject(std::string path, Vector3 position);
+		/// @brief オブジェクトを削除する
 		void EraseObject(uint32_t id);
 
 		uint32_t GetCurrentID() const { return currentID_; }

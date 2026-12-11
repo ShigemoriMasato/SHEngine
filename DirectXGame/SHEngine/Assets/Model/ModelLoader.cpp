@@ -240,6 +240,7 @@ std::vector<uint32_t> ModelLoader::LoadMaterialIndices(const aiMesh* ai_mesh) {
 
 Skeleton ModelLoader::CreateSkeleton(std::vector<Node>& nodes, const aiScene* scene) {
 	Skeleton skeleton{};
+	// メッシュが参照しているボーン名を集める
 	std::unordered_set<std::string> boneNames;
 
 	for (uint32_t i = 0; i < scene->mNumMeshes; ++i) {
@@ -251,6 +252,7 @@ Skeleton ModelLoader::CreateSkeleton(std::vector<Node>& nodes, const aiScene* sc
 		}
 	}
 	skeleton.joints.reserve(boneNames.size());
+	// ノード木をたどってJointを作る
 	CreateJoint(nodes, 0, {}, skeleton, boneNames, Matrix4x4::Identity());
 
 	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
@@ -266,6 +268,7 @@ Skeleton ModelLoader::CreateSkeleton(std::vector<Node>& nodes, const aiScene* sc
 				}
 			}
 
+			// オフセット行列からバインドポーズを取り出し、エンジンの行列(S * R * T)で組み直してから逆行列にする
 			aiMatrix4x4 bindPoseMatrixAssimp = ai_bone->mOffsetMatrix.Inverse();
 			aiVector3D scale, position;
 			aiQuaternion rotate;

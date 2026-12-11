@@ -1,6 +1,7 @@
 #pragma once
 #include "Operator.h"
 
+/// @brief 行ベクトル(v * M)前提の4x4行列
 struct Matrix4x4 final {
 
 	static constexpr Matrix4x4 Identity() {
@@ -19,6 +20,7 @@ struct Matrix4x4 final {
 		0,0,0,0
 	};
 
+	/// @brief 逆行列(余因子展開)
 	Matrix4x4 Inverse() const {
 		Matrix4x4 mat = *this;
 
@@ -99,6 +101,7 @@ struct Matrix4x4 final {
 	}
 };
 
+/// @brief 行ベクトル(v * M)前提の3x3行列
 struct Matrix3x3 {
 
 	static Matrix3x3 Identity() {

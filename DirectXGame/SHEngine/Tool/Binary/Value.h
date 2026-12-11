@@ -48,6 +48,7 @@ struct Transform;
 struct QuaternionTransform;
 namespace Particle::InnerModel { struct Cell; }
 
+/// @brief 型からTypeIDを引く。対応していない型は kUnknown
 template<typename T>
 struct TypeIDResolver {
 	static constexpr TypeID id = TypeID::kUnknown;

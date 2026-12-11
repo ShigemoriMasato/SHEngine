@@ -1,6 +1,7 @@
 #pragma once
 #include <UI/ParticleImage.h>
 
+/// @brief エリアに入ったときにパーティクルで表示するメッセージ(作成中)
 class AreaMessage {
 public:
 

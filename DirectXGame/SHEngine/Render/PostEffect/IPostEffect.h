@@ -4,6 +4,7 @@
 #include <Tool/Binary/binaryManager.h>
 #include "PostEffectContext.h"
 
+// ポストエフェクトの基底クラス
 class IPostEffect {
 public:
     virtual ~IPostEffect() = default;
@@ -13,6 +14,7 @@ public:
     virtual void Save(BinaryManager& bin) const {};
     virtual void Load(BinaryManager& bin) {};
 
+    // エフェクトをかける。context の Source を読み、Destination に書き込む
     virtual void Apply(PostEffectContext* context) = 0;
 
     bool IsEnabled() const { return enabled_; }

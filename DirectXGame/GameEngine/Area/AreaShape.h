@@ -26,6 +26,7 @@ public:
 	virtual Vector3 PushOutside(const Vector3& p, float r) const = 0;
 	/// @brief 点から形状までの距離。内側(境界を含む)なら 0
 	float Distance(const Vector3& p) const;
+	/// @brief 点が内側(境界を含む)にあるか
 	bool Contains(const Vector3& p) const { return Distance(p) <= 0.0f; }
 
 	// ================- 生成・保存 -================
@@ -76,6 +77,7 @@ public:
 	void SetPivot(const Vector3& pivot) final;
 	float GetSnapY() const final { return kYSnap; }
 
+	/// @brief kYSnap の倍数に丸める
 	static float SnapY(float y);
 
 	float GetBottomY() const { return bottomY_; }

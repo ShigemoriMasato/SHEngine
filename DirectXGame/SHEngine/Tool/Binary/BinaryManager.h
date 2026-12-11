@@ -6,10 +6,12 @@
 #include <type_traits>
 #include "Value.h"
 
+/// @brief 値を型情報つきでバイナリに書き込み・読み込みする。Registerした順にReverseで取り出す
 class BinaryManager {
 public:
 
 	bool Boot(const std::string& fileName);
+	/// @brief ファイルではなく、文字列のバイナリデータから読み込む
 	void BootRawData(const std::string& rawData);
 
 	/// @brief Boot/Writeで使用するベースパスを変更する。デフォルトは "Assets/Binary/"
@@ -19,6 +21,7 @@ public:
 	//ポインタを渡した場合は指す先の値を登録する
 	template<typename T>
 	void Register(const T& data);
+	/// @brief Registerした値をファイルに書き出す
 	void Write(const std::string& fileName);
 
 	//Registerした順番で値を吐き出す。一回しか吐き出さない。
@@ -29,6 +32,7 @@ public:
 	bool Reverse(T*& data);
 	template<typename T>
 	bool Reverse(std::vector<T>& data);
+	/// @brief 直前のReverseを取り消し、読み込み位置を戻す
 	void Back() { readIndex_ = prevReadIndex_; }
 
 	bool IsEmpty() const { return inputBuffer_.empty(); }

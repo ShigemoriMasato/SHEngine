@@ -19,6 +19,7 @@ public:
 	void Initialize(const ModelData* dotModel);
 
 	void Begin();
+	/// @brief 形状の輪郭を点線として積む。Begin と End の間で呼ぶ
 	void AddShape(const AreaShape& shape, const Vector4& color);
 	/// @brief 積んだ点をGPUへ転送する
 	void End();

@@ -23,6 +23,7 @@ enum class BezierUpMode : uint32_t {
 	kCount,
 };
 
+/// @brief ベジェ曲線の制御点
 struct BezierControlPoint {
 	Vector3 position = { 0.0f, 0.0f, 0.0f };
 	/// @brief 入りのハンドル(position からの相対位置)
@@ -36,6 +37,7 @@ struct BezierControlPoint {
 	bool operator==(const BezierControlPoint& other) const;
 };
 
+/// @brief 制御点の列でできたベジェ曲線
 class BezierPath {
 public:
 

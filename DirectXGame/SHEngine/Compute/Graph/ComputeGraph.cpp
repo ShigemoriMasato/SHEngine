@@ -563,6 +563,7 @@ bool ComputeGraph::Load() {
 		return false;
 	}
 
+	// 並び: バージョン → 表示状態 → ノード → リンク。Saveと順番を揃えること
 	nodes_.clear();
 	links_.clear();
 
@@ -602,6 +603,7 @@ bool ComputeGraph::Load() {
 		node.resource.source = ResourceRef::Source(source);
 		bin.Reverse(node.resourceName);
 		bin.Reverse(node.argumentName);
+		// v2 で samplerID を追加
 		if (version >= 2) {
 			bin.Reverse(node.samplerID);
 		}

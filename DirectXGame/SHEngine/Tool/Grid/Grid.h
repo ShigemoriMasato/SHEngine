@@ -1,6 +1,7 @@
 #pragma once
 #include <Render/Renderer.h>
 
+/// @brief エディタ用のグリッド線を描画する
 class Grid {
 public:
 

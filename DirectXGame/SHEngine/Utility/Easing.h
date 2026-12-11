@@ -130,6 +130,8 @@ T lerp_RoundTrip(const T& start, const T& end, float t,
 	}
 }
 
+/// @brief 2つの方向ベクトルを球面線形補間する(正規化済みのベクトルを渡す)
 Vector3 Slerp(Vector3 a, Vector3 b, float t);
 
+/// @brief 0xRRGGBBAA の色を成分ごとに補間する
 uint32_t lerpColor(uint32_t start, uint32_t end, float t, EaseType type = EaseType::Linear);

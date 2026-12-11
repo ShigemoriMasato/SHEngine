@@ -50,6 +50,7 @@ public:
 
 	void SetPS(const std::string& shaderName);
 	void SetVS(const std::string& shaderName);
+	/// @brief 全メッシュのRendererにPixelShader用のバッファをセットする
 	void AddPSBuffer(SHEngine::GPUBuffer* buffer, BufferType type, int registerIndex);
 
 private:

@@ -4,6 +4,7 @@
 
 namespace SHEngine::Screen {
 
+	/// @brief 描画先(レンダーターゲット)の基底クラス
 	class IDisplay {
 	public:
 

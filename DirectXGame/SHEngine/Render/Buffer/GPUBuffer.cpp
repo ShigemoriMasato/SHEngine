@@ -190,6 +190,7 @@ void SHEngine::GPUBuffer::CopyBuffer(const void* data, size_t dataSize, [[maybe_
 }
 
 void SHEngine::GPUBuffer::TransitionBarrier(ShaderType shaderType, BufferType bufferType) {
+	// シェーダーの種類 × バッファの種類 → 遷移先のステート
 	static const std::unordered_map<ShaderType, std::unordered_map<BufferType, D3D12_RESOURCE_STATES>> states = {
 		{
 			ShaderType::VERTEX_SHADER, {

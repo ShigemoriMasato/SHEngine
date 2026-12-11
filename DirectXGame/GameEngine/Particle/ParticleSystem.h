@@ -4,6 +4,7 @@
 #include <Particle/Emitter.h>
 #include <stack>
 
+// @brief GPUパーティクルの管理。粒のデータ・空き管理・更新・描画をまとめ、Emitterを生成する
 class ParticleSystem {
 public:
 

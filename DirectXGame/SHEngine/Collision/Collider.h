@@ -72,6 +72,9 @@ struct CollConfig {
 	bool isActive = true;                           ///< 有効/無効フラグ
 };
 
+/**
+ * @brief 当たり判定の基底クラス。ColliderManagerに登録して判定する
+ */
 class Collider {
 public:
 
@@ -97,6 +100,11 @@ public:
 	 */
 	virtual void OnCollision(Collider* other) {};
 
+	/**
+	 * @brief 判定した相手と衝突していなかったときに呼ばれる
+	 *
+	 * @param other 判定した相手のCollider
+	 */
 	virtual void NonCollision(Collider* other) {};
 
 	// 自分のタグ

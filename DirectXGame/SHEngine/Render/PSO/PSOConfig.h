@@ -92,6 +92,7 @@ namespace SHEngine::PSO {
  */
 namespace std {
 
+	// PSO::Config を unordered_map のキーにするためのハッシュ
 	template<>
 	struct hash<SHEngine::PSO::Config> {
 		/**
