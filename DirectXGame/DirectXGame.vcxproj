@@ -199,6 +199,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Scene\InitializeScene.cpp" />
     <ClCompile Include="AppSource\Scene\SceneManager.cpp" />
     <ClCompile Include="AppSource\Test\TestScene.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.cpp" />
     <ClInclude Include="GameEngine\Render\InstancedModelRenderer.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.h" />
     <ClInclude Include="AppSource\Common\DeltaTime\DeltaTimeManager.h" />
@@ -245,6 +246,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Scene\IScene.h" />
     <ClInclude Include="AppSource\Scene\SceneManager.h" />
     <ClInclude Include="AppSource\Test\TestScene.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
