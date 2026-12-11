@@ -33,7 +33,9 @@ public:
 
 	/// @param model ModelManager所有のモデル(非所有, 解放・複製しない)
 	/// @param maxInstanceCount 同時に描画できる最大インスタンス数
-	void Initialize(const ModelData* model, uint32_t maxInstanceCount);
+	InstancedModelRenderer(const ModelData* model, uint32_t maxInstanceCount);
+
+	void Initialize();
 
 	/// @brief インスタンスデータを転送する。最大数を超えた分は描画しない
 	void SetInstances(const std::vector<ModelInstance>& instances);
@@ -58,7 +60,7 @@ private:
 	// renderers_ と同じ並びのメッシュごとのマテリアル(PS b0)
 	std::vector<SHEngine::GPUBuffer*> materialBuffers_;
 
-	uint32_t maxInstanceCount_ = 0;
+	const uint32_t maxInstanceCount_ = 0;
 	uint32_t instanceCount_ = 0;
 	float modelRadius_ = 0.5f;
 

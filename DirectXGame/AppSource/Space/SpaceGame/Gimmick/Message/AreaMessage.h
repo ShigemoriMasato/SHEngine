@@ -1,13 +1,17 @@
 #pragma once
 #include <UI/ParticleImage.h>
 
-class TutorialMessage {
+class AreaMessage {
 public:
 
-	TutorialMessage(SHEngine::TextureManager* textureManager, ParticleSystem* planeParticle, ICC* icc);
+	AreaMessage(SHEngine::TextureData* textureData, ParticleSystem* planeParticle, ICC* icc);
+	~AreaMessage();
+
+	void Initialize();
 
 private:
 
-
+	Particle::Emitter* emitter_;
+	SHEngine::ComputeTrigger* initialize_;
 
 };

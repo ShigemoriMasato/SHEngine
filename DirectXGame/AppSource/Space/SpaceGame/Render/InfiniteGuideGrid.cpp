@@ -5,13 +5,16 @@
 #include <imgui/imgui.h>
 
 void InfiniteGuideGrid::Initialize(const ModelData* model, SHEngine::BufferContainer* container) {
-	renderer_.Initialize(model, kMaxCount);
-	renderer_.SetPS("Game/Guide/Guide.PS.hlsl");
-	renderer_.SetVS("Game/Guide/Guide.VS.hlsl");
+	if (!renderer_) {
+		renderer_ = std::make_unique<InstancedModelRenderer>(model, kMaxCount);
+	}
+	renderer_->Initialize();
+	renderer_->SetPS("Game/Guide/Guide.PS.hlsl");
+	renderer_->SetVS("Game/Guide/Guide.VS.hlsl");
 	if (!cameraBuffer_) {
 		cameraBuffer_ = container->Create(BufferType::CBV, sizeof(Matrix4x4), 1, BufferNum::MatchSwapChain, "CameraPosition");
 	}
-	renderer_.AddPSBuffer(cameraBuffer_, BufferType::CBV, 1);
+	renderer_->AddPSBuffer(cameraBuffer_, BufferType::CBV, 1);
 	instances_.reserve(kMaxCount);
 }
 
@@ -22,7 +25,7 @@ void InfiniteGuideGrid::Update(const Vector3& center, const Vector3& cameraPosit
 
 	instances_.clear();
 	if (visible_) {
-		const float scale = radius_ / renderer_.GetModelRadius();
+		const float scale = radius_ / renderer_->GetModelRadius();
 		// 中心を格子間隔でスナップした点を基準に並べ直すことで、どこまで移動しても途切れない
 		const Vector3 snapped = {
 			std::round(center.x / spacing_) * spacing_,
@@ -45,7 +48,7 @@ void InfiniteGuideGrid::Update(const Vector3& center, const Vector3& cameraPosit
 			}
 		}
 	}
-	renderer_.SetInstances(instances_);
+	renderer_->SetInstances(instances_);
 	cameraBuffer_->CopyBuffer(&cameraPosition, sizeof(Vector3));
 }
 
@@ -53,7 +56,7 @@ void InfiniteGuideGrid::Draw(DCC* dcc, const Camera* camera) {
 	if (!visible_) {
 		return;
 	}
-	renderer_.Draw(dcc, camera);
+	renderer_->Draw(dcc, camera);
 }
 
 void InfiniteGuideGrid::DrawImGui() {
