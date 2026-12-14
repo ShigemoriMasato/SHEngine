@@ -1,10 +1,13 @@
 #include "ComputeGraph.h"
+#include "ComputeGraphEditorUtil.h"
 #include "ComputeTrigger.h"
 
 // ノード編集画面。USE_IMGUIが無効(Release)の場合は何もしない
 #ifdef USE_IMGUI
 #include <imgui/imgui.h>
-#include <Compute/PSO/CSPSOManager.h>
+#include <Compute/Graph/Node/ArgumentNode.h>
+#include <Compute/Graph/Node/DispatchNode.h>
+#include <Compute/Graph/Node/ResourceNode.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -34,62 +37,16 @@ namespace {
 	ImVec2 Mul(const ImVec2& a, float s) { return { a.x * s, a.y * s }; }
 	float LengthSq(const ImVec2& a) { return a.x * a.x + a.y * a.y; }
 
-	ImU32 PinColor(SlotRequest::Type type) {
-		switch (type) {
-		case SlotRequest::Type::CBV: return IM_COL32(230, 160, 60, 255);
-		case SlotRequest::Type::SRV: return IM_COL32(90, 200, 110, 255);
-		case SlotRequest::Type::UAV: return IM_COL32(220, 90, 90, 255);
-		case SlotRequest::Type::Texture: return IM_COL32(90, 150, 230, 255);
-		}
-		return IM_COL32(200, 200, 200, 255);
-	}
-	constexpr ImU32 kExecColor = IM_COL32(235, 235, 235, 255);
-	constexpr ImU32 kOutputColor = IM_COL32(200, 200, 200, 255);
-	constexpr ImU32 kErrorColor = IM_COL32(240, 80, 80, 255);
-	constexpr ImU32 kUnknownColor = IM_COL32(230, 210, 80, 255);
-
-	const char* PinPrefix(SlotRequest::Type type) {
-		switch (type) {
-		case SlotRequest::Type::CBV: return "b";
-		case SlotRequest::Type::SRV: return "t";
-		case SlotRequest::Type::UAV: return "u";
-		case SlotRequest::Type::Texture: return "t";
-		}
-		return "?";
-	}
-
-	// "Particle/Update.CS.hlsl" → "Update"
-	std::string ShaderStem(const std::string& shaderName) {
-		std::string stem = shaderName;
-		size_t slash = stem.find_last_of('/');
-		if (slash != std::string::npos) stem = stem.substr(slash + 1);
-		const std::string ext = ".CS.hlsl";
-		if (stem.size() > ext.size() && stem.ends_with(ext)) stem.resize(stem.size() - ext.size());
-		return stem;
-	}
-
-	std::string BufferTypeText(const GPUBuffer* buffer) {
-		if (!buffer) return "-";
-		if (buffer->IsTexture()) return "Texture";
-		std::string text;
-		const uint8_t type = buffer->GetBufferType();
-		auto append = [&](BufferType t, const char* name) {
-			if (type & t) {
-				if (!text.empty()) text += "|";
-				text += name;
-			}
-			};
-		append(BufferType::CBV, "CBV");
-		append(BufferType::SRV, "SRV");
-		append(BufferType::UAV, "UAV");
-		return std::format("{} {}x{}", text, buffer->GetStrideInBytes(), buffer->GetNum());
-	}
+	constexpr ImU32 kExecColor = GraphNodeView::kExecColor;
+	constexpr ImU32 kOutputColor = GraphNodeView::kOutputColor;
+	constexpr ImU32 kErrorColor = GraphNodeView::kErrorColor;
+	constexpr ImU32 kUnknownColor = GraphNodeView::kUnknownColor;
 
 	// ============================================================
 	// 状態
 	// ============================================================
 
-	enum class PinRole : uint8_t { ExecIn, ExecOut, Input, Output };
+	using PinRole = GraphNodeView::PinKind;
 
 	struct PinHandle {
 		GraphNodeID node = kInvalidNodeID;
@@ -105,17 +62,12 @@ namespace {
 		bool missing = false;	// シェーダーから消えたレジスタにつながっているリンク
 	};
 
-	struct RowLayout {
-		std::string text;
-		ImU32 color = IM_COL32(230, 230, 230, 255);
-	};
-
 	struct NodeLayout {
 		GraphNodeID id = kInvalidNodeID;
 		ImVec2 min, max;			// スクリーン座標
 		std::string title;
 		ImU32 headerColor = IM_COL32(70, 70, 80, 255);
-		std::vector<RowLayout> rows;
+		std::vector<GraphNodeView::Row> rows;
 		std::vector<PinLayout> pins;
 	};
 
@@ -157,6 +109,11 @@ namespace {
 		bool fileListLoaded = false;
 		std::vector<std::string> graphFiles;
 
+		// グラフ一覧の表示
+		ImGuiTextFilter graphFilter;
+		bool liveGraphsOnly = true;
+		bool revealCurrentGraph = true;	// 次の描画で、選択中のグラフが見えるようにフォルダを開いてスクロールする
+
 		std::string message;
 		double messageTime = -100.0;
 	};
@@ -164,11 +121,6 @@ namespace {
 	EditorState& Editor() {
 		static EditorState state;
 		return state;
-	}
-
-	void ShowMessage(const std::string& message) {
-		Editor().message = message;
-		Editor().messageTime = ImGui::GetTime();
 	}
 
 	// ============================================================
@@ -223,12 +175,12 @@ namespace {
 		editor.fileListLoaded = true;
 	}
 
-	// @brief シェーダーを選ぶメニュー。選ばれたらパスを返す
-	std::string DrawShaderMenu(const ShaderTree& tree) {
+	// @brief シェーダーを選ぶメニュー(フォルダごと)。選ばれたらパスを返す
+	std::string DrawShaderTreeMenu(const ShaderTree& tree) {
 		std::string selected;
 		for (const auto& [name, child] : tree.folders) {
 			if (ImGui::BeginMenu(name.c_str())) {
-				std::string result = DrawShaderMenu(child);
+				std::string result = DrawShaderTreeMenu(child);
 				if (!result.empty()) selected = result;
 				ImGui::EndMenu();
 			}
@@ -241,9 +193,35 @@ namespace {
 		return selected;
 	}
 
-	// ============================================================
-	// グラフの補助
-	// ============================================================
+}
+
+// ============================================================
+// ノードから使う共通の小物 (ComputeGraphEditorUtil.h)
+// ============================================================
+
+namespace SHEngine::GraphEditor {
+
+	void ShowMessage(const std::string& message) {
+		Editor().message = message;
+		Editor().messageTime = ImGui::GetTime();
+	}
+
+	bool InputString(const char* label, std::string& value) {
+		auto& buffer = Editor().textBuffer;
+		std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+		if (ImGui::InputText(label, buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
+			if (value != buffer) {
+				value = buffer;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	std::string DrawShaderMenu() {
+		if (!Editor().shaderListLoaded) LoadShaderList();
+		return DrawShaderTreeMenu(Editor().shaderTree);
+	}
 
 	std::vector<ComputeTrigger*> LiveTriggers(const std::string& graphName) {
 		std::vector<ComputeTrigger*> result;
@@ -253,7 +231,6 @@ namespace {
 		return result;
 	}
 
-	// 生存中のTriggerでBindされている引数のバッファ(最初に見つかったもの)
 	GPUBuffer* FindBoundArgument(const std::string& graphName, const std::string& argumentName) {
 		for (ComputeTrigger* trigger : LiveTriggers(graphName)) {
 			auto it = trigger->GetArguments().buffers.find(argumentName);
@@ -262,7 +239,6 @@ namespace {
 		return nullptr;
 	}
 
-	// 表示に使う引数(最初に見つかった生存中のTriggerのもの)。なければnullptr
 	const ComputeArguments* PreviewArguments(const std::string& graphName) {
 		for (ComputeTrigger* trigger : ComputeGraphRegistry::GetTriggers()) {
 			if (trigger->GetName() == graphName) return &trigger->GetArguments();
@@ -270,35 +246,110 @@ namespace {
 		return nullptr;
 	}
 
-	// 出力ノードが指すバッファ(エディタ表示用)
-	GPUBuffer* PreviewSource(ComputeGraph& graph, GraphNode& node) {
-		if (node.kind == GraphNodeKind::Argument) {
-			return FindBoundArgument(graph.GetName(), node.argumentName);
+	std::set<std::string> BoundArgumentNames(const std::string& graphName) {
+		std::set<std::string> names;
+		for (ComputeTrigger* trigger : LiveTriggers(graphName)) {
+			for (const auto& [name, bound] : trigger->GetArguments().buffers) names.insert(name);
 		}
-		static const ComputeArguments kEmpty;
-		return graph.ResolveSource(node, kEmpty);
+		return names;
 	}
+
+	std::set<std::string> BoundCountNames(const std::string& graphName) {
+		std::set<std::string> names;
+		for (ComputeTrigger* trigger : LiveTriggers(graphName)) {
+			for (const auto& [name, count] : trigger->GetArguments().counts) names.insert(name);
+		}
+		return names;
+	}
+
+	bool NameButtons(const std::set<std::string>& names, std::string& value) {
+		bool changed = false;
+		for (const auto& name : names) {
+			if (ImGui::SmallButton(name.c_str()) && value != name) {
+				value = name;
+				changed = true;
+			}
+			ImGui::SameLine();
+		}
+		ImGui::NewLine();
+		return changed;
+	}
+
+	std::string BufferTypeText(const GPUBuffer* buffer) {
+		if (!buffer) return "-";
+		if (buffer->IsTexture()) return "Texture";
+		std::string text;
+		const uint8_t type = buffer->GetBufferType();
+		auto append = [&](BufferType t, const char* name) {
+			if (type & t) {
+				if (!text.empty()) text += "|";
+				text += name;
+			}
+			};
+		append(BufferType::CBV, "CBV");
+		append(BufferType::SRV, "SRV");
+		append(BufferType::UAV, "UAV");
+		return std::format("{} {}x{}", text, buffer->GetStrideInBytes(), buffer->GetNum());
+	}
+
+	const char* PinPrefix(SlotRequest::Type type) {
+		switch (type) {
+		case SlotRequest::Type::CBV: return "b";
+		case SlotRequest::Type::SRV: return "t";
+		case SlotRequest::Type::UAV: return "u";
+		case SlotRequest::Type::Texture: return "t";
+		}
+		return "?";
+	}
+
+	uint32_t PinColor(SlotRequest::Type type) {
+		switch (type) {
+		case SlotRequest::Type::CBV: return IM_COL32(230, 160, 60, 255);
+		case SlotRequest::Type::SRV: return IM_COL32(90, 200, 110, 255);
+		case SlotRequest::Type::UAV: return IM_COL32(220, 90, 90, 255);
+		case SlotRequest::Type::Texture: return IM_COL32(90, 150, 230, 255);
+		}
+		return IM_COL32(200, 200, 200, 255);
+	}
+
+	std::string ShaderStem(const std::string& shaderName) {
+		std::string stem = shaderName;
+		size_t slash = stem.find_last_of('/');
+		if (slash != std::string::npos) stem = stem.substr(slash + 1);
+		const std::string ext = ".CS.hlsl";
+		if (stem.size() > ext.size() && stem.ends_with(ext)) stem.resize(stem.size() - ext.size());
+		return stem;
+	}
+
+}
+
+namespace {
+
+	using namespace SHEngine::GraphEditor;
+
+	// ============================================================
+	// グラフの補助
+	// ============================================================
 
 	// 出力ノードをピンにつないでよいか。分からない(Bindされていない引数など)場合はtrue
 	bool IsCompatible(ComputeGraph& graph, GraphNode& source, const SlotRequest& request, bool* known = nullptr) {
-		GPUBuffer* buffer = PreviewSource(graph, source);
+		GPUBuffer* buffer = source.PreviewSource(graph);
 		if (known) *known = buffer != nullptr;
 		return !buffer || ResourceRegistry::CanBindBuffer(buffer, request);
 	}
 
-	GraphNode& CreateResourceNode(ComputeGraph& graph, const ResourceRef& ref, const Vector2& position) {
-		GraphNode& node = graph.AddNode(GraphNodeKind::Resource, position);
-		node.resource = ref;
-		node.resourceName = ResourceRegistry::GetPersistentName(ref);
+	ResourceNode& CreateResourceNode(ComputeGraph& graph, const ResourceRef& ref, const Vector2& position) {
+		ResourceNode& node = graph.AddNode<ResourceNode>(position);
+		node.SetResource(ref);
 		return node;
 	}
 
-	GraphNode& CreateDispatchNode(ComputeGraph& graph, const std::string& shaderName, const Vector2& position) {
-		GraphNode& node = graph.AddNode(GraphNodeKind::Dispatch, position);
+	DispatchNode& CreateDispatchNode(ComputeGraph& graph, const std::string& shaderName, const Vector2& position) {
+		DispatchNode& node = graph.AddNode<DispatchNode>(position);
 		node.shaderName = shaderName;
 		graph.RefreshPins(node);
 		// numthreadsのXに合わせておく(1グループ分)
-		node.dispatchSize[0] = node.numThreads[0];
+		node.dispatchSize[0] = node.GetNumThreads()[0];
 		// コードからSetCountされた数が1つだけなら、それをDispatch数にする(Emitterの "Particles" など)
 		if (const ComputeArguments* arguments = PreviewArguments(graph.GetName()); arguments && arguments->counts.size() == 1) {
 			node.dispatchMode = DispatchMode::ArgumentCount;
@@ -307,21 +358,14 @@ namespace {
 		return node;
 	}
 
-	// @brief ノードのシェーダーをファイルから読み直してコンパイルし直す
-	void RecompileShader(ComputeGraph& graph, GraphNode& node) {
-		PSO::CSPSOManager* psoManager = ComputeGraphRegistry::GetPSOManager();
-		if (!psoManager || node.shaderName.empty()) {
-			return;
+	// @brief 実行順のピンから引き出して作ったノードを、引き出し元の後ろに挿入する
+	void InsertAfter(ComputeGraph& graph, GraphNodeID from, GraphNode& created) {
+		GraphNode* fromNode = graph.GetNode(from);
+		if (!fromNode || !created.HasExecInput()) return;
+		GraphNodeID oldNext = fromNode->next;
+		if (graph.SetNext(from, created.GetID()) && oldNext != kInvalidNodeID && created.HasExecOutput()) {
+			graph.SetNext(created.GetID(), oldNext);
 		}
-		const bool succeeded = psoManager->RecompileShader(node.shaderName);
-		// 同じシェーダーを使う他のグラフも、次の実行前にピンを作り直す
-		for (auto& [name, other] : ComputeGraphRegistry::GetGraphs()) {
-			other->RequestRefresh();
-		}
-		graph.RefreshPins(node);
-		ShowMessage(succeeded
-			? "再コンパイルしました: " + node.shaderName
-			: "コンパイルに失敗しました (ログを確認してください): " + node.shaderName);
 	}
 
 	// 入力ピンの左に置く位置
@@ -371,8 +415,8 @@ namespace {
 		ResourceRegistry::BeginSelection(pin->request, [graphName, nodeID, pinKey, position](const ResourceRef& ref) {
 			ComputeGraph* target = ComputeGraphRegistry::Find(graphName);
 			if (!target || !target->GetNode(nodeID)) return;
-			GraphNode& created = CreateResourceNode(*target, ref, position);
-			target->Connect(created.id, nodeID, pinKey);
+			ResourceNode& created = CreateResourceNode(*target, ref, position);
+			target->Connect(created.GetID(), nodeID, pinKey);
 			});
 		ShowMessage("Resourceウィンドウで割り当てるリソースを選んでください");
 	}
@@ -397,96 +441,25 @@ namespace {
 
 	NodeLayout BuildLayout(ComputeGraph& graph, GraphNode& node, const Canvas& canvas) {
 		NodeLayout layout;
-		layout.id = node.id;
+		layout.id = node.GetID();
+
+		// 行とピンはノード自身が積む
+		GraphNodeView view;
+		node.BuildView(view, graph);
+		layout.title = view.title;
+		layout.headerColor = view.headerColor;
+		layout.rows = view.GetRows();
 
 		// 入力ピン(行の左), 出力ピン(行の右)の行番号を覚えておき、幅が決まってから位置を計算する
 		struct PendingPin { PinLayout pin; int row; bool left; };
 		std::vector<PendingPin> pending;
-		auto addRow = [&](const std::string& text, ImU32 color = IM_COL32(230, 230, 230, 255)) {
-			layout.rows.push_back({ text, color });
-			return int(layout.rows.size()) - 1;
-			};
-		auto addPin = [&](PinRole role, int row, ImU32 color, const GraphPinKey& key = {}, bool missing = false) {
+		for (const auto& viewPin : view.GetPins()) {
 			PinLayout pin;
-			pin.handle = { node.id, role, key };
-			pin.color = color;
-			pin.missing = missing;
-			const bool left = role == PinRole::ExecIn || role == PinRole::Input;
-			pending.push_back({ pin, row, left });
-			};
-
-		switch (node.kind) {
-		case GraphNodeKind::Trigger:
-		{
-			layout.title = "Trigger";
-			layout.headerColor = IM_COL32(150, 60, 60, 255);
-			addRow(graph.GetName());
-			addPin(PinRole::ExecOut, -1, kExecColor);
-			break;
-		}
-		case GraphNodeKind::Dispatch:
-		{
-			layout.title = node.shaderName.empty() ? "(シェーダー未設定)" : ShaderStem(node.shaderName);
-			layout.headerColor = node.enabled ? IM_COL32(50, 90, 150, 255) : IM_COL32(70, 70, 70, 255);
-			addPin(PinRole::ExecIn, -1, kExecColor);
-			addPin(PinRole::ExecOut, -1, kExecColor);
-			const ComputeArguments* arguments = PreviewArguments(graph.GetName());
-			for (const auto& pin : node.pins) {
-				const GraphLink* link = graph.FindLink(node.id, pin.key);
-				std::string text = std::format("{}{} {}", PinPrefix(pin.key.type), pin.key.registerIndex, pin.key.name);
-				if (pin.key.type == SlotRequest::Type::Texture) text += pin.request.writable ? " [RWTex]" : " [Tex]";
-				ImU32 color = link ? IM_COL32(230, 230, 230, 255) : IM_COL32(150, 150, 150, 255);
-				// つながっていなくても既定のバッファがあれば使われる
-				if (!link && arguments) {
-					if (const DefaultBinding* binding = arguments->FindDefault(pin.key, pin.request.writable)) {
-						const bool ok = ResourceRegistry::CanBindBuffer(binding->buffer, pin.request);
-						text += "  = " + binding->label;
-						color = ok ? IM_COL32(150, 190, 230, 255) : kErrorColor;
-					}
-				}
-				int row = addRow(text, color);
-				addPin(PinRole::Input, row, PinColor(pin.key.type), pin.key);
-			}
-			// シェーダーから消えたレジスタにつながっているリンク
-			for (const auto& link : graph.GetLinks()) {
-				if (link.to == node.id && !ComputeGraph::FindPin(node, link.pin)) {
-					int row = addRow(std::format("{}{} {} (消失)", PinPrefix(link.pin.type), link.pin.registerIndex, link.pin.name), kErrorColor);
-					addPin(PinRole::Input, row, kErrorColor, link.pin, true);
-				}
-			}
-			if (node.useBindlessTexture) {
-				addRow("Texture2D[] (バインドレス)", IM_COL32(150, 150, 150, 255));
-			}
-			const char* modeName[] = { "スレッド数", "グループ数", "要素数", "引数" };
-			addRow(std::format("{} / numthreads {}x{}x{}", modeName[int(node.dispatchMode)],
-				node.numThreads[0], node.numThreads[1], node.numThreads[2]), IM_COL32(170, 170, 200, 255));
-			if (!node.shaderError.empty()) {
-				addRow(node.shaderError, kErrorColor);
-			} else if (!node.status.empty()) {
-				addRow(node.status, kErrorColor);
-			}
-			break;
-		}
-		case GraphNodeKind::Resource:
-		{
-			layout.title = "Resource";
-			layout.headerColor = IM_COL32(60, 110, 70, 255);
-			GPUBuffer* buffer = PreviewSource(graph, node);
-			int row = addRow(node.resourceName.empty() ? "(未設定)" : node.resourceName, buffer ? IM_COL32(230, 230, 230, 255) : kErrorColor);
-			addPin(PinRole::Output, row, buffer && buffer->IsTexture() ? PinColor(SlotRequest::Type::Texture) : kOutputColor);
-			addRow(buffer ? BufferTypeText(buffer) : "(見つかりません)", IM_COL32(150, 150, 150, 255));
-			break;
-		}
-		case GraphNodeKind::Argument:
-		{
-			layout.title = "Argument";
-			layout.headerColor = IM_COL32(120, 90, 40, 255);
-			GPUBuffer* buffer = PreviewSource(graph, node);
-			int row = addRow(node.argumentName.empty() ? "(名前未設定)" : node.argumentName);
-			addPin(PinRole::Output, row, buffer ? kOutputColor : kUnknownColor);
-			addRow(buffer ? BufferTypeText(buffer) : "(Bindされていません)", IM_COL32(150, 150, 150, 255));
-			break;
-		}
+			pin.handle = { node.GetID(), viewPin.kind, viewPin.key };
+			pin.color = viewPin.color;
+			pin.missing = viewPin.missing;
+			const bool left = viewPin.kind == PinRole::ExecIn || viewPin.kind == PinRole::Input;
+			pending.push_back({ pin, viewPin.row, left });
 		}
 
 		// 幅と高さ(キャンバス座標)
@@ -595,226 +568,241 @@ namespace {
 	}
 
 	// ============================================================
-	// サイドパネル
+	// グラフの選択
 	// ============================================================
 
-	bool InputString(const char* label, std::string& value) {
-		auto& buffer = Editor().textBuffer;
-		std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
-		if (ImGui::InputText(label, buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
-			if (value != buffer) {
-				value = buffer;
-				return true;
-			}
-		}
-		return false;
+	// 一覧に出すグラフ1つ分
+	struct GraphEntry {
+		ComputeGraph* graph = nullptr;	// 未読み込み(ファイルだけある)ならnullptr
+		bool live = false;				// 生存中のComputeTriggerがあるか
+		uint32_t lastFireFrame = UINT32_MAX;
+	};
+	using GraphEntries = std::map<std::string, GraphEntry>;
+
+	struct GraphTree {
+		std::map<std::string, GraphTree> folders;
+		std::vector<const GraphEntries::value_type*> graphs;
+	};
+
+	// 新しい方のフレーム (UINT32_MAXは未実行)
+	uint32_t LatestFrame(uint32_t a, uint32_t b) {
+		if (a == UINT32_MAX) return b;
+		if (b == UINT32_MAX) return a;
+		return a > b ? a : b;
 	}
 
-	void DrawDispatchProperties(ComputeGraph& graph, GraphNode& node) {
+	// 名前のフォルダ部分 ("Particle/StartPoint/Wall" → "Particle/StartPoint/")
+	std::string GraphFolder(const std::string& name) {
+		const size_t slash = name.rfind('/');
+		return slash == std::string::npos ? "" : name.substr(0, slash + 1);
+	}
+
+	// @brief 読み込み済みのグラフと保存ファイルを集める。「使用中のみ」でも選択中のグラフは残す
+	GraphEntries CollectGraphEntries() {
 		auto& editor = Editor();
+		if (!editor.fileListLoaded) LoadGraphFileList();
 
-		ImGui::TextDisabled("Shader");
-		if (ImGui::Button((node.shaderName.empty() ? "(選択してください)" : node.shaderName).c_str(), ImVec2(-1.0f, 0.0f))) {
-			if (!editor.shaderListLoaded) LoadShaderList();
-			ImGui::OpenPopup("SelectShader");
+		GraphEntries entries;
+		for (const auto& name : editor.graphFiles) entries[name];
+		for (const auto& [name, graph] : ComputeGraphRegistry::GetGraphs()) entries[name].graph = graph.get();
+		for (ComputeTrigger* trigger : ComputeGraphRegistry::GetTriggers()) {
+			GraphEntry& entry = entries[trigger->GetName()];
+			entry.live = true;
+			entry.lastFireFrame = LatestFrame(entry.lastFireFrame, trigger->GetLastFireFrame());
 		}
-		if (ImGui::BeginPopup("SelectShader")) {
-			std::string selected = DrawShaderMenu(editor.shaderTree);
-			if (!selected.empty()) {
-				node.shaderName = selected;
-				graph.MarkEdited();
-				graph.RefreshPins(node);
+		if (editor.liveGraphsOnly) {
+			std::erase_if(entries, [&](const auto& item) { return !item.second.live && item.first != editor.currentGraph; });
+		}
+		return entries;
+	}
+
+	void SelectGraph(const std::string& name) {
+		auto& editor = Editor();
+		editor.currentGraph = name;
+		// ノードのIDはグラフごとなので、前のグラフに対する操作は取り消す
+		editor.selectedNode = kInvalidNodeID;
+		editor.selectedLink = -1;
+		editor.drag = DragKind::None;
+		ComputeGraphRegistry::GetOrLoad(name);
+	}
+
+	// 実行されるノードのうち、最初に見つかった問題。なければ空
+	std::string FindGraphError(const GraphEntry& entry) {
+		if (!entry.graph) return "";
+		for (GraphNodeID id : entry.graph->GetExecutionOrder()) {
+			const GraphNode* node = entry.graph->GetNode(id);
+			if (!node || !node->IsEnabled()) continue;
+			if (!node->GetConfigError().empty()) return node->GetConfigError();
+			// statusは最後に実行したときのものなので、使われていないグラフでは見ない
+			if (entry.live && !node->GetStatus().empty()) return node->GetStatus();
+		}
+		return "";
+	}
+
+	// @brief 同じフォルダのグラフを順に切り替えるボタン。端まで行くと反対側に戻る
+	void DrawGraphSwitcher(const GraphEntries& entries) {
+		auto& editor = Editor();
+		const std::string folder = GraphFolder(editor.currentGraph);
+		std::vector<const std::string*> siblings;
+		int current = -1;
+		if (!editor.currentGraph.empty()) {
+			for (const auto& [name, entry] : entries) {
+				if (GraphFolder(name) != folder) continue;
+				if (name == editor.currentGraph) current = int(siblings.size());
+				siblings.push_back(&name);
 			}
-			ImGui::EndPopup();
+		}
+		const int count = int(siblings.size());
+		const bool canSwitch = current >= 0 && count > 1;
+
+		int step = 0;
+		ImGui::BeginDisabled(!canSwitch);
+		if (ImGui::ArrowButton("##PrevGraph", ImGuiDir_Left)) step = -1;
+		ImGui::SetItemTooltip("同じ階層の前のグラフ (Ctrl+PageUp)");
+		ImGui::SameLine();
+		if (ImGui::ArrowButton("##NextGraph", ImGuiDir_Right)) step = 1;
+		ImGui::SetItemTooltip("同じ階層の次のグラフ (Ctrl+PageDown)");
+		ImGui::EndDisabled();
+
+		ImGui::SameLine();
+		if (current >= 0) {
+			ImGui::Text("%s (%d/%d)", editor.currentGraph.c_str() + folder.size(), current + 1, count);
+			ImGui::SetItemTooltip("%s", editor.currentGraph.c_str());
+		} else {
+			ImGui::TextDisabled("(グラフを選択)");
 		}
 
-		if (ImGui::Checkbox("有効", &node.enabled)) graph.MarkEdited();
-		ImGui::Text("numthreads: %u x %u x %u", node.numThreads[0], node.numThreads[1], node.numThreads[2]);
+		const ImGuiIO& io = ImGui::GetIO();
+		if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && io.KeyCtrl && !io.WantTextInput
+			&& !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) {
+			if (ImGui::IsKeyPressed(ImGuiKey_PageUp, false)) step = -1;
+			if (ImGui::IsKeyPressed(ImGuiKey_PageDown, false)) step = 1;
+		}
+		if (canSwitch && step != 0) {
+			SelectGraph(*siblings[size_t((current + step + count) % count)]);
+			editor.revealCurrentGraph = true;
+		}
+	}
 
-		const char* modes[] = { "スレッド数を指定", "グループ数を指定", "リソースの要素数", "引数の数 (SetCount)" };
-		int mode = int(node.dispatchMode);
-		if (ImGui::Combo("Dispatch", &mode, modes, IM_ARRAYSIZE(modes))) {
-			node.dispatchMode = DispatchMode(mode);
-			graph.MarkEdited();
-		}
+	// @brief 一覧の1行。丸の色で最近Fireされたか、塗りでDispatchノードがあるかを表す
+	void DrawGraphItem(const std::string& name, const GraphEntry& entry, const char* label) {
+		auto& editor = Editor();
+		constexpr uint32_t kRecentFrames = 30;	// この間にFireされていれば「実行中」とみなす
+		const bool recent = entry.lastFireFrame != UINT32_MAX && GPUBuffer::GetCurrentFrame() - entry.lastFireFrame <= kRecentFrames;
+		const bool empty = entry.graph && entry.graph->HasNoDispatch();
+		const bool unsaved = entry.graph && entry.graph->HasUnsavedChanges();
+		const std::string error = FindGraphError(entry);
+		const bool selected = name == editor.currentGraph;
 
-		switch (node.dispatchMode) {
-		case DispatchMode::Threads:
-		case DispatchMode::Groups:
-			if (ImGui::InputScalarN(node.dispatchMode == DispatchMode::Threads ? "Threads" : "Groups", ImGuiDataType_U32, node.dispatchSize, 3)) {
-				graph.MarkEdited();
-			}
-			break;
-		case DispatchMode::ResourceCount:
-		{
-			std::string current = std::format("{}{} {}", PinPrefix(node.countPin.type), node.countPin.registerIndex, node.countPin.name);
-			if (ImGui::BeginCombo("ピン", node.countPin.name.empty() ? "(選択)" : current.c_str())) {
-				for (const auto& pin : node.pins) {
-					std::string label = std::format("{}{} {}", PinPrefix(pin.key.type), pin.key.registerIndex, pin.key.name);
-					if (ImGui::Selectable(label.c_str(), pin.key.SameRegister(node.countPin))) {
-						node.countPin = pin.key;
-						graph.MarkEdited();
-					}
-				}
-				ImGui::EndCombo();
-			}
-			break;
+		const ImVec2 pos = ImGui::GetCursorScreenPos();
+		const float size = ImGui::GetTextLineHeight();
+		ImGui::PushID(name.c_str());
+		if (ImGui::Selectable("##Graph", selected)) {
+			SelectGraph(name);
 		}
-		case DispatchMode::ArgumentCount:
-		{
-			if (InputString("数の名前", node.countArgument)) graph.MarkEdited();
-			// コードでSetCountされている名前
-			std::set<std::string> names;
-			for (ComputeTrigger* trigger : LiveTriggers(graph.GetName())) {
-				for (const auto& [name, count] : trigger->GetArguments().counts) names.insert(name);
-			}
-			for (const auto& name : names) {
-				if (ImGui::SmallButton(name.c_str())) {
-					node.countArgument = name;
-					graph.MarkEdited();
-				}
-				ImGui::SameLine();
-			}
-			ImGui::NewLine();
-			break;
+		ImGui::PopID();
+		if (selected && editor.revealCurrentGraph && !ImGui::IsItemVisible()) {
+			ImGui::SetScrollHereY(0.5f);
 		}
+		if (ImGui::BeginItemTooltip()) {
+			ImGui::TextUnformatted(name.c_str());
+			if (!entry.graph) {
+				ImGui::TextDisabled("未読み込み (選択すると読み込みます)");
+			} else {
+				ImGui::TextDisabled("%s", !entry.live ? "未使用 (ComputeTriggerがありません)" : recent ? "実行中" : "最近は実行されていません");
+				if (empty) ImGui::TextDisabled("Dispatchノードがありません");
+				if (unsaved) ImGui::TextDisabled("未保存の変更があります");
+			}
+			if (!error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", error.c_str());
+			ImGui::EndTooltip();
 		}
 
-		// サンプラー(シェーダーがSamplerStateかバインドレスのテクスチャを使う場合のみ)
-		if (node.useSampler || node.useBindlessTexture) {
-			if (ImGui::TreeNode("サンプラー")) {
-				struct SamplerFlag { const char* label; PSO::SamplerID id; };
-				static const SamplerFlag kFlags[] = {
-					{ "Default (Repeat)", PSO::SamplerID::Default },
-					{ "ClampT", PSO::SamplerID::ClampT }, { "MirrorT", PSO::SamplerID::MirrorT },
-					{ "ClampS", PSO::SamplerID::ClampS }, { "MirrorS", PSO::SamplerID::MirrorS },
-					{ "MagNearest", PSO::SamplerID::MagNearest }, { "MagLinear", PSO::SamplerID::MagLinear },
-					{ "MinNearest", PSO::SamplerID::MinNearest }, { "MinLinear", PSO::SamplerID::MinLinear },
-					{ "Point", PSO::SamplerID::Point },
-					{ "MinLinearMipmapNearest", PSO::SamplerID::MinLinearMipmapNearest },
-					{ "MinNearestMipmapLinear", PSO::SamplerID::MinNearestMipmapLinear },
-					{ "MinLinearMipmapLinear", PSO::SamplerID::MinLinearMipmapLinear },
-					{ "ClampClamp_MinMagNearest", PSO::SamplerID::ClampClamp_MinMagNearest },
-				};
-				for (const auto& flag : kFlags) {
-					if (ImGui::CheckboxFlags(flag.label, &node.samplerID, uint32_t(flag.id))) {
-						graph.MarkEdited();
-					}
-				}
-				if (node.samplerID == 0) {
-					ImGui::TextDisabled("未選択の場合はDefaultを使います");
-				}
+		ImDrawList* drawList = ImGui::GetWindowDrawList();
+		if (entry.graph) {
+			const ImVec2 center = { pos.x + size * 0.4f, pos.y + size * 0.5f };
+			const ImU32 color = recent ? IM_COL32(90, 210, 110, 255) : IM_COL32(120, 120, 125, 255);
+			if (empty) {
+				drawList->AddCircle(center, size * 0.22f, color, 0, 1.5f);
+			} else {
+				drawList->AddCircleFilled(center, size * 0.22f, color);
+			}
+		}
+		std::string text = label;
+		if (unsaved) text += " *";
+		if (!error.empty()) text += " !";
+		const ImU32 textColor = !error.empty() ? kErrorColor : ImGui::GetColorU32(entry.live ? ImGuiCol_Text : ImGuiCol_TextDisabled);
+		drawList->AddText({ pos.x + size, pos.y }, textColor, text.c_str());
+	}
+
+	// @param path このフォルダまでのパス (最後は "/"。ルートは空)
+	void DrawGraphTree(const GraphTree& tree, const std::string& path) {
+		auto& editor = Editor();
+		for (const auto& [name, child] : tree.folders) {
+			const std::string childPath = path + name + "/";
+			if (editor.revealCurrentGraph && editor.currentGraph.starts_with(childPath)) {
+				ImGui::SetNextItemOpen(true);
+			}
+			if (ImGui::TreeNodeEx(name.c_str(), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) {
+				DrawGraphTree(child, childPath);
 				ImGui::TreePop();
 			}
 		}
+		for (const auto* item : tree.graphs) {
+			DrawGraphItem(item->first, item->second, item->first.c_str() + path.size());
+		}
+	}
 
-		// 実際に使われるグループ数(最初のComputeTriggerの引数で計算)
-		auto triggers = LiveTriggers(graph.GetName());
-		if (!triggers.empty()) {
-			uint32_t groups[3];
-			int clampedAxis = -1;
-			graph.ComputeGroupCount(node, triggers.front()->GetArguments(), groups, &clampedAxis);
-			ImGui::Text("グループ数: %u x %u x %u", groups[0], groups[1], groups[2]);
-			if (clampedAxis >= 0) {
-				ImGui::SameLine();
-				ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "(上限で切り詰め)");
+	void DrawGraphSelector() {
+		auto& editor = Editor();
+
+		ImGui::Checkbox("使用中のみ", &editor.liveGraphsOnly);
+		ImGui::SetItemTooltip("ComputeTriggerが生存しているグラフだけを表示する");
+		ImGui::SameLine();
+		if (ImGui::Button("一覧を更新")) {
+			LoadGraphFileList();
+			LoadShaderList();
+		}
+		ImGui::SetNextItemWidth(-1.0f);
+		if (ImGui::InputTextWithHint("##GraphFilter", "検索", editor.graphFilter.InputBuf, sizeof(editor.graphFilter.InputBuf))) {
+			editor.graphFilter.Build();
+		}
+
+		const GraphEntries entries = CollectGraphEntries();
+		DrawGraphSwitcher(entries);
+
+		// 下端をドラッグすると高さを変えられる
+		ImGui::BeginChild("ComputeGraphTree", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY);
+		if (editor.graphFilter.IsActive()) {
+			// 検索中はフルパスで平らに並べる
+			bool found = false;
+			for (const auto& [name, entry] : entries) {
+				if (!editor.graphFilter.PassFilter(name.c_str())) continue;
+				DrawGraphItem(name, entry, name.c_str());
+				found = true;
 			}
-		}
-
-		if (!node.shaderError.empty()) {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", node.shaderError.c_str());
-		} else if (!node.status.empty()) {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", node.status.c_str());
-		} else if (node.lastExecuteFrame != UINT32_MAX) {
-			ImGui::TextDisabled("最終実行: frame %u", node.lastExecuteFrame);
-		}
-	}
-
-	void DrawResourceProperties(ComputeGraph& graph, GraphNode& node) {
-		GPUBuffer* buffer = PreviewSource(graph, node);
-		ImGui::TextDisabled("Resource");
-		ImGui::TextWrapped("%s", node.resourceName.empty() ? "(未設定)" : node.resourceName.c_str());
-		ImGui::Text("%s", buffer ? BufferTypeText(buffer).c_str() : "見つかりません");
-
-		// つながっているピンの条件で選び直す
-		const GraphLink* firstLink = nullptr;
-		for (const auto& link : graph.GetLinks()) {
-			if (link.from == node.id) { firstLink = &link; break; }
-		}
-		const GraphPin* pin = nullptr;
-		if (firstLink) {
-			if (GraphNode* target = graph.GetNode(firstLink->to)) pin = ComputeGraph::FindPin(*target, firstLink->pin);
-		}
-		ImGui::BeginDisabled(pin == nullptr);
-		if (ImGui::Button("Resourceウィンドウで選び直す")) {
-			std::string graphName = graph.GetName();
-			GraphNodeID id = node.id;
-			ResourceRegistry::BeginSelection(pin->request, [graphName, id](const ResourceRef& ref) {
-				ComputeGraph* target = ComputeGraphRegistry::Find(graphName);
-				GraphNode* resourceNode = target ? target->GetNode(id) : nullptr;
-				if (!resourceNode) return;
-				resourceNode->resource = ref;
-				resourceNode->resourceName = ResourceRegistry::GetPersistentName(ref);
-				target->MarkEdited();
-				});
-		}
-		ImGui::EndDisabled();
-		if (!pin) {
-			ImGui::TextDisabled("(ピンにつなぐと選び直せます)");
-		}
-	}
-
-	void DrawArgumentProperties(ComputeGraph& graph, GraphNode& node) {
-		ImGui::TextDisabled("Argument");
-		if (InputString("名前", node.argumentName)) graph.MarkEdited();
-		GPUBuffer* buffer = PreviewSource(graph, node);
-		ImGui::Text("%s", buffer ? BufferTypeText(buffer).c_str() : "Bindされていません");
-
-		std::set<std::string> names;
-		for (ComputeTrigger* trigger : LiveTriggers(graph.GetName())) {
-			for (const auto& [name, bound] : trigger->GetArguments().buffers) names.insert(name);
-		}
-		if (!names.empty()) {
-			ImGui::TextDisabled("コードでBindされている名前");
-			for (const auto& name : names) {
-				if (ImGui::SmallButton(name.c_str())) {
-					node.argumentName = name;
-					graph.MarkEdited();
+			if (!found) ImGui::TextDisabled("見つかりません");
+		} else if (entries.empty()) {
+			ImGui::TextDisabled("表示するグラフがありません");
+		} else {
+			GraphTree root;
+			for (const auto& item : entries) {
+				GraphTree* current = &root;
+				size_t begin = 0;
+				for (size_t slash = item.first.find('/'); slash != std::string::npos; slash = item.first.find('/', begin)) {
+					current = &current->folders[item.first.substr(begin, slash - begin)];
+					begin = slash + 1;
 				}
-				ImGui::SameLine();
+				current->graphs.push_back(&item);
 			}
-			ImGui::NewLine();
+			DrawGraphTree(root, "");
 		}
+		editor.revealCurrentGraph = false;
+		ImGui::EndChild();
 	}
 
 	void DrawSidePanel(ComputeGraph* graph) {
 		auto& editor = Editor();
-		auto& graphs = ComputeGraphRegistry::GetGraphs();
-
-		// グラフの選択(読み込み済み + 保存ファイル)
-		if (!editor.fileListLoaded) LoadGraphFileList();
-		std::set<std::string> names;
-		for (const auto& [name, g] : graphs) names.insert(name);
-		for (const auto& name : editor.graphFiles) names.insert(name);
-
-		ImGui::SetNextItemWidth(-1.0f);
-		if (ImGui::BeginCombo("##Graph", editor.currentGraph.empty() ? "(グラフを選択)" : editor.currentGraph.c_str())) {
-			for (const auto& name : names) {
-				const bool live = !LiveTriggers(name).empty();
-				std::string label = live ? name : name + "  (未使用)";
-				if (ImGui::Selectable(label.c_str(), name == editor.currentGraph)) {
-					editor.currentGraph = name;
-					editor.selectedNode = kInvalidNodeID;
-					editor.selectedLink = -1;
-					ComputeGraphRegistry::GetOrLoad(name);
-				}
-			}
-			ImGui::EndCombo();
-		}
-		if (ImGui::SmallButton("一覧を更新")) {
-			LoadGraphFileList();
-			LoadShaderList();
-		}
+		DrawGraphSelector();
 
 		if (!graph) {
 			ImGui::TextDisabled("コードでComputeTriggerを作成すると\nここに表示されます");
@@ -835,7 +823,7 @@ namespace {
 			ImGui::Text("ComputeTrigger: %d個", int(triggers.size()));
 			uint32_t lastFire = UINT32_MAX;
 			for (ComputeTrigger* trigger : triggers) {
-				if (trigger->GetLastFireFrame() != UINT32_MAX) lastFire = trigger->GetLastFireFrame();
+				lastFire = LatestFrame(lastFire, trigger->GetLastFireFrame());
 			}
 			if (lastFire != UINT32_MAX) ImGui::TextDisabled("最終Fire: frame %u", lastFire);
 		}
@@ -852,29 +840,46 @@ namespace {
 			ImGui::TextDisabled("Delete: 削除  Ctrl+S: 保存");
 			return;
 		}
-		ImGui::PushID(int(node->id));
-		switch (node->kind) {
-		case GraphNodeKind::Trigger:
-			ImGui::TextDisabled("Trigger");
-			ImGui::TextWrapped("%s", graph->GetName().c_str());
-			ImGui::TextDisabled("コードからFireすると、ここから\n実行順にたどってDispatchします");
-			break;
-		case GraphNodeKind::Dispatch:
-			DrawDispatchProperties(*graph, *node);
-			break;
-		case GraphNodeKind::Resource:
-			DrawResourceProperties(*graph, *node);
-			break;
-		case GraphNodeKind::Argument:
-			DrawArgumentProperties(*graph, *node);
-			break;
-		}
+		ImGui::PushID(int(node->GetID()));
+		node->DrawProperties(*graph);
 		ImGui::PopID();
 	}
 
 	// ============================================================
 	// キャンバス
 	// ============================================================
+
+	// @brief GraphNodeRegistryでメニュー名を付けて登録されたノードの追加メニュー。"/" で区切るとサブメニューになる
+	// @param execOnly 実行順の入口を持つノードだけ出す
+	// @return 作ったノード。作らなければnullptr
+	GraphNode* DrawRegisteredNodeMenu(ComputeGraph& graph, const Vector2& position, bool execOnly) {
+		GraphNode* created = nullptr;
+		for (const auto& entry : GraphNodeRegistry::GetEntries()) {
+			if (entry.menuLabel.empty()) continue;
+			if (execOnly && !entry.create()->HasExecInput()) continue;
+
+			// "制御/Loop" → サブメニュー "制御" の中に "Loop"
+			std::vector<std::string> parts;
+			for (size_t begin = 0;;) {
+				size_t slash = entry.menuLabel.find('/', begin);
+				parts.push_back(entry.menuLabel.substr(begin, slash - begin));
+				if (slash == std::string::npos) break;
+				begin = slash + 1;
+			}
+			int opened = 0;
+			for (size_t i = 0; i + 1 < parts.size(); ++i) {
+				if (!ImGui::BeginMenu(parts[i].c_str())) break;
+				++opened;
+			}
+			if (opened == int(parts.size()) - 1 && ImGui::MenuItem(parts.back().c_str())) {
+				created = &graph.AddNode(entry.create(), position);
+			}
+			for (int i = 0; i < opened; ++i) {
+				ImGui::EndMenu();
+			}
+		}
+		return created;
+	}
 
 	void DrawContextMenu(ComputeGraph& graph) {
 		auto& editor = Editor();
@@ -887,47 +892,46 @@ namespace {
 		case EditorState::MenuTarget::Canvas:
 		case EditorState::MenuTarget::ExecDrop:
 		{
-			if (!editor.shaderListLoaded) LoadShaderList();
+			const bool execDrop = editor.menuTarget == EditorState::MenuTarget::ExecDrop;
+			GraphNode* created = nullptr;
 			if (ImGui::BeginMenu("Dispatchノードを追加")) {
-				std::string selected = DrawShaderMenu(editor.shaderTree);
+				std::string selected = DrawShaderMenu();
 				if (!selected.empty()) {
-					GraphNode& created = CreateDispatchNode(graph, selected, editor.menuPosition);
-					editor.selectedNode = created.id;
-					// 実行順のピンから引き出した場合は、その後ろに挿入する
-					if (editor.menuTarget == EditorState::MenuTarget::ExecDrop) {
-						if (GraphNode* from = graph.GetNode(editor.menuNode)) {
-							GraphNodeID oldNext = from->next;
-							if (graph.SetNext(editor.menuNode, created.id) && oldNext != kInvalidNodeID) {
-								graph.SetNext(created.id, oldNext);
-							}
-						}
-					}
+					created = &CreateDispatchNode(graph, selected, editor.menuPosition);
 				}
 				ImGui::EndMenu();
 			}
-			if (editor.menuTarget == EditorState::MenuTarget::Canvas) {
+			// 登録されたその他のノード (Loopなど)
+			if (GraphNode* registered = DrawRegisteredNodeMenu(graph, editor.menuPosition, execDrop)) {
+				created = registered;
+			}
+			if (created) {
+				editor.selectedNode = created->GetID();
+				// 実行順のピンから引き出した場合は、その後ろに挿入する
+				if (execDrop) {
+					InsertAfter(graph, editor.menuNode, *created);
+				}
+			}
+			if (!execDrop) {
 				if (ImGui::BeginMenu("引数ノードを追加")) {
-					std::set<std::string> names;
-					for (ComputeTrigger* trigger : LiveTriggers(graph.GetName())) {
-						for (const auto& [name, bound] : trigger->GetArguments().buffers) names.insert(name);
-					}
+					std::set<std::string> names = BoundArgumentNames(graph.GetName());
+					std::string addName;
 					for (const auto& name : names) {
-						if (ImGui::MenuItem(name.c_str())) {
-							GraphNode& created = graph.AddNode(GraphNodeKind::Argument, editor.menuPosition);
-							created.argumentName = name;
-							editor.selectedNode = created.id;
-						}
+						if (ImGui::MenuItem(name.c_str())) addName = name;
 					}
 					if (!names.empty()) ImGui::Separator();
 					ImGui::SetNextItemWidth(160.0f);
 					ImGui::InputText("##ArgName", editor.argumentInput, sizeof(editor.argumentInput));
 					ImGui::SameLine();
 					if (ImGui::Button("追加") && editor.argumentInput[0] != '\0') {
-						GraphNode& created = graph.AddNode(GraphNodeKind::Argument, editor.menuPosition);
-						created.argumentName = editor.argumentInput;
-						editor.selectedNode = created.id;
+						addName = editor.argumentInput;
 						editor.argumentInput[0] = '\0';
 						ImGui::CloseCurrentPopup();
+					}
+					if (!addName.empty()) {
+						ArgumentNode& argument = graph.AddNode<ArgumentNode>(editor.menuPosition);
+						argument.argumentName = addName;
+						editor.selectedNode = argument.GetID();
 					}
 					ImGui::EndMenu();
 				}
@@ -940,24 +944,15 @@ namespace {
 		{
 			GraphNode* node = graph.GetNode(editor.menuNode);
 			if (!node) break;
-			if (node->kind == GraphNodeKind::Dispatch) {
-				if (ImGui::MenuItem("有効", nullptr, node->enabled)) {
-					node->enabled = !node->enabled;
-					graph.MarkEdited();
-				}
-				if (ImGui::MenuItem("再コンパイル", nullptr, false, !node->shaderName.empty())) {
-					RecompileShader(graph, *node);
-				}
-			}
+			node->DrawContextMenu(graph);
 			if (ImGui::MenuItem("接続をすべて外す")) {
-				graph.DisconnectAll(node->id);
-				// Resource・Argumentは実行順を持たない
-				if (node->kind != GraphNodeKind::Resource && node->kind != GraphNodeKind::Argument) {
-					graph.SetNext(node->id, kInvalidNodeID);
+				graph.DisconnectAll(node->GetID());
+				if (node->HasExecOutput()) {
+					graph.SetNext(node->GetID(), kInvalidNodeID);
 				}
 			}
-			if (node->kind != GraphNodeKind::Trigger && ImGui::MenuItem("削除")) {
-				graph.RemoveNode(node->id);
+			if (node->CanDelete() && ImGui::MenuItem("削除")) {
+				graph.RemoveNode(node->GetID());
 				editor.selectedNode = kInvalidNodeID;
 			}
 			break;
@@ -983,7 +978,7 @@ namespace {
 				if (ImGui::MenuItem("実行順を外す")) {
 					for (auto& [id, other] : graph.GetNodes()) {
 						// このノードを次に実行している側を外す
-						if (other.next == pin.node) graph.SetNext(id, kInvalidNodeID);
+						if (other->next == pin.node) graph.SetNext(id, kInvalidNodeID);
 					}
 				}
 			} else {
@@ -1034,7 +1029,7 @@ namespace {
 		// ---- レイアウト ----
 		std::vector<NodeLayout> layouts;
 		for (auto& [id, node] : graph.GetNodes()) {
-			layouts.push_back(BuildLayout(graph, node, canvas));
+			layouts.push_back(BuildLayout(graph, *node, canvas));
 		}
 		// 選択中のノードを最前面にする
 		std::stable_partition(layouts.begin(), layouts.end(), [&](const NodeLayout& l) { return l.id != editor.selectedNode; });
@@ -1075,9 +1070,9 @@ namespace {
 		struct LinkDraw { ImVec2 from, to; ImU32 color; float thickness; int index; };
 		std::vector<LinkDraw> linkDraws;
 		for (auto& [id, node] : graph.GetNodes()) {
-			if ((node.kind == GraphNodeKind::Trigger || node.kind == GraphNodeKind::Dispatch) && node.next != kInvalidNodeID) {
+			if (node->HasExecOutput() && node->next != kInvalidNodeID) {
 				const PinLayout* a = findPin({ id, PinRole::ExecOut });
-				const PinLayout* b = findPin({ node.next, PinRole::ExecIn });
+				const PinLayout* b = findPin({ node->next, PinRole::ExecIn });
 				if (a && b) linkDraws.push_back({ a->screen, b->screen, kExecColor, 3.0f, -1 });
 			}
 		}
@@ -1200,12 +1195,12 @@ namespace {
 					if (pin && !ResourceRegistry::CanBind(ref, pin->request)) {
 						ShowMessage("種類・サイズが合わないため割り当てられません: " + pin->request.label);
 					} else if (target) {
-						GraphNode& created = CreateResourceNode(graph, ref, LeftOf(*target));
-						graph.Connect(created.id, target->id, hoveredPin->handle.key);
+						ResourceNode& created = CreateResourceNode(graph, ref, LeftOf(*target));
+						graph.Connect(created.GetID(), target->GetID(), hoveredPin->handle.key);
 					}
 				} else {
-					GraphNode& created = CreateResourceNode(graph, ref, mouseCanvas);
-					editor.selectedNode = created.id;
+					ResourceNode& created = CreateResourceNode(graph, ref, mouseCanvas);
+					editor.selectedNode = created.GetID();
 				}
 			}
 			ImGui::EndDragDropTarget();

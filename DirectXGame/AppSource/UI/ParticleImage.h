@@ -67,6 +67,8 @@ namespace Particle {
 		/// @brief 調整値と visibility を編集する (Begin/End は呼び出し側)
 		void DrawImGui();
 
+		void ChengeTexture(SHEngine::TextureData* texture);
+
 	private:
 
 		/// @brief Image/Update.CS.hlsl の ImageConfig と同じ並び
