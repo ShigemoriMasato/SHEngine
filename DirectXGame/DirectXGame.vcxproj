@@ -181,6 +181,10 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\CameraProfile.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartPoint.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartScenery.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartWall.cpp" />
+    <ClCompile Include="GameEngine\Bezier\BezierFollower.cpp" />
+    <ClCompile Include="GameEngine\Particle\EmitFunc\FieldEmit.cpp" />
     <ClCompile Include="GameEngine\Particle\Emitter.cpp" />
     <ClCompile Include="GameEngine\Particle\EmitFunc\InnerModel.cpp" />
     <ClCompile Include="GameEngine\Particle\EmitFunc\PathEmit.cpp" />
@@ -192,6 +196,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="GameEngine\Particle\System\ParticleRenderer.cpp" />
     <ClCompile Include="AppSource\UI\ParticleImage.cpp" />
     <ClCompile Include="GameEngine\Particle\ParticleSystem.cpp" />
+    <ClCompile Include="GameEngine\Particle\ParticleWave.cpp" />
     <ClCompile Include="GameEngine\Particle\System\ParticleProcessor.cpp" />
     <ClCompile Include="GameEngine\SandSimulator\CPUSample\SandCPUSample.cpp" />
     <ClCompile Include="AppSource\Common\KeyConfig\KeyManager.cpp" />
@@ -226,6 +231,10 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\CameraProfile.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartPoint.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartScenery.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartWall.h" />
+    <ClInclude Include="GameEngine\Bezier\BezierFollower.h" />
+    <ClInclude Include="GameEngine\Particle\EmitFunc\FieldEmit.h" />
     <ClInclude Include="GameEngine\Particle\Emitter.h" />
     <ClInclude Include="GameEngine\Particle\EmitFunc\InnerModel.h" />
     <ClInclude Include="GameEngine\Particle\EmitFunc\PathEmit.h" />
@@ -238,6 +247,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="GameEngine\Particle\System\ParticleRenderer.h" />
     <ClInclude Include="AppSource\UI\ParticleImage.h" />
     <ClInclude Include="GameEngine\Particle\ParticleSystem.h" />
+    <ClInclude Include="GameEngine\Particle\ParticleWave.h" />
     <ClInclude Include="GameEngine\Particle\System\ParticleProcessor.h" />
     <ClInclude Include="AppSource\Common\KeyConfig\InputDevice.h" />
     <ClInclude Include="GameEngine\SandSimulator\CPUSample\SandCPUSample.h" />

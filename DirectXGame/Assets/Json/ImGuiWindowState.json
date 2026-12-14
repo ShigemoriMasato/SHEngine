@@ -1,10 +1,10 @@
 {
     "AreaTrigger": false,
-    "Bezier": false,
+    "Bezier": true,
     "Camera": false,
     "Guide": false,
     "MoveLimit": false,
-    "PathProfile": false,
+    "PathProfile": true,
     "Player": false,
     "PostEffect/Bloom": false,
     "Space/AreaTrigger": true,

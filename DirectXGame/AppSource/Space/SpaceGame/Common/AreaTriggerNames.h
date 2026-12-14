@@ -4,4 +4,5 @@
 /// ファイルには文字列で保存するため、名前を変えると既存の配置はどのトリガーにも属さなくなる(Editorに unregistered と出る)
 namespace AreaTriggerName {
 	inline constexpr const char* kTitle = "Title";	// タイトルが集まる範囲
+	inline constexpr const char* kStartTrain = "StartTrain";	// 橋の周りの地面が波打ちながら広がり、汽車が走る範囲
 }
