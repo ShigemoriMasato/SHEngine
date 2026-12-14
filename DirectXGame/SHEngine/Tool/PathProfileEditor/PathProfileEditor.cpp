@@ -34,9 +34,10 @@ PathProfileEditor::PathProfileEditor(SHEngine::TextureManager* textureManager, S
 }
 
 PathProfileEditor::~PathProfileEditor() {
-	for (const Item& item : items_) {
-		if (item.IsDirty()) {
-			PathProfileEditorLog::Get()->warn("Unsaved profile was discarded: {}", item.name);
+	// 未保存の変更 (一度も保存していない新規の部品構成も含む) は、終了時に自動で保存する
+	for (Item& item : items_) {
+		if (item.IsDirty() && SaveItem(item)) {
+			PathProfileEditorLog::Get()->info("Auto saved on exit: {}", item.name);
 		}
 	}
 }

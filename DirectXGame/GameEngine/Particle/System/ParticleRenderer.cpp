@@ -32,6 +32,33 @@ void Particle::Renderer::SetPixelShader(const std::string& ps) {
 	meshRenderer_->SetPS(ps);
 }
 
+namespace {
+	// @brief Initialize で MeshShader に固定でセットしているレジスタか
+	bool IsReservedMSRegister(BufferType bufferType, int registerNumber) {
+		if (bufferType == BufferType::SRV) {
+			return 0 <= registerNumber && registerNumber <= 3;
+		}
+		if (bufferType == BufferType::CBV) {
+			return 0 <= registerNumber && registerNumber <= 1;
+		}
+		return false;
+	}
+}
+
+void Particle::Renderer::SetMSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) {
+	if (!buffer || IsReservedMSRegister(bufferType, registerNumber)) {
+		return;
+	}
+	meshRenderer_->SetMSBuffer(bufferType, registerNumber, buffer);
+}
+
+void Particle::Renderer::EraseMSBuffer(BufferType bufferType, int registerNumber) {
+	if (IsReservedMSRegister(bufferType, registerNumber)) {
+		return;
+	}
+	meshRenderer_->EraseMSBuffer(bufferType, registerNumber);
+}
+
 void Particle::Renderer::SetPSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) {
 	if (!buffer) {
 		return;

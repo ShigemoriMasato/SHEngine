@@ -25,6 +25,10 @@ cbuffer Camera : register(b1)
     float4x4 billboardMatrix; // 使わない (Quad.MS.hlsl と同じ並びにするため残す)
 };
 
+#ifdef PARTICLE_WAVE
+#include "Wave.hlsli"
+#endif
+
 struct Payload
 {
     uint threadID;
@@ -102,6 +106,18 @@ out indices uint3 triangles[128]
     {
         parentMatrix = parentMatrices[parentIndices[threadID]];
     }
+
+#ifdef PARTICLE_WAVE
+    {
+        float3 waveOffset;
+        float waveReveal;
+        EvaluateParticleWave(mul(float4(position, 1.0f), parentMatrix).xyz, waveOffset, waveReveal);
+        scale[0][0] *= waveReveal;
+        scale[1][1] *= waveReveal;
+        scale[2][2] *= waveReveal;
+        parentMatrix[3].xyz += waveOffset;
+    }
+#endif
 
     float4x4 wvpMatrix = mul(mul(mul(scale, translate), parentMatrix), vpMatrix);
     vertices[vertexOffset + 0].position = mul(float4(-0.5f, 0.5f, 0.0f, 1.0f), wvpMatrix);
