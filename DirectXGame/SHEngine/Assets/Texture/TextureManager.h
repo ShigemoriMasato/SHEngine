@@ -145,8 +145,14 @@ namespace SHEngine {
 			return textureDataList_.at(handle)->GetResource();
 		}
 
+		/**
+		 * @brief 読み込み待ちのテクスチャをGPUへ転送するコマンドを積む
+		 */
 		void UploadResources(ID3D12GraphicsCommandList* cmdList);
 
+		/**
+		 * @brief 転送に使った中間リソースを解放する。転送のコマンドが実行し終わってから呼ぶ
+		 */
 		void ClearIntermediateResource();
 
 	private:

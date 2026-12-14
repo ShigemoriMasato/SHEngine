@@ -2,6 +2,7 @@
 #include <SandSimulator/Renderer/SandRenderer.h>
 #include <random>
 
+/// @brief 砂シミュレーションのCPU版サンプル(GPU版との比較用)
 class SandCPUSample {
 public:
 

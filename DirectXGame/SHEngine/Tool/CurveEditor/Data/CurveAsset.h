@@ -7,6 +7,7 @@
 // キーは CameraEditor と同じ CurveKey(time, value, ベジェハンドル)を使用し、
 // 評価も CameraAnimationCurve::Evaluate と同じアルゴリズムで行う。
 
+/// @brief カーブのキー1つ。ハンドルはキーからの相対位置
 struct CurveKey {
 	float value = 0.0f;
 	float time = 0.0f;
@@ -29,10 +30,13 @@ public:
 	uint32_t AddKey(const CurveKey& key);
 	/// @brief 読み込み用。時間の重複チェックをせずに末尾へ追加する
 	void PushKeyRaw(const CurveKey& key);
+	/// @brief IDのキーを削除する。無ければ false
 	bool RemoveKey(uint32_t id);
+	/// @brief キーを時間順に並べる
 	void SortKeys();
 	void Clear();
 
+	/// @brief IDのキーを探す。無ければ nullptr
 	CurveKey* FindKey(uint32_t id);
 	const CurveKey* FindKey(uint32_t id) const;
 	std::vector<CurveKey>& GetKeys() { return keys_; }
@@ -67,6 +71,7 @@ public:
 
 	/// @brief 全チャンネルを評価して out[0..dimension) に書き込む
 	void Evaluate(float time, float* out) const;
+	/// @brief 型に合わせて評価する(dimensionより多い成分は 0)
 	float EvaluateFloat(float time) const;
 	Vector2 EvaluateVector2(float time) const;
 	Vector3 EvaluateVector3(float time) const;
@@ -75,6 +80,7 @@ public:
 	/// @brief 全チャンネルの同じ時間にキーを打つ(values は dimension 個)
 	void AddKeyAll(float time, const float* values, float handleLength = 0.2f);
 
+	/// @brief 全チャンネルのキーを時間順に並べる
 	void SortKeys();
 	float GetEndTime() const;
 
@@ -97,12 +103,14 @@ public:
 	std::vector<CurveTrack>& GetTracks() { return tracks_; }
 	const std::vector<CurveTrack>& GetTracks() const { return tracks_; }
 
+	/// @brief 名前で Track を探す。無ければ nullptr
 	CurveTrack* FindTrack(const std::string& name);
 	const CurveTrack* FindTrack(const std::string& name) const;
 
 	/// @brief Track を追加する。同名が既にある場合は nullptr
 	/// @note 追加すると以前に取得した CurveTrack のポインタは無効になる
 	CurveTrack* AddTrack(const std::string& name, int dimension);
+	/// @brief 名前の Track を削除する。無ければ false
 	bool RemoveTrack(const std::string& name);
 
 	/// @brief 全キーをソートし、duration を最後のキー以上にする(CameraCurveData::Sort と同じ)

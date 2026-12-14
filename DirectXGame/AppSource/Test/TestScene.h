@@ -14,6 +14,7 @@
 #include <Compute/Graph/ComputeTrigger.h>
 #include <Render/Buffer/ReadBackBuffer.h>
 
+/// @brief 機能を試すためのテスト用シーン
 class TestScene : public IScene {
 public:
 

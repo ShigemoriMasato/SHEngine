@@ -3,6 +3,7 @@
 
 namespace SHEngine::Command {
 
+	/// @brief コマンドキューとフェンスを管理する
 	class Queue {
 	public:
 

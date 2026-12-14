@@ -868,6 +868,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 	for (int i = 0; i < dimension; ++i) {
 		ImGui::PushID(i);
 		ImGui::PushStyleColor(ImGuiCol_Text, kChannelColors[i]);
+		// チャンネルごとの選択(キーを追加する先)と表示切り替え
 		if (ImGui::RadioButton("##Target", selectedChannel_ == i)) {
 			if (selectedChannel_ != i) selectedKeyId_ = UINT32_MAX;
 			selectedChannel_ = i;
@@ -887,6 +888,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		0.001f, 1000000.0f, "%.3f")) {
 		valuePerGrid_ = std::max(valuePerGrid, 0.001f);
 		const float center = (viewValueMin_ + viewValueMax_) * 0.5f;
+		// グリッド10本分が表示されるように、中心を保って範囲を変える
 		const float halfRange = valuePerGrid_ * 5.0f;
 		viewValueMin_ = center - halfRange;
 		viewValueMax_ = center + halfRange;
@@ -897,6 +899,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		std::max(ImGui::GetContentRegionAvail().y, 280.0f));
 	const ImVec2 canvasMin = ImGui::GetCursorScreenPos();
 	const ImVec2 canvasMax(canvasMin.x + canvasSize.x, canvasMin.y + canvasSize.y);
+	// キャンバス本体。入力はこのボタンで受ける
 	ImGui::InvisibleButton("##CurveCanvas", canvasSize,
 		ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
 	const bool hovered = ImGui::IsItemHovered();
@@ -906,6 +909,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 	drawList->PushClipRect(canvasMin, canvasMax, true);
 
 	if (fitViewRequested_) {
+		// 表示中の全キー(ハンドルを含む)が収まるように表示範囲を合わせる
 		float maxTime = std::max(1.0f, item.asset.duration);
 		float minValue = FLT_MAX;
 		float maxValue = -FLT_MAX;
@@ -930,6 +934,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		fitViewRequested_ = false;
 	}
 
+	// カーブ座標(時間, 値) ⇔ スクリーン座標
 	auto toScreen = [&](float time, float value) {
 		const float x = (time - viewTimeMin_) / (viewTimeMax_ - viewTimeMin_);
 		const float y = (value - viewValueMin_) / (viewValueMax_ - viewValueMin_);
@@ -946,6 +951,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 
 	if (hovered && ImGui::GetIO().MouseWheel != 0.0f) {
 		const Vector2 focus = toCurve(ImGui::GetIO().MousePos);
+		// ホイール1段で15%ずつ、カーソル位置を中心にズームする
 		const float factor = std::pow(0.85f, ImGui::GetIO().MouseWheel);
 		viewTimeMin_ = focus.x + (viewTimeMin_ - focus.x) * factor;
 		viewTimeMax_ = focus.x + (viewTimeMax_ - focus.x) * factor;
@@ -953,6 +959,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		viewValueMax_ = focus.y + (viewValueMax_ - focus.y) * factor;
 		valuePerGrid_ = (viewValueMax_ - viewValueMin_) / 10.0f;
 	}
+	// 右ドラッグでパン
 	if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Right)) {
 		const ImVec2 delta = ImGui::GetIO().MouseDelta;
 		const float dt = -delta.x / canvasSize.x * (viewTimeMax_ - viewTimeMin_);
@@ -968,11 +975,13 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		drawList->AddLine(ImVec2(x, canvasMin.y), ImVec2(x, canvasMax.y), IM_COL32(55, 58, 66, 150));
 		drawList->AddLine(ImVec2(canvasMin.x, y), ImVec2(canvasMax.x, y), IM_COL32(55, 58, 66, 150));
 		char label[32];
+		// 下端に時間、左端に値の目盛り
 		sprintf_s(label, "%.2f", viewTimeMin_ + ratio * (viewTimeMax_ - viewTimeMin_));
 		drawList->AddText(ImVec2(x + 3.0f, canvasMax.y - 18.0f), IM_COL32(170, 175, 185, 255), label);
 		sprintf_s(label, "%.2f", viewValueMax_ - ratio * (viewValueMax_ - viewValueMin_));
 		drawList->AddText(ImVec2(canvasMin.x + 4.0f, y + 2.0f), IM_COL32(170, 175, 185, 255), label);
 	}
+	// 値 0 の線
 	if (viewValueMin_ <= 0.0f && viewValueMax_ >= 0.0f) {
 		const float y = toScreen(0.0f, 0.0f).y;
 		drawList->AddLine(ImVec2(canvasMin.x, y), ImVec2(canvasMax.x, y), IM_COL32(120, 125, 135, 220), 1.5f);
@@ -983,6 +992,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		drawList->AddLine(ImVec2(x, canvasMin.y), ImVec2(x, canvasMax.y), IM_COL32(200, 120, 70, 160), 1.0f);
 	}
 
+	// カーブとキーを描き、カーソルに一番近いキーを探す。距離は2乗で比較する(100 = 10px)
 	float nearestDistance = 100.0f;
 	int hoveredChannel = -1;
 	uint32_t hoveredKey = UINT32_MAX;
@@ -994,6 +1004,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 			const CurveKey& a = keys[segment];
 			const CurveKey& b = keys[segment + 1];
 			ImVec2 previous = toScreen(a.time, a.value);
+			// キーの間を48分割した折れ線で描く
 			for (int sample = 1; sample <= 48; ++sample) {
 				const float time = a.time + (b.time - a.time) * (sample / 48.0f);
 				const ImVec2 current = toScreen(time, channel.Evaluate(time));
@@ -1015,6 +1026,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		}
 	}
 
+	// 選択中のキーのハンドル。ハンドルはキーからの相対位置
 	CurveChannel& selectedChannel = track->GetChannel(selectedChannel_);
 	CurveKey* selectedKey = selectedChannel.FindKey(selectedKeyId_);
 	int hoveredHandle = 0;
@@ -1028,6 +1040,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		drawList->AddLine(keyPoint, rightPoint, IM_COL32(190, 190, 195, 255));
 		drawList->AddCircleFilled(leftPoint, 4.5f, IM_COL32(235, 235, 240, 255));
 		drawList->AddCircleFilled(rightPoint, 4.5f, IM_COL32(235, 235, 240, 255));
+		// 81 = 9px の2乗。-1 が左、1 が右のハンドル
 		if (hovered && DistanceSquared(leftPoint, ImGui::GetIO().MousePos) < 81.0f) hoveredHandle = -1;
 		if (hovered && DistanceSquared(rightPoint, ImGui::GetIO().MousePos) < 81.0f) hoveredHandle = 1;
 	}
@@ -1037,6 +1050,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		CurveKey key;
 		key.time = std::max(0.0f, point.x);
 		key.value = point.y;
+		// ダブルクリックでキーを追加する。ハンドルの長さは表示幅の4%
 		const float length = std::max((viewTimeMax_ - viewTimeMin_) * 0.04f, 0.02f);
 		key.leftHandle = { -length, 0.0f };
 		key.rightHandle = { length, 0.0f };
@@ -1045,6 +1059,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		dragTarget_ = DragTarget::kNone;
 		item.asset.duration = std::max(item.asset.duration, key.time);
 	} else if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+		// クリック: ハンドル > キー の順に優先して掴む。何もなければ選択解除
 		if (hoveredHandle != 0 && selectedKey) {
 			dragTarget_ = hoveredHandle < 0 ? DragTarget::kLeftHandle : DragTarget::kRightHandle;
 		} else if (hoveredKey != UINT32_MAX) {
@@ -1059,6 +1074,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		}
 	}
 
+	// ドラッグ中。左ハンドルは x <= 0、右ハンドルは x >= 0 に制限する
 	if (ImGui::IsMouseDragging(ImGuiMouseButton_Left) && selectedKey) {
 		const Vector2 cursor = toCurve(ImGui::GetIO().MousePos);
 		if (dragTarget_ == DragTarget::kKey) {
@@ -1074,6 +1090,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 			};
 		}
 	}
+	// ドラッグ中は並びが崩れてよいので、離したときにまとめて並べ直す
 	if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && dragTarget_ != DragTarget::kNone) {
 		track->GetChannel(selectedChannel_).SortKeys();
 		item.asset.Sort();
@@ -1086,6 +1103,7 @@ void CurveEditor::DrawCurveCanvas(Item& item) {
 		item.asset.Sort();
 	}
 
+	// 再生位置
 	drawList->AddLine(toScreen(timer_, viewValueMin_), toScreen(timer_, viewValueMax_),
 		IM_COL32(255, 220, 75, 255), 2.0f);
 	drawList->PopClipRect();

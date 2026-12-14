@@ -7,6 +7,7 @@
 
 namespace Particle {
 
+	// @brief パーティクルを発生させる単位。ComputeGraphのトリガーで発生・更新の処理を差し替えられる
 	class Emitter {
 	public:
 

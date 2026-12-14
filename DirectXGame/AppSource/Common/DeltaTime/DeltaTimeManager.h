@@ -2,6 +2,7 @@
 #include <Tool/CurveEditor/CurveEditor.h>
 #include <Tool/CurveEditor/CurvePlayer.h>
 
+/// @brief ゲーム内のデルタタイムを管理する。カーブで時間の倍率(スロー演出など)を変えられる
 class DeltaTimeManager {
 public:
 

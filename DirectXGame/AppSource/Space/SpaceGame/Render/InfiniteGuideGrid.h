@@ -32,7 +32,7 @@ public:
 
 private:
 
-	InstancedModelRenderer renderer_;
+	std::unique_ptr<InstancedModelRenderer> renderer_;
 	std::vector<ModelInstance> instances_;
 
 	SHEngine::GPUBuffer* cameraBuffer_ = nullptr;	// PS b1

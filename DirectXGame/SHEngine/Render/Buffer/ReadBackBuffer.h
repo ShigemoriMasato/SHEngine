@@ -4,6 +4,7 @@
 
 namespace SHEngine {
 
+	// @brief GPUの結果をCPUで読むためのリードバック用バッファ
 	class ReadBackBuffer {
 	public:
 

@@ -5,6 +5,7 @@
 
 namespace Particle {
 
+	// @brief 全パーティクルをインスタンシングで描画する
 	class Renderer {
 	public:
 
@@ -19,6 +20,11 @@ namespace Particle {
 		void SetMeshShader(const std::string& ms);
 		// @brief PixelShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは "Game/GPUParticle.PS.hlsl"
 		void SetPixelShader(const std::string& ps);
+		// @brief MeshShaderで使用するCBV/SRV/UAVを追加する。
+		// @note SRVの t0~t3 と CBVの b0~b1 は予約済み (Positions / Scales / ParentIndices / ParentMatrices / MaxNum / Camera)
+		void SetMSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer);
+		// @brief MeshShaderにセットしたバッファを外す。予約済みのレジスタは外さない
+		void EraseMSBuffer(BufferType bufferType, int registerNumber);
 		// @brief PixelShaderで使用するCBV/SRV/UAVを追加する。
 		// @param bufferType 今回使用するBufferの種類(CBV/SRV/UAVのどれか一つ)
 		// @param registerNumber シェーダー側のレジスタ番号

@@ -7,6 +7,7 @@
 
 namespace SHEngine {
 
+	// @brief メッシュシェーダーで描画する。使い方はRendererと同じ
 	class MeshRenderer {
 	public:
 

@@ -55,6 +55,7 @@ namespace SHEngine::PSO {
 	uint32_t operator|(uint32_t a, SamplerID b);
 	bool operator<(SamplerID a, SamplerID b);
 
+	// @brief ルートパラメータ1つ分(どのシェーダーの、何番レジスタに、何のバッファか)
 	struct RootParam {
 		ShaderType shader;
 		int registerNumber;
@@ -141,6 +142,7 @@ namespace SHEngine::PSO {
 
 // unordered_mapで使用するハッシュ関数たち
 namespace std {
+	// unordered_map のキーにするためのハッシュ
 	template<>
 	struct hash<SHEngine::PSO::RootParam> {
 		size_t operator()(const SHEngine::PSO::RootParam& param) const {

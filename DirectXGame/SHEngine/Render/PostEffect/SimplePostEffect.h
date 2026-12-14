@@ -2,6 +2,7 @@
 #include "IPostEffect.h"
 #include "SimplePostEffectData.h"
 
+// 1つのシェーダーと定数バッファだけでかけられるポストエフェクト
 class SimplePostEffect : public IPostEffect {
 public:
 

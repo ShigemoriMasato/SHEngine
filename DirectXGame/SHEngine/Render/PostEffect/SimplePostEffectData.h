@@ -9,6 +9,7 @@ struct ISPEData {
 	virtual void Load(BinaryManager& bin) = 0;
 };
 
+// 以下、各エフェクトのシェーダーに送るデータ
 struct Blur : public ISPEData {
 	uint32_t kernelSize = 1;					// ブラーの幅（ピクセル単位）
 	void DrawImGui() override;

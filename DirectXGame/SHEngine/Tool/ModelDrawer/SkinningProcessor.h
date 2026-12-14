@@ -3,6 +3,7 @@
 #include <Compute/ComputeObject.h>
 #include <Tool/ModelDrawer/ModelDrawer.h>
 
+/// @brief ComputeShaderでスキニングし、変形後の頂点をModelDrawerに渡す
 class SkinningProcessor {
 public:
 

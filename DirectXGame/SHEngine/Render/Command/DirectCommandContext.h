@@ -3,6 +3,7 @@
 
 namespace SHEngine {
 
+	// @brief 描画用のコマンドキューとコマンドリストを管理する。描画先の切り替えも行う
 	class DirectCommandContext : public ICommandContext {
 	public:
 

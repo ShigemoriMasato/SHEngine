@@ -9,6 +9,7 @@ namespace SHEngine::Command {
 		Compute
 	};
 
+	/// @brief コマンドの実行完了を待つためのフェンスと待機値
 	struct WaitFence {
 		ID3D12Fence* fence;
 		HANDLE fenceEvent;
@@ -17,6 +18,7 @@ namespace SHEngine::Command {
 
 	class Queue;
 
+	/// @brief コマンドリストとアロケータの組
 	class DXList {
 	public:
 
@@ -40,6 +42,7 @@ namespace SHEngine::Command {
 		/// @brief コマンドリストを取得
 		ID3D12GraphicsCommandList6* GetCommandList() { return commandList_.Get(); }
 
+		/// @brief 前回の実行が終わるのを待ってから、コマンドリストとアロケータをリセットする
 		void ResetCommandList();
 
 	private:

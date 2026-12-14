@@ -6,6 +6,7 @@
 
 namespace SHEngine::Func {
 
+	/// @brief クラッシュ時のダンプファイルを書き出す
 	static void CreateDump(EXCEPTION_POINTERS* exception) {
 		//自国の取得
 		SYSTEMTIME time;

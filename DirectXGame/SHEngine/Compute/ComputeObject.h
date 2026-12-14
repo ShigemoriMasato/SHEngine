@@ -6,12 +6,14 @@
 
 namespace SHEngine {
 
+	// @brief ComputeShaderを1つ実行する単位。シェーダー名・バッファ・スレッド数を設定してExecuteする
 	class ComputeObject {
 	public:
 
 		ComputeObject(std::string debugName = "");
 		~ComputeObject() = default;
 
+		// @brief 全ComputeObjectで共有するPSO管理とテクスチャの先頭ハンドルを設定する。Engineが呼ぶ
 		static void StaticInitialize(PSO::CSPSOManager* psoManager, D3D12_GPU_DESCRIPTOR_HANDLE textureStartHandle);
 		void Initialize();
 

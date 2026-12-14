@@ -102,11 +102,16 @@ namespace SHEngine {
 
 		// ---- リソース ----
 
+		// @brief グループにバッファを登録する
+		// @param hidden 一覧に表示しない
+		// @param external BufferContainer以外が所有している
 		static ResourceID AddResource(GroupID group, GPUBuffer* buffer, const std::string& name, bool hidden = false, bool external = false);
 		static void RemoveResource(ResourceID id);
+		// @brief 別のグループへ移す
 		static void MoveResource(ResourceID id, GroupID group);
 		static void RenameResource(ResourceID id, const std::string& name);
 		static void SetResourceHidden(ResourceID id, bool hidden);
+		// @brief 登録されているか(グループ内の名前でも探せる)
 		static bool ContainsResource(ResourceID id);
 		static bool ContainsResource(GroupID group, const std::string& name);
 

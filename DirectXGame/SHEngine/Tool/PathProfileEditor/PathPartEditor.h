@@ -95,7 +95,9 @@ protected:
 	template<typename T>
 	static bool DrawBlockHeader(const char* label, T& block, std::optional<T>* clipboard);
 
+	/// @brief 範囲ブロックのUI
 	static void DrawRangeBlock(PathPartRange& range, PathPartEditContext& context);
+	/// @brief 色ブロックのUI
 	static void DrawColor(PathPartParticle& particle);
 
 	/// @brief 部品の色(選択中は明るく)

@@ -5,8 +5,11 @@
 #include <cmath>
 
 void AreaLineRenderer::Initialize(const ModelData* dotModel) {
-	renderer_.Initialize(dotModel, kMaxInstanceCount);
-	modelRadius_ = renderer_.GetModelRadius();
+	if (!renderer_) {
+		renderer_ = std::make_unique<InstancedModelRenderer>(dotModel, kMaxInstanceCount);
+	}
+	renderer_->Initialize();
+	modelRadius_ = renderer_->GetModelRadius();
 	instances_.reserve(kMaxInstanceCount);
 }
 
@@ -23,14 +26,14 @@ void AreaLineRenderer::AddShape(const AreaShape& shape, const Vector4& color) {
 }
 
 void AreaLineRenderer::End() {
-	renderer_.SetInstances(instances_);
+	renderer_->SetInstances(instances_);
 }
 
 void AreaLineRenderer::Draw(DCC* dcc, const Camera* camera) {
 	if (instances_.empty()) {
 		return;
 	}
-	renderer_.Draw(dcc, camera);
+	renderer_->Draw(dcc, camera);
 }
 
 void AreaLineRenderer::AddLineDots(const AreaLine& line, const Vector4& color) {
