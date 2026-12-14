@@ -33,6 +33,9 @@
     <Filter Include="Compute\Graph">
       <UniqueIdentifier>{3f6d2a71-5c8e-4b0a-9d47-2e1b8c6f0a93}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Compute\Graph\Node">
+      <UniqueIdentifier>{c47e1b52-9a3d-4f86-b2e0-6d15a8f3c904}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Compute\PSO">
       <UniqueIdentifier>{8611eec8-9785-4631-879e-2cd8b689aeda}</UniqueIdentifier>
     </Filter>
@@ -162,6 +165,12 @@
     <ClCompile Include="Compute\PSO\CSPSOManager.cpp"><Filter>Compute\PSO</Filter></ClCompile>
     <ClCompile Include="Compute\Graph\ComputeGraph.cpp"><Filter>Compute\Graph</Filter></ClCompile>
     <ClCompile Include="Compute\Graph\ComputeGraphEditor.cpp"><Filter>Compute\Graph</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\GraphNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\TriggerNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\DispatchNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\ResourceNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\ArgumentNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
+    <ClCompile Include="Compute\Graph\Node\LoopNode.cpp"><Filter>Compute\Graph\Node</Filter></ClCompile>
     <ClCompile Include="Core\DXDevice.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Core\DeferredReleaseQueue.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Core\FrameCounter.cpp"><Filter>Core</Filter></ClCompile>
@@ -269,6 +278,13 @@
     <ClInclude Include="Compute\PSO\CSPSOManager.h"><Filter>Compute\PSO</Filter></ClInclude>
     <ClInclude Include="Compute\Graph\ComputeGraph.h"><Filter>Compute\Graph</Filter></ClInclude>
     <ClInclude Include="Compute\Graph\ComputeTrigger.h"><Filter>Compute\Graph</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\ComputeGraphEditorUtil.h"><Filter>Compute\Graph</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\GraphNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\TriggerNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\DispatchNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\ResourceNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\ArgumentNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
+    <ClInclude Include="Compute\Graph\Node\LoopNode.h"><Filter>Compute\Graph\Node</Filter></ClInclude>
     <ClInclude Include="Core\DXDevice.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Core\DeferredReleaseQueue.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Core\FrameCounter.h"><Filter>Core</Filter></ClInclude>

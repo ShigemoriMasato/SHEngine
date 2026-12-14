@@ -53,6 +53,7 @@ namespace SHEngine {
 
 		// @brief 停止してVoiceを破棄する。ハンドルは無効になる
 		void Stop(VoiceHandle handle);
+		// @brief 一時停止する。Resumeで続きから再生
 		void Pause(VoiceHandle handle);
 		void Resume(VoiceHandle handle);
 
@@ -65,6 +66,7 @@ namespace SHEngine {
 		void SetVolume(VoiceHandle handle, float volume);
 		void SetPitch(VoiceHandle handle, float pitch);
 
+		// @brief すべて(category指定時はそのカテゴリだけ)停止してVoiceを破棄する
 		void StopAll();
 		void StopAll(SoundCategory category);
 

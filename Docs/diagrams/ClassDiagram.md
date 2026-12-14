@@ -173,14 +173,33 @@ classDiagram
         +DrawImGui()$
     }
     class ComputeGraph {
-        +AddNode(kind, position)
+        +AddNode~T~(position) T
         +Connect(from, to, pin)
         +Execute(context, arguments)
         +Load() / Save()
     }
-    class GraphNode {
-        Trigger / Dispatch / Resource / Argument
+    class GraphExecution {
+        +JumpTo(index)
+        +GetMatchIndex(index)
     }
+    class GraphNodeRegistry {
+        +Create(typeName)$ GraphNode
+        +Register~T~(menuLabel)$
+    }
+    class GraphNode {
+        <<abstract>>
+        +GetTypeName()*
+        +Execute(execution)
+        +Save(bin) / Load(bin)
+        +BuildView(view, graph)*
+        +DrawProperties(graph)
+    }
+    class TriggerNode
+    class DispatchNode
+    class ResourceNode
+    class ArgumentNode
+    class LoopBeginNode
+    class LoopEndNode
     class ComputeObject {
         +SetShader(name)
         +SetGPUBuffer(type, register, buffer)
@@ -198,7 +217,16 @@ classDiagram
     ComputeGraphRegistry --> "*" ComputeTrigger
     ComputeTrigger --> ComputeGraph : 名前で対応
     ComputeGraph *-- "*" GraphNode
-    GraphNode *-- "0..1" ComputeObject
+    ComputeGraph ..> GraphExecution : 実行ごとに作る
+    GraphExecution --> "*" GraphNode
+    GraphNodeRegistry ..> GraphNode : 種類の名前から作る
+    GraphNode <|-- TriggerNode
+    GraphNode <|-- DispatchNode
+    GraphNode <|-- ResourceNode
+    GraphNode <|-- ArgumentNode
+    GraphNode <|-- LoopBeginNode
+    GraphNode <|-- LoopEndNode
+    DispatchNode *-- "0..1" ComputeObject
     ComputeObject --> "*" GPUBuffer
     ComputeObject --> CSPSOManager
     ComputeObject ..> ICommandContext

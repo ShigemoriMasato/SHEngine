@@ -19,6 +19,7 @@ public:
 	void Initialize(const ModelData* dotModel);
 
 	void Begin();
+	/// @brief 形状の輪郭を点線として積む。Begin と End の間で呼ぶ
 	void AddShape(const AreaShape& shape, const Vector4& color);
 	/// @brief 積んだ点をGPUへ転送する
 	void End();
@@ -36,7 +37,7 @@ private:
 	void AddLineDots(const AreaLine& line, const Vector4& color);
 	void AddDot(const Vector3& position, const Vector4& color);
 
-	InstancedModelRenderer renderer_;
+	std::unique_ptr<InstancedModelRenderer> renderer_;
 	std::vector<ModelInstance> instances_;
 	std::vector<AreaLine> lineBuffer_;
 	float modelRadius_ = 0.5f;

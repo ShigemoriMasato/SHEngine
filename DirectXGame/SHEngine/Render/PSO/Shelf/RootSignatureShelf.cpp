@@ -11,6 +11,8 @@ RootSignatureShelf::RootSignatureShelf(ID3D12Device2* device) {
 
 #pragma region CreateSamplers
 
+	// 既定(Wrap・Linear)の base から、差分だけ変えて各サンプラーを作る
+	// S = U方向、T = V方向
 	D3D12_STATIC_SAMPLER_DESC base{};
 	base.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 	base.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;

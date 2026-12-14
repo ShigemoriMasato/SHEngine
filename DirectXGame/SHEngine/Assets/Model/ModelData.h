@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 
+/// @brief モデルの階層構造の1ノード
 struct Node {
     std::string name;
 
@@ -19,18 +20,21 @@ struct Node {
 };
 
 static constexpr int MAX_JOINTS_PER_VERTEX = 4;
+/// @brief 頂点ごとに影響を受けるJointとウェイト
 struct VertexInfluence {
     uint32_t joint[MAX_JOINTS_PER_VERTEX];
     float weight[MAX_JOINTS_PER_VERTEX];
 };
 
 
+/// @brief 同じマテリアルで描くインデックスの範囲
 struct Primitive {
     uint32_t indexOffset;
     uint32_t indexCount = 3;
     uint32_t materialIndex;
 };
 
+/// @brief メッシュ1つ分の頂点・インデックス情報
 struct Mesh {
     std::string name;
 
@@ -45,6 +49,7 @@ struct Mesh {
     std::vector<Primitive> primitives;
 };
 
+/// @brief マテリアル情報
 struct Material {
     std::string name;
 
@@ -57,18 +62,21 @@ struct Material {
     int normalTexture = -1;
 };
 
+/// @brief スキニング用の関節。対応するノードと逆バインド行列を持つ
 struct Joint {
     std::string name;
     uint32_t nodeIndex;
     Matrix4x4 inverseBindMatrix;
 };
 
+/// @brief Jointの一覧とルート
 struct Skeleton {
     uint32_t rootNode;
 	Matrix4x4 rootMatrix;
     std::vector<Joint> joints;
 };
 
+/// @brief 読み込んだモデル1つ分のデータ
 struct ModelData {
     std::vector<Node> nodes;
     std::vector<Mesh> meshes;
@@ -100,6 +108,7 @@ inline bool CalcModelBounds(const ModelData& model, Vector3& outMin, Vector3& ou
 
 // Animation =======================================================================================
 
+/// @brief アニメーションのキー1つ(時刻と値)
 template <typename T>
 struct Keyframe {
     float time;
@@ -108,17 +117,20 @@ struct Keyframe {
 using KeyframeVector3 = Keyframe<Vector3>;
 using KeyframeQuaternion = Keyframe<Quaternion>;
 
+/// @brief 時刻順に並んだキーの列
 template<typename T>
 struct AnimationCurve {
     std::vector<Keyframe<T>> keyframes;
 };
 
+/// @brief 1ノード分の位置・回転・スケールのアニメーション
 struct NodeAnimation {
     AnimationCurve<Vector3> position;
     AnimationCurve<Quaternion> rotate;
     AnimationCurve<Vector3> scale;
 };
 
+/// @brief アニメーション1つ分。ノード名ごとにアニメーションを持つ
 struct Animation {
     float duration;
     std::unordered_map<std::string, NodeAnimation> nodeAnimations;

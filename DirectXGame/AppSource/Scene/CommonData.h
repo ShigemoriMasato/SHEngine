@@ -4,6 +4,7 @@
 #include <Render/Screen/Display.h>
 #include <Common/KeyConfig/KeyManager.h>
 
+/// @brief シーンをまたいで共有するデータ。SceneManagerが所有する
 struct CommonData {
 	std::unique_ptr<SHEngine::Screen::SwapChain> window;	// メインウィンドウとスワップチェーンのセット
 	std::unique_ptr<SHEngine::Screen::Display> display = nullptr;	// メインディスプレイ

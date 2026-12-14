@@ -5,11 +5,13 @@
 
 namespace SHEngine {
 
+	// @brief 描画に使う頂点バッファとインデックスバッファをまとめる
 	class DrawData {
 	public:
 
 		void Initialize();
 
+		// @brief 頂点の種類ごとに頂点バッファを設定する
 		void AddVertexBuffer(VertexType type, GPUBuffer* buffer);
 		void SetIndexBuffer(GPUBuffer* buffer);
 

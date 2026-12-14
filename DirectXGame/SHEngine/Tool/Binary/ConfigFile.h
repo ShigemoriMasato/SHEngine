@@ -57,6 +57,7 @@ namespace ConfigFile {
 	Vector2 Sanitize(const Vector2& value, const Vector2& fallback);
 	/// @brief 非有限なら fallback、そうでなければ各成分を [0, 1] へ Clamp
 	Vector4 SanitizeColor(const Vector4& value, const Vector4& fallback);
+	/// @brief 範囲外なら Clamp する
 	int32_t Sanitize(int32_t value, int32_t minValue, int32_t maxValue);
 	uint32_t Sanitize(uint32_t value, uint32_t minValue, uint32_t maxValue);
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include "CollisionInfo.h"
 
+//形状の組み合わせごとの衝突判定。std::visit で使う
 class CollisionVisitor {
 public:
 	bool operator()(Circle* colliderA, Circle* colliderB);

@@ -26,6 +26,10 @@ cbuffer Camera : register(b1)
     float4x4 billboardMatrix;
 };
 
+#ifdef PARTICLE_WAVE
+#include "Wave.hlsli"
+#endif
+
 struct Payload
 {
     uint threadID;
@@ -113,10 +117,20 @@ void main(
         parentMatrix = parentMatrices[parentIndex];
     }
 
+    float waveReveal = 1.0f;
+#ifdef PARTICLE_WAVE
+    {
+        float3 waveOffset;
+        EvaluateParticleWave(mul(float4(position, 1.0f), parentMatrix).xyz, waveOffset, waveReveal);
+        parentMatrix[3].xyz += waveOffset;
+    }
+#endif
+    const float drawSize = size * waveReveal;
+
     const float4x4 worldMatrix = float4x4(
-            size, 0, 0, 0,
-            0, size, 0, 0,
-            0, 0, size, 0,
+            drawSize, 0, 0, 0,
+            0, drawSize, 0, 0,
+            0, 0, drawSize, 0,
             position.x, position.y, position.z, 1);
     const float4x4 wvpMatrix = mul(mul(worldMatrix, parentMatrix), vpMatrix);
 

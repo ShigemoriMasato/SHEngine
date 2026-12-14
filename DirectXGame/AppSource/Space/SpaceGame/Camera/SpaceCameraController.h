@@ -26,6 +26,7 @@ struct SpaceCameraConfig {
 	void Save(BinaryManager& manager) const;
 	bool Load(BinaryManager& manager);
 	void DrawImGui();
+	/// @brief NaN/Infは既定値へ、範囲外はClampする
 	void Validate();
 };
 
@@ -73,6 +74,7 @@ public:
 	/// @param frequency 1秒あたりの揺れの回数
 	void Shake(float amplitude, float duration, float frequency = 25.0f);
 
+	/// @brief 出力するカメラを通常カメラとデバッグカメラで切り替える
 	void SwapDebugCamera();
 
 private:

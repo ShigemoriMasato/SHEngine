@@ -2,11 +2,13 @@
 #include <SHEngine.h>
 #include <Scene/SceneManager.h>
 
+/// @brief アプリケーションの入口。エンジンとシーン管理を持ち、メインループを回す
 class Terminal {
 public:
 
 	Terminal(HINSTANCE hInstance);
 	
+	/// @brief 終了要求が来るまでメインループを回す
 	void Run();
 
 private:

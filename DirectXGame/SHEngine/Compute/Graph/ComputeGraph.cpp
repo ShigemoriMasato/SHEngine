@@ -1,5 +1,9 @@
 #include "ComputeGraph.h"
 #include "ComputeTrigger.h"
+#include <Compute/Graph/Node/ArgumentNode.h>
+#include <Compute/Graph/Node/DispatchNode.h>
+#include <Compute/Graph/Node/ResourceNode.h>
+#include <Compute/Graph/Node/TriggerNode.h>
 #include <Compute/PSO/CSPSOManager.h>
 #include <Core/Command/ICommandContext.h>
 #include <Tool/Binary/BinaryManager.h>
@@ -13,10 +17,11 @@ namespace {
 
 	// 保存形式のバージョン。形式を変えたら上げる
 	// 1: 初版 / 2: DispatchノードにsamplerIDを追加
-	constexpr uint32_t kFormatVersion = 2;
+	// 3: ノードをクラスに分け、種類の名前 + ノードごとの値(バイナリ)で保存する
+	constexpr uint32_t kFormatVersion = 3;
 	constexpr uint32_t kMinFormatVersion = 1;
-	// Dispatchの1次元あたりの上限
-	constexpr uint32_t kMaxGroupCount = 65535;
+	// バージョン2までの種類の番号
+	enum class LegacyKind : uint8_t { Trigger, Dispatch, Resource, Argument };
 
 	struct RegistryState {
 		PSO::CSPSOManager* psoManager = nullptr;
@@ -27,21 +32,6 @@ namespace {
 	RegistryState& State() {
 		static RegistryState state;
 		return state;
-	}
-
-	BufferType ToBufferType(const SlotRequest& request) {
-		switch (request.type) {
-		case SlotRequest::Type::CBV: return BufferType::CBV;
-		case SlotRequest::Type::SRV: return BufferType::SRV;
-		case SlotRequest::Type::UAV: return BufferType::UAV;
-		case SlotRequest::Type::Texture: return request.writable ? BufferType::UAV : BufferType::SRV;
-		}
-		return BufferType::CBV;
-	}
-
-	uint32_t DivideRoundUp(uint32_t value, uint32_t divisor) {
-		divisor = std::max(divisor, 1u);
-		return uint32_t((uint64_t(value) + divisor - 1) / divisor);
 	}
 
 }
@@ -60,30 +50,30 @@ void ComputeGraph::Reset() {
 	nextNodeID_ = 1;
 	viewScroll = { 0.0f, 0.0f };
 	viewZoom = 1.0f;
-	AddNode(GraphNodeKind::Trigger, { 40.0f, 80.0f });
+	AddNode<TriggerNode>({ 40.0f, 80.0f });
 	needsRefresh_ = true;
 }
 
-GraphNode& ComputeGraph::AddNode(GraphNodeKind kind, const Vector2& position) {
+GraphNode& ComputeGraph::AddNode(std::unique_ptr<GraphNode> node, const Vector2& position) {
 	GraphNodeID id = nextNodeID_++;
-	GraphNode& node = nodes_[id];
-	node.id = id;
-	node.kind = kind;
-	node.position = position;
+	node->id_ = id;
+	node->position = position;
+	GraphNode& result = *node;
+	nodes_[id] = std::move(node);
 	MarkEdited();
-	return node;
+	return result;
 }
 
 void ComputeGraph::RemoveNode(GraphNodeID id) {
 	auto it = nodes_.find(id);
-	if (it == nodes_.end() || it->second.kind == GraphNodeKind::Trigger) {
+	if (it == nodes_.end() || !it->second->CanDelete()) {
 		return;
 	}
 	// 実行順を詰める(前段 → 削除するノードの次)
-	GraphNodeID next = it->second.next;
+	GraphNodeID next = it->second->next;
 	for (auto& [otherID, other] : nodes_) {
-		if (other.next == id) {
-			other.next = next;
+		if (other->next == id) {
+			other->next = next;
 		}
 	}
 	DisconnectAll(id);
@@ -93,18 +83,18 @@ void ComputeGraph::RemoveNode(GraphNodeID id) {
 
 GraphNode* ComputeGraph::GetNode(GraphNodeID id) {
 	auto it = nodes_.find(id);
-	return it != nodes_.end() ? &it->second : nullptr;
+	return it != nodes_.end() ? it->second.get() : nullptr;
 }
 
 const GraphNode* ComputeGraph::GetNode(GraphNodeID id) const {
 	auto it = nodes_.find(id);
-	return it != nodes_.end() ? &it->second : nullptr;
+	return it != nodes_.end() ? it->second.get() : nullptr;
 }
 
 GraphNode* ComputeGraph::GetTriggerNode() {
 	for (auto& [id, node] : nodes_) {
-		if (node.kind == GraphNodeKind::Trigger) {
-			return &node;
+		if (dynamic_cast<TriggerNode*>(node.get())) {
+			return node.get();
 		}
 	}
 	return nullptr;
@@ -145,12 +135,12 @@ void ComputeGraph::RemoveLink(size_t index) {
 
 bool ComputeGraph::SetNext(GraphNodeID from, GraphNodeID to) {
 	GraphNode* fromNode = GetNode(from);
-	if (!fromNode || (fromNode->kind != GraphNodeKind::Trigger && fromNode->kind != GraphNodeKind::Dispatch)) {
+	if (!fromNode || !fromNode->HasExecOutput()) {
 		return false;
 	}
 	if (to != kInvalidNodeID) {
 		GraphNode* toNode = GetNode(to);
-		if (!toNode || toNode->kind != GraphNodeKind::Dispatch || to == from) {
+		if (!toNode || !toNode->HasExecInput() || to == from) {
 			return false;
 		}
 		// toから先をたどってfromに戻ってくるなら循環する
@@ -164,8 +154,8 @@ bool ComputeGraph::SetNext(GraphNodeID from, GraphNodeID to) {
 		}
 		// 前段は1つだけにする
 		for (auto& [id, node] : nodes_) {
-			if (node.next == to) {
-				node.next = kInvalidNodeID;
+			if (node->next == to) {
+				node->next = kInvalidNodeID;
 			}
 		}
 	}
@@ -184,12 +174,12 @@ const GraphLink* ComputeGraph::FindLink(GraphNodeID to, const GraphPinKey& pin) 
 }
 
 const GraphPin* ComputeGraph::FindPin(const GraphNode& node, const GraphPinKey& key) {
-	for (const auto& pin : node.pins) {
+	for (const auto& pin : node.GetPins()) {
 		if (pin.key.SameRegister(key)) {
 			return &pin;
 		}
 	}
-	for (const auto& pin : node.pins) {
+	for (const auto& pin : node.GetPins()) {
 		if (!key.name.empty() && pin.key.SameName(key)) {
 			return &pin;
 		}
@@ -201,8 +191,8 @@ std::vector<GraphNodeID> ComputeGraph::GetExecutionOrder() const {
 	std::vector<GraphNodeID> order;
 	const GraphNode* trigger = nullptr;
 	for (const auto& [id, node] : nodes_) {
-		if (node.kind == GraphNodeKind::Trigger) {
-			trigger = &node;
+		if (dynamic_cast<const TriggerNode*>(node.get())) {
+			trigger = node.get();
 			break;
 		}
 	}
@@ -212,58 +202,60 @@ std::vector<GraphNodeID> ComputeGraph::GetExecutionOrder() const {
 	std::set<GraphNodeID> visited;
 	for (GraphNodeID cursor = trigger->next; cursor != kInvalidNodeID && visited.insert(cursor).second;) {
 		const GraphNode* node = GetNode(cursor);
-		if (!node || node->kind != GraphNodeKind::Dispatch) {
+		if (!node || !node->HasExecInput()) {
 			break;
 		}
 		order.push_back(cursor);
-		cursor = node->next;
+		cursor = node->HasExecOutput() ? node->next : kInvalidNodeID;
 	}
 	return order;
 }
 
 bool ComputeGraph::HasNoDispatch() const {
 	for (const auto& [id, node] : nodes_) {
-		if (node.kind == GraphNodeKind::Dispatch) {
+		if (dynamic_cast<const DispatchNode*>(node.get())) {
 			return false;
 		}
 	}
 	return true;
 }
 
-GraphNodeID ComputeGraph::AppendDispatch(const std::string& shaderName, const std::string& countArgument) {
-	// 実行順の最後を探す
-	GraphNode* last = GetTriggerNode();
+GraphNodeID ComputeGraph::FindLastInOrder() {
 	std::vector<GraphNodeID> order = GetExecutionOrder();
 	if (!order.empty()) {
-		last = GetNode(order.back());
+		return order.back();
 	}
-	const Vector2 position = last ? Vector2{ last->position.x + 320.0f, last->position.y } : Vector2{ 360.0f, 80.0f };
+	GraphNode* trigger = GetTriggerNode();
+	return trigger ? trigger->GetID() : kInvalidNodeID;
+}
 
-	GraphNode& node = AddNode(GraphNodeKind::Dispatch, position);
+Vector2 ComputeGraph::NextAppendPosition(GraphNodeID last) const {
+	const GraphNode* node = GetNode(last);
+	return node ? Vector2{ node->position.x + 320.0f, node->position.y } : Vector2{ 360.0f, 80.0f };
+}
+
+GraphNodeID ComputeGraph::AppendDispatch(const std::string& shaderName, const std::string& countArgument) {
+	DispatchNode& node = AppendNode<DispatchNode>();
 	node.shaderName = shaderName;
 	if (!countArgument.empty()) {
 		node.dispatchMode = DispatchMode::ArgumentCount;
 		node.countArgument = countArgument;
 	}
-	const GraphNodeID id = node.id;
-	if (last) {
-		SetNext(last->id, id);
-	}
-	return id;
+	return node.GetID();
 }
 
 void ComputeGraph::ConnectArgument(GraphNodeID dispatch, SlotRequest::Type type, uint32_t registerIndex, const std::string& argumentName) {
-	GraphNode* target = GetNode(dispatch);
-	if (!target) {
+	if (!GetNode(dispatch)) {
 		return;
 	}
 
 	GraphNodeID source = kInvalidNodeID;
 	int argumentCount = 0;
 	for (const auto& [id, node] : nodes_) {
-		if (node.kind != GraphNodeKind::Argument) continue;
+		const ArgumentNode* argument = dynamic_cast<const ArgumentNode*>(node.get());
+		if (!argument) continue;
 		++argumentCount;
-		if (node.argumentName == argumentName) {
+		if (argument->argumentName == argumentName) {
 			source = id;
 		}
 	}
@@ -271,9 +263,9 @@ void ComputeGraph::ConnectArgument(GraphNodeID dispatch, SlotRequest::Type type,
 		// 引数ノードはTriggerの下に縦に並べる
 		const GraphNode* trigger = GetTriggerNode();
 		Vector2 position = trigger ? Vector2{ trigger->position.x, trigger->position.y + 120.0f + 70.0f * float(argumentCount) } : Vector2{ 40.0f, 200.0f };
-		GraphNode& node = AddNode(GraphNodeKind::Argument, position);
+		ArgumentNode& node = AddNode<ArgumentNode>(position);
 		node.argumentName = argumentName;
-		source = node.id;
+		source = node.GetID();
 	}
 	// 変数名はピンを作るときに付け替えられる(レジスタで照合する)
 	Connect(source, dispatch, { type, registerIndex, "" });
@@ -289,87 +281,22 @@ void ComputeGraph::MarkEdited() {
 // ============================================================
 
 void ComputeGraph::RefreshPins(GraphNode& node) {
-	if (node.kind != GraphNodeKind::Dispatch) {
-		return;
-	}
-
-	node.pins.clear();
-	node.useBindlessTexture = false;
-	node.useSampler = false;
-	node.shaderValid = false;
-	node.shaderError.clear();
-	node.numThreads[0] = node.numThreads[1] = node.numThreads[2] = 1;
-
-	if (node.shaderName.empty()) {
-		node.shaderError = "シェーダーが設定されていません";
-		return;
-	}
-	PSO::CSPSOManager* psoManager = ComputeGraphRegistry::GetPSOManager();
-	const ShaderReflectionData* reflection = psoManager ? psoManager->GetReflection(node.shaderName) : nullptr;
-	if (!reflection) {
-		node.shaderError = "シェーダーを読み込めません: " + node.shaderName;
-		return;
-	}
-	node.shaderValid = true;
-	for (int i = 0; i < 3; ++i) {
-		node.numThreads[i] = std::max(reflection->threadGroupSize[i], 1u);
-	}
-
-	auto addBuffers = [&](const std::vector<ShaderBufferBinding>& bindings, BufferType bufferType) {
-		for (const auto& binding : bindings) {
-			if (binding.space != 0) {
-				// ルートシグネチャが合わなくなるので、このノードは実行しない
-				node.shaderValid = false;
-				node.shaderError = std::format("space{}のレジスタ({})には対応していません", binding.space, binding.name);
-				continue;
-			}
-			GraphPin pin;
-			pin.request = SlotRequest::FromBuffer(bufferType, binding);
-			pin.key = { pin.request.type, binding.registerIndex, binding.name };
-			node.pins.push_back(pin);
-		}
-		};
-	addBuffers(reflection->cbvs, BufferType::CBV);
-	addBuffers(reflection->srvs, BufferType::SRV);
-	addBuffers(reflection->uavs, BufferType::UAV);
-
-	for (const auto& binding : reflection->textures) {
-		// 上限なしの配列 (Texture2D tex[]) はバインドレス(t8~)で参照する
-		if (binding.count == 0) {
-			node.useBindlessTexture = true;
-			continue;
-		}
-		if (binding.space != 0 || binding.count != 1) {
-			node.shaderValid = false;
-			node.shaderError = std::format("テクスチャ配列・space指定({})には対応していません", binding.name);
-			continue;
-		}
-		GraphPin pin;
-		pin.request = SlotRequest::FromTexture(binding);
-		pin.key = { pin.request.type, binding.registerIndex, binding.name };
-		node.pins.push_back(pin);
-	}
-	node.useSampler = !reflection->samplers.empty();
+	node.RefreshPins();
 
 	// リンクのキーを新しいピンに付け替える(変数名だけ変わった、レジスタだけ変わったなど)
 	for (auto& link : links_) {
-		if (link.to != node.id) {
+		if (link.to != node.GetID()) {
 			continue;
 		}
 		if (const GraphPin* pin = FindPin(node, link.pin)) {
 			link.pin = pin->key;
 		}
 	}
-	if (node.dispatchMode == DispatchMode::ResourceCount) {
-		if (const GraphPin* pin = FindPin(node, node.countPin)) {
-			node.countPin = pin->key;
-		}
-	}
 }
 
 void ComputeGraph::RefreshAllPins() {
 	for (auto& [id, node] : nodes_) {
-		RefreshPins(node);
+		RefreshPins(*node);
 	}
 	needsRefresh_ = false;
 }
@@ -379,95 +306,21 @@ void ComputeGraph::RefreshAllPins() {
 // ============================================================
 
 void ComputeGraph::SetStatus(GraphNode& node, const std::string& status) {
-	if (node.status != status && !status.empty()) {
-		logger_->warn("ComputeGraph \"{}\" ノード{} ({}): {}", name_, node.id, node.shaderName, status);
+	if (node.status_ != status && !status.empty()) {
+		logger_->warn("ComputeGraph \"{}\" ノード{} ({}): {}", name_, node.GetID(), node.GetTypeName(), status);
 	}
-	node.status = status;
+	node.status_ = status;
 }
 
-GPUBuffer* ComputeGraph::ResolveSource(GraphNode& node, const ComputeArguments& arguments) {
-	if (node.kind == GraphNodeKind::Argument) {
-		auto it = arguments.buffers.find(node.argumentName);
-		return it != arguments.buffers.end() ? it->second : nullptr;
-	}
-	if (node.kind != GraphNodeKind::Resource) {
-		return nullptr;
-	}
-
-	GPUBuffer* buffer = ResourceRegistry::Resolve(node.resource);
-	if (buffer) {
-		return buffer;
-	}
-	// 削除された・まだ作られていない・読み込んだ直後でIDがない → 名前で探し直す(リソースが増減したときだけ)
-	const uint32_t generation = ResourceRegistry::GetGeneration();
-	if (node.resolveGeneration != generation && !node.resourceName.empty()) {
-		node.resolveGeneration = generation;
-		ResourceRef found = ResourceRegistry::FindByPersistentName(node.resource.source, node.resourceName);
-		if (!found.IsNone()) {
-			node.resource = found;
-			buffer = ResourceRegistry::Resolve(found);
-		}
-	}
-	return buffer;
-}
-
-GPUBuffer* ComputeGraph::ResolvePin(GraphNode& node, const GraphPinKey& key, bool writable, const ComputeArguments& arguments, GraphNode** outSource) {
+GPUBuffer* ComputeGraph::ResolvePin(const GraphNode& node, const GraphPinKey& key, bool writable, const ComputeArguments& arguments, GraphNode** outSource) {
 	if (outSource) *outSource = nullptr;
-	if (const GraphLink* link = FindLink(node.id, key)) {
+	if (const GraphLink* link = FindLink(node.GetID(), key)) {
 		GraphNode* source = GetNode(link->from);
 		if (outSource) *outSource = source;
-		return source ? ResolveSource(*source, arguments) : nullptr;
+		return source ? source->ResolveSource(arguments) : nullptr;
 	}
 	const DefaultBinding* binding = arguments.FindDefault(key, writable);
 	return binding ? binding->buffer : nullptr;
-}
-
-void ComputeGraph::ComputeGroupCount(GraphNode& node, const ComputeArguments& arguments, uint32_t outGroups[3], int* outClampedAxis) {
-	outGroups[0] = outGroups[1] = outGroups[2] = 0;
-	if (outClampedAxis) *outClampedAxis = -1;
-
-	uint32_t threads[3] = { 0, 1, 1 };
-	switch (node.dispatchMode) {
-	case DispatchMode::Groups:
-		for (int i = 0; i < 3; ++i) {
-			outGroups[i] = node.dispatchSize[i];
-		}
-		break;
-	case DispatchMode::Threads:
-		for (int i = 0; i < 3; ++i) {
-			threads[i] = node.dispatchSize[i];
-		}
-		break;
-	case DispatchMode::ResourceCount:
-	{
-		const GraphPin* pin = FindPin(node, node.countPin);
-		if (GPUBuffer* buffer = ResolvePin(node, node.countPin, pin && pin->request.writable, arguments)) {
-			threads[0] = buffer->GetNum();
-		}
-		break;
-	}
-	case DispatchMode::ArgumentCount:
-	{
-		auto it = arguments.counts.find(node.countArgument);
-		if (it != arguments.counts.end()) {
-			threads[0] = it->second;
-		}
-		break;
-	}
-	}
-
-	if (node.dispatchMode != DispatchMode::Groups) {
-		for (int i = 0; i < 3; ++i) {
-			outGroups[i] = DivideRoundUp(threads[i], node.numThreads[i]);
-		}
-	}
-	for (int i = 0; i < 3; ++i) {
-		if (outGroups[i] > kMaxGroupCount) {
-			// 上限を超えた分は実行されない。シェーダー側でYに分けた通し番号を扱えないことが多いので、自動では分けずに警告する
-			if (outClampedAxis && *outClampedAxis < 0) *outClampedAxis = i;
-			outGroups[i] = kMaxGroupCount;
-		}
-	}
 }
 
 void ComputeGraph::Execute(ICommandContext* context, const ComputeArguments& arguments) {
@@ -475,80 +328,125 @@ void ComputeGraph::Execute(ICommandContext* context, const ComputeArguments& arg
 		RefreshAllPins();
 	}
 
+	std::vector<GraphNode*> order;
 	for (GraphNodeID id : GetExecutionOrder()) {
-		GraphNode& node = nodes_.at(id);
-		if (!node.enabled) {
-			continue;
-		}
-		if (!node.shaderValid) {
-			SetStatus(node, node.shaderError);
-			continue;
-		}
+		order.push_back(GetNode(id));
+	}
+	GraphExecution execution(*this, context, arguments, std::move(order));
+	execution.Run();
+}
 
-		if (!node.computeObject) {
-			node.computeObject = std::make_unique<ComputeObject>(name_ + "/" + std::to_string(node.id));
-			node.computeObject->Initialize();
-		}
-		ComputeObject* object = node.computeObject.get();
-		object->ResetGPUBuffers();
-		object->SetShader(node.shaderName);
+// ============================================================
+// GraphExecution
+// ============================================================
 
-		// ピンの割り当て(リンクがなければ既定のバッファ)
-		std::string problem;
-		for (const auto& pin : node.pins) {
-			GraphNode* source = nullptr;
-			GPUBuffer* buffer = ResolvePin(node, pin.key, pin.request.writable, arguments, &source);
-			if (!buffer) {
-				if (!source) {
-					problem = "未接続: " + pin.request.label;
-				} else {
-					problem = source->kind == GraphNodeKind::Argument
-						? std::format("引数 \"{}\" がBindされていません ({})", source->argumentName, pin.request.label)
-						: std::format("リソース \"{}\" が見つかりません ({})", source->resourceName, pin.request.label);
-				}
-				break;
-			}
-			if (!ResourceRegistry::CanBindBuffer(buffer, pin.request)) {
-				problem = "割り当てられない種類・サイズです: " + pin.request.label;
-				break;
-			}
-			object->SetGPUBuffer(ToBufferType(pin.request), int(pin.key.registerIndex), buffer);
+GraphExecution::GraphExecution(ComputeGraph& graph, ICommandContext* context, const ComputeArguments& arguments, std::vector<GraphNode*> order)
+	: graph_(graph), context_(context), arguments_(arguments), order_(std::move(order)) {
+	// ブロックの始まりと終わりの対応を取る(内側から)
+	matches_.assign(order_.size(), npos);
+	std::vector<size_t> open;
+	for (size_t i = 0; i < order_.size(); ++i) {
+		if (order_[i]->OpensBlock()) {
+			open.push_back(i);
+		} else if (order_[i]->ClosesBlock() && !open.empty()) {
+			matches_[i] = open.back();
+			matches_[open.back()] = i;
+			open.pop_back();
 		}
-		if (!problem.empty()) {
-			SetStatus(node, problem);
-			continue;
-		}
+	}
+}
 
-		uint32_t groups[3];
-		int clampedAxis = -1;
-		ComputeGroupCount(node, arguments, groups, &clampedAxis);
-		if (groups[0] == 0 || groups[1] == 0 || groups[2] == 0) {
-			// 数が0のときは実行しないだけ(エラーではない)
-			node.status.clear();
-			continue;
-		}
+void GraphExecution::MarkExecuted(GraphNode& node) {
+	node.lastExecuteFrame_ = GPUBuffer::GetCurrentFrame();
+}
 
-		object->SetUseTexture(node.useBindlessTexture);
-		uint32_t samplerID = node.samplerID != 0 ? node.samplerID : uint32_t(PSO::SamplerID::Default);
-		object->SetSamplerID((node.useSampler || node.useBindlessTexture) ? samplerID : 0u);
-		object->SetThreadGroupSize(int(groups[0]), int(groups[1]), int(groups[2]));
-		object->Execute(context);
-
-		if (clampedAxis >= 0) {
-			// 実行はするが、上限を超えた分のスレッドは実行されていない
-			static constexpr const char* kAxisName[3] = { "X", "Y", "Z" };
-			SetStatus(node, std::format("{}のスレッドグループ数が上限({})を超えたため、超えた分は実行されていません (numthreads {}={})",
-				kAxisName[clampedAxis], kMaxGroupCount, kAxisName[clampedAxis], node.numThreads[clampedAxis]));
-		} else {
-			node.status.clear();
+void GraphExecution::Run() {
+	uint32_t steps = 0;
+	for (current_ = 0; current_ < order_.size();) {
+		if (++steps > kMaxSteps) {
+			graph_.SetStatus(*order_[current_], std::format("1回の実行で{}ノードを超えたため打ち切りました", kMaxSteps));
+			break;
 		}
-		node.lastExecuteFrame = GPUBuffer::GetCurrentFrame();
+		next_ = current_ + 1;
+		GraphNode& node = *order_[current_];
+		if (node.IsEnabled()) {
+			node.Execute(*this);
+		}
+		current_ = next_;
 	}
 }
 
 // ============================================================
 // 保存
 // ============================================================
+
+std::unique_ptr<GraphNode> ComputeGraph::LoadLegacyNode(BinaryManager& bin, uint32_t version) {
+	// バージョン2までは、種類に関係なく全項目が同じ並びで入っている
+	uint8_t kind = 0;
+	GraphNodeID id = kInvalidNodeID;
+	Vector2 position;
+	GraphNodeID next = kInvalidNodeID;
+	bin.Reverse(kind);
+	bin.Reverse(id);
+	bin.Reverse(position);
+	bin.Reverse(next);
+
+	auto dispatch = std::make_unique<DispatchNode>();
+	bin.Reverse(dispatch->shaderName);
+	bin.Reverse(dispatch->enabled);
+	uint8_t mode = 0;
+	bin.Reverse(mode);
+	dispatch->dispatchMode = DispatchMode(mode);
+	for (int axis = 0; axis < 3; ++axis) {
+		bin.Reverse(dispatch->dispatchSize[axis]);
+	}
+	uint8_t countPinType = 0;
+	bin.Reverse(countPinType);
+	dispatch->countPin.type = SlotRequest::Type(countPinType);
+	bin.Reverse(dispatch->countPin.registerIndex);
+	bin.Reverse(dispatch->countPin.name);
+	bin.Reverse(dispatch->countArgument);
+	uint8_t source = 0;
+	std::string resourceName;
+	std::string argumentName;
+	bin.Reverse(source);
+	bin.Reverse(resourceName);
+	bin.Reverse(argumentName);
+	// v2 で samplerID を追加
+	if (version >= 2) {
+		bin.Reverse(dispatch->samplerID);
+	}
+
+	std::unique_ptr<GraphNode> node;
+	switch (LegacyKind(kind)) {
+	case LegacyKind::Trigger:
+		node = std::make_unique<TriggerNode>();
+		break;
+	case LegacyKind::Dispatch:
+		node = std::move(dispatch);
+		break;
+	case LegacyKind::Resource:
+	{
+		auto resource = std::make_unique<ResourceNode>();
+		resource->SetResourceName(ResourceRef::Source(source), resourceName);
+		node = std::move(resource);
+		break;
+	}
+	case LegacyKind::Argument:
+	{
+		auto argument = std::make_unique<ArgumentNode>();
+		argument->argumentName = argumentName;
+		node = std::move(argument);
+		break;
+	}
+	default:
+		return nullptr;
+	}
+	node->id_ = id;
+	node->position = position;
+	node->next = next;
+	return node;
+}
 
 bool ComputeGraph::Load() {
 	BinaryManager bin;
@@ -563,6 +461,7 @@ bool ComputeGraph::Load() {
 		return false;
 	}
 
+	// 並び: バージョン → 表示状態 → ノード → リンク。Saveと順番を揃えること
 	nodes_.clear();
 	links_.clear();
 
@@ -573,38 +472,45 @@ bool ComputeGraph::Load() {
 	uint32_t nodeCount = 0;
 	bin.Reverse(nodeCount);
 	for (uint32_t i = 0; i < nodeCount && !bin.IsFailed(); ++i) {
-		uint8_t kind = 0;
+		if (version < 3) {
+			if (auto node = LoadLegacyNode(bin, version)) {
+				const GraphNodeID id = node->GetID();
+				nodes_[id] = std::move(node);
+			}
+			continue;
+		}
+
+		// 種類の名前 → 共通の値 → ノードごとの値(1つの文字列にまとめてある)
+		std::string typeName;
 		GraphNodeID id = kInvalidNodeID;
-		bin.Reverse(kind);
+		Vector2 position;
+		GraphNodeID next = kInvalidNodeID;
+		std::string payload;
+		bin.Reverse(typeName);
 		bin.Reverse(id);
-		GraphNode& node = nodes_[id];
-		node.id = id;
-		node.kind = GraphNodeKind(kind);
-		bin.Reverse(node.position);
-		bin.Reverse(node.next);
-		bin.Reverse(node.shaderName);
-		bin.Reverse(node.enabled);
-		uint8_t mode = 0;
-		bin.Reverse(mode);
-		node.dispatchMode = DispatchMode(mode);
-		for (int axis = 0; axis < 3; ++axis) {
-			bin.Reverse(node.dispatchSize[axis]);
+		bin.Reverse(position);
+		bin.Reverse(next);
+		bin.Reverse(payload);
+		if (bin.IsFailed()) {
+			break;
 		}
-		uint8_t countPinType = 0;
-		bin.Reverse(countPinType);
-		node.countPin.type = SlotRequest::Type(countPinType);
-		bin.Reverse(node.countPin.registerIndex);
-		bin.Reverse(node.countPin.name);
-		bin.Reverse(node.countArgument);
-		uint8_t source = 0;
-		bin.Reverse(source);
-		node.resource = {};
-		node.resource.source = ResourceRef::Source(source);
-		bin.Reverse(node.resourceName);
-		bin.Reverse(node.argumentName);
-		if (version >= 2) {
-			bin.Reverse(node.samplerID);
+
+		std::unique_ptr<GraphNode> node = GraphNodeRegistry::Create(typeName);
+		if (!node) {
+			// 種類がなくなった・名前が変わった → そのノードだけ読み飛ばす
+			logger_->warn("ComputeGraph \"{}\": 知らない種類のノード \"{}\" を読み飛ばしました (ID {})", name_, typeName, id);
+			continue;
 		}
+		BinaryManager payloadBin;
+		payloadBin.BootRawData(payload);
+		node->Load(payloadBin);
+		if (payloadBin.IsFailed()) {
+			logger_->warn("ComputeGraph \"{}\": ノード{} ({}) の値の一部を読めませんでした", name_, id, typeName);
+		}
+		node->id_ = id;
+		node->position = position;
+		node->next = next;
+		nodes_[id] = std::move(node);
 	}
 
 	uint32_t linkCount = 0;
@@ -628,12 +534,15 @@ bool ComputeGraph::Load() {
 		return false;
 	}
 
-	// Resourceノードは名前で探す(IDは起動ごとに変わる)
+	// 読み飛ばしたノードを指す実行順・リンクを外す
 	for (auto& [id, node] : nodes_) {
-		if (node.kind == GraphNodeKind::Resource) {
-			node.resource.id = -1;
-			node.resolveGeneration = UINT32_MAX;
+		if (node->next != kInvalidNodeID && !GetNode(node->next)) {
+			node->next = kInvalidNodeID;
 		}
+	}
+	std::erase_if(links_, [&](const GraphLink& link) { return !GetNode(link.from) || !GetNode(link.to); });
+	for (const auto& [id, node] : nodes_) {
+		nextNodeID_ = std::max(nextNodeID_, id + 1);
 	}
 
 	unsaved_ = false;
@@ -649,32 +558,14 @@ void ComputeGraph::Save() {
 	bin.Register(viewZoom);
 
 	bin.Register(uint32_t(nodes_.size()));
-	for (auto& [id, node] : nodes_) {
-		// 名前が変わっていても今の名前で保存する
-		if (node.kind == GraphNodeKind::Resource) {
-			std::string current = ResourceRegistry::GetPersistentName(node.resource);
-			if (!current.empty()) {
-				node.resourceName = current;
-			}
-		}
-		bin.Register(uint8_t(node.kind));
-		bin.Register(node.id);
-		bin.Register(node.position);
-		bin.Register(node.next);
-		bin.Register(node.shaderName);
-		bin.Register(node.enabled);
-		bin.Register(uint8_t(node.dispatchMode));
-		for (int axis = 0; axis < 3; ++axis) {
-			bin.Register(node.dispatchSize[axis]);
-		}
-		bin.Register(uint8_t(node.countPin.type));
-		bin.Register(node.countPin.registerIndex);
-		bin.Register(node.countPin.name);
-		bin.Register(node.countArgument);
-		bin.Register(uint8_t(node.resource.source));
-		bin.Register(node.resourceName);
-		bin.Register(node.argumentName);
-		bin.Register(node.samplerID);
+	for (const auto& [id, node] : nodes_) {
+		BinaryManager payload;
+		node->Save(payload);
+		bin.Register(std::string(node->GetTypeName()));
+		bin.Register(node->GetID());
+		bin.Register(node->position);
+		bin.Register(node->next);
+		bin.Register(payload.GetOutputRawData());
 	}
 
 	bin.Register(uint32_t(links_.size()));

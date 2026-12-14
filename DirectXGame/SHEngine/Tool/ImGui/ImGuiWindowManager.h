@@ -5,6 +5,7 @@
 #include <functional>
 #include <vector>
 
+// @brief ImGuiの調整項目をグループごとにまとめ、ウィンドウとして表示する
 class ImGuiWindowManager {
 public:
 

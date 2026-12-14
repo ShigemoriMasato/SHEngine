@@ -18,6 +18,7 @@ bool SHEngine::PSO::ManagerMSType::SetPSO(const ConfigMSType& config, ID3D12Grap
 		if (!config.as.empty()) {
 			as = shelfManager_->GetShaderBytecode(ShaderType::AMPLIFICATION_SHADER, config.as);
 			if (as.BytecodeLength == 0) {
+				// 失敗したものは nullptr を入れておき、ResetShader するまで作り直さない
 				psoMap_[config] = nullptr;
 				return false;
 			}
@@ -47,6 +48,7 @@ bool SHEngine::PSO::ManagerMSType::SetPSO(const ConfigMSType& config, ID3D12Grap
 		desc.Quality = 0;
 		psoStream.sampleDesc = CD3DX12_PIPELINE_STATE_STREAM_SAMPLE_DESC(desc);
 		D3D12_RT_FORMAT_ARRAY rtvFormats = {};
+		// 8 = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT
 		for (int i = 0; i < 8; ++i) {
 			rtvFormats.RTFormats[i] = config.rtvFormats[i];
 		}

@@ -24,19 +24,22 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, cubeParticle_(kCubeParticleCount, true, gameContainer_)
 	// 同じ親を渡すと中のコンテナ(Pool)が共有されてしまうため、専用の子コンテナを渡す
 	, planeParticle_(kPlaneParticleCount, false, gameContainer_->CreateChild("PlaneParticle"))
+	, fieldParticle_(StartScenery::kParticleCount, false, gameContainer_->CreateChild("FieldParticle"))
 	, interactAreaRenderer_(&cubeParticle_) {
 	cubeParticle_.Initialize(computeContext_);
 	planeParticle_.Initialize(computeContext_);
+	fieldParticle_.Initialize(computeContext_);
 	planeParticle_.SetMeshShader("Mesh/Particle/Plane.MS.hlsl");
 	const ModelData* sphere = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Sphere);
 	moveLimit_.Initialize(sphere, &player_.GetPosition());
 	areaTrigger_.Initialize(sphere, &player_.GetPosition());
-	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_,
+	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_, &fieldParticle_,
 		computeContext_, bezierEditor_, engine_->GetTextureManager(),
 		pathProfileEditor_, gameContainer_,
 		&moveLimit_, &areaTrigger_, &interactArea_);
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	planeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
+	fieldParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 }
 
 SpaceGame::~SpaceGame() {
@@ -50,7 +53,9 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	// モデルの設定(テスト用の球を白で描く)
 	SHEngine::ModelManager* modelManager = engine_->GetModelManager();
 	const ModelData* sphere = modelManager->GetModelData(SHEngine::TestModel::Sphere);
-	playerRenderer_.Initialize(sphere, 1);
+
+	playerRenderer_ = std::make_unique<InstancedModelRenderer>(sphere, 1);
+	playerRenderer_->Initialize();
 	playerInstances_.resize(1);
 	guideGrid_.Initialize(sphere, gameContainer_);
 
@@ -66,6 +71,7 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
+	fieldParticle_.SetCamera(cameraController_.GetCamera());
 
 	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
 
@@ -101,6 +107,7 @@ void SpaceGame::RegisterMoveLimitGroups() {
 
 void SpaceGame::RegisterAreaTriggers() {
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kTitle);
+	areaTrigger_.RegisterTrigger(AreaTriggerName::kStartTrain);
 }
 
 void SpaceGame::RegisterInteractAreas() {
@@ -143,8 +150,10 @@ void SpaceGame::Update(float deltaTime) {
 	// パーティクル(Requestされたグラフ -> UpdateGraph の順に Compute へ積む)
 	cubeParticle_.Update(computeContext_);
 	planeParticle_.Update(computeContext_);
+	fieldParticle_.Update(computeContext_);
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
+	fieldParticle_.SetCamera(cameraController_.GetCamera());
 
 	UpdateRenderers();
 }
@@ -152,6 +161,7 @@ void SpaceGame::Update(float deltaTime) {
 void SpaceGame::DrawParticle() {
 	cubeParticle_.Draw(directContext_);
 	planeParticle_.Draw(directContext_);
+	fieldParticle_.Draw(directContext_);
 }
 
 void SpaceGame::Draw() {
@@ -160,7 +170,7 @@ void SpaceGame::Draw() {
 	guideGrid_.Draw(directContext_, camera);
 	moveLimit_.Draw(directContext_, camera);
 	areaTrigger_.Draw(directContext_, camera);
-	playerRenderer_.Draw(directContext_, camera);
+	playerRenderer_->Draw(directContext_, camera);
 }
 
 void SpaceGame::DrawViewportImGui() {
@@ -259,12 +269,12 @@ Vector2 SpaceGame::ToWorldMove(const Vector2& move) const {
 void SpaceGame::UpdateRenderers() {
 	// プレイヤー: 描画半径 = config.radius になるようモデルの実寸からスケールする
 	{
-		const float scale = player_.GetRadius() / playerRenderer_.GetModelRadius();
+		const float scale = player_.GetRadius() / playerRenderer_->GetModelRadius();
 		ModelInstance& instance = playerInstances_.front();
 		instance.world = Matrix::MakeScaleTranslationMatrix(scale, player_.GetPosition());
 		instance.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
-		playerRenderer_.SetInstances(playerInstances_);
+		playerRenderer_->SetInstances(playerInstances_);
 	}
 
 	// 目印の格子はプレイヤーを中心に並べ直す

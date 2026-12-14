@@ -17,6 +17,7 @@ namespace SHEngine::Screen {
 
 		~WindowsAPI();
 
+		/// @brief ウィンドウの作成に使う設定
 		struct WindowDesc {
 			int width;					///< ウィンドウの幅
 			int height;					///< ウィンドウの高さ
@@ -25,6 +26,7 @@ namespace SHEngine::Screen {
 		};
 		void Initialize(WindowDesc& desc, HINSTANCE hInstance);
 
+		/// @brief Windowsから呼ばれるウィンドウプロシージャ
 		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 		bool IsCloseButtonPushed() const { return isPushCloseButton_; }

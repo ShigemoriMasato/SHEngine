@@ -2,6 +2,7 @@
 #include <SHEngine.h>
 #include <Render/Renderer.h>
 
+// ポストエフェクト用の中間リソースを持ち、入力と出力を交互に入れ替えながらエフェクトをかける
 class PostEffectContext {
 public:
 
@@ -45,6 +46,7 @@ public:// PostEffectで使用する関数群
 	SHEngine::Renderer* GetRenderer() const { return renderer_.get(); };
 	DCC* GetDCC() const { return engine_->GetDirectCommandContext(); }
 
+	// 入力と出力を入れ替える。エフェクトを1つかけるごとに呼ぶ
 	void Toggle() { std::swap(source_, destination_); }
 	
 private:
