@@ -177,6 +177,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="GameEngine\AreaTrigger\AreaTriggerVolume.cpp" />
     <ClCompile Include="GameEngine\InteractArea\InteractAreaRenderer.cpp" />
     <ClCompile Include="GameEngine\InteractArea\InteractAreaSystem.cpp" />
+    <ClCompile Include="GameEngine\Fog\FogSystem.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Camera\CameraProfile.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\StartPoint\StartPoint.cpp" />
@@ -200,6 +201,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Scene\SceneManager.cpp" />
     <ClCompile Include="AppSource\Test\TestScene.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\TutorialMessage.cpp" />
     <ClInclude Include="GameEngine\Render\InstancedModelRenderer.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.h" />
     <ClInclude Include="AppSource\Common\DeltaTime\DeltaTimeManager.h" />
@@ -219,6 +221,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="GameEngine\AreaTrigger\AreaTriggerVolume.h" />
     <ClInclude Include="GameEngine\InteractArea\InteractAreaRenderer.h" />
     <ClInclude Include="GameEngine\InteractArea\InteractAreaSystem.h" />
+    <ClInclude Include="GameEngine\Fog\FogSystem.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Common\InteractAreaNames.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\SpaceCameraController.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Camera\CameraProfile.h" />
@@ -247,6 +250,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Scene\SceneManager.h" />
     <ClInclude Include="AppSource\Test\TestScene.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\TutorialMessage.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>

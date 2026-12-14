@@ -37,7 +37,6 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planePartic
 	// 旧来の壁の更新グラフ。毎フレームの更新は BreakUpdate に置き換えた
 	wallUpdate_ = emitter_->CreateTrigger("Wall");
 	brokenTrigger_ = emitter_->CreateTrigger("Broken");
-	roadUpdate_ = emitter_->CreateTrigger("Road");
 	breakResetTrigger_ = emitter_->CreateTrigger("BreakReset");
 	breakInteractTrigger_ = emitter_->CreateTrigger("BreakInteract");
 	breakUpdateTrigger_ = emitter_->SetUpdateGraph("BreakUpdate");

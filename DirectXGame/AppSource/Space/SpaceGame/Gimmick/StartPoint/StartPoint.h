@@ -200,7 +200,6 @@ private:
 	SHEngine::ComputeTrigger* initializeTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* wallUpdate_ = nullptr;
 	SHEngine::ComputeTrigger* brokenTrigger_ = nullptr;
-	SHEngine::ComputeTrigger* roadUpdate_ = nullptr;
 	SHEngine::ComputeTrigger* breakResetTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* breakInteractTrigger_ = nullptr;
 	SHEngine::ComputeTrigger* breakUpdateTrigger_ = nullptr;
