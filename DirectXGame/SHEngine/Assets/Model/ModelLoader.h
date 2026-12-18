@@ -19,7 +19,11 @@ namespace ModelLoader {
 	std::vector<uint32_t> LoadIndices(const aiMesh* ai_mesh);
 	std::vector<Primitive> LoadPrimitives(const aiMesh* ai_mesh);
 
-	std::vector<Material> LoadMaterials(const aiScene* scene, std::string directoryPath, SHEngine::TextureManager* textureManager);
+	/// @brief マテリアルを取り出す。テクスチャはパスだけで、読み込みは ResolveTextures で行う
+	std::vector<Material> LoadMaterials(const aiScene* scene);
+	/// @brief マテリアルのテクスチャを読み込み、番号を設定する
+	/// @param directoryPath モデルのフォルダ(Assets/以下のパス)
+	void ResolveTextures(std::vector<Material>& materials, const std::string& directoryPath, SHEngine::TextureManager* textureManager);
 	std::vector<uint32_t> LoadMaterialIndices(const aiMesh* ai_mesh);
 
 	/// @brief ボーンを持つノードからSkeletonを作り、逆バインド行列を設定する

@@ -60,6 +60,10 @@ struct Material {
 
     int textureIndex = -1;
     int normalTexture = -1;
+
+    // モデルファイルに書かれているテクスチャのパス。指定が無ければ空
+    std::string texturePath;
+    std::string normalTexturePath;
 };
 
 /// @brief スキニング用の関節。対応するノードと逆バインド行列を持つ
