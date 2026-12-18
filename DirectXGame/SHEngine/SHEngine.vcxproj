@@ -102,8 +102,10 @@
     </ClCompile>
   </ItemDefinitionGroup>  <ItemGroup>
     <ClCompile Include="Assets\Audio\AudioEngine.cpp" />
+    <ClCompile Include="Assets\Audio\AudioVoice.cpp" />
     <ClCompile Include="Assets\Audio\Data\AudioClip.cpp" />
     <ClCompile Include="Assets\Audio\Sound.cpp" />
+    <ClCompile Include="Assets\Audio\VoiceState.cpp" />
     <ClCompile Include="Assets\Fonts\FontLoader.cpp" />
     <ClCompile Include="Assets\Model\ModelLoader.cpp" />
     <ClCompile Include="Assets\Model\ModelManager.cpp" />
@@ -212,9 +214,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Assets\Audio\AudioEngine.h" />
+    <ClInclude Include="Assets\Audio\AudioVoice.h" />
     <ClInclude Include="Assets\Audio\Data\AudioClip.h" />
     <ClInclude Include="Assets\Audio\Sound.h" />
     <ClInclude Include="Assets\Audio\SoundTypes.h" />
+    <ClInclude Include="Assets\Audio\VoiceState.h" />
     <ClInclude Include="Assets\Fonts\FontLoader.h" />
     <ClInclude Include="Assets\Model\ModelData.h" />
     <ClInclude Include="Assets\Model\ModelLoader.h" />

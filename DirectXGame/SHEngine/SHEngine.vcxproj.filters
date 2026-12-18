@@ -81,6 +81,8 @@
     <Filter Include="Tool">
       <UniqueIdentifier>{a9e40c19-bc0c-492d-afcd-b317f4505ff2}</UniqueIdentifier>
     </Filter>
+      <UniqueIdentifier>{0c5e8f5b-6a0e-4c0b-9a51-5d6b7b1f3e27}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Tool\AnimationModel">
       <UniqueIdentifier>{30718ea2-a1e9-48d2-bf5a-b6b6c2067457}</UniqueIdentifier>
     </Filter>
@@ -148,8 +150,10 @@
   <ItemGroup>
     <ClCompile Include="SHEngine.cpp" />
     <ClCompile Include="Assets\Audio\AudioEngine.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\AudioVoice.cpp"><Filter>Assets\Audio</Filter></ClCompile>
     <ClCompile Include="Assets\Audio\Data\AudioClip.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
     <ClCompile Include="Assets\Audio\Sound.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\VoiceState.cpp"><Filter>Assets\Audio</Filter></ClCompile>
     <ClCompile Include="Assets\Fonts\FontLoader.cpp"><Filter>Assets\Fonts</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelLoader.cpp"><Filter>Assets\Model</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelManager.cpp"><Filter>Assets\Model</Filter></ClCompile>
@@ -258,9 +262,11 @@
   <ItemGroup>
     <ClInclude Include="SHEngine.h" />
     <ClInclude Include="Assets\Audio\AudioEngine.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\AudioVoice.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\Data\AudioClip.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\Sound.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\SoundTypes.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\VoiceState.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Fonts\FontLoader.h"><Filter>Assets\Fonts</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelData.h"><Filter>Assets\Model</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelLoader.h"><Filter>Assets\Model</Filter></ClInclude>
