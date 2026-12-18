@@ -1,6 +1,7 @@
 #include "ImGuiWrapper.h"
 #include <imgui/imgui_impl_dx12.h>
 #include <imgui/imgui_impl_win32.h>
+#include <Tool/AssetFile/AssetFile.h>
 #include <filesystem>
 
 using namespace SHEngine;
@@ -24,7 +25,16 @@ void ImGuiWrapper::Initialize(DXDevice* device, DirectCommandContext* directCont
 
 	ImGui_ImplWin32_Init(window->GetHwnd());
 	std::filesystem::create_directory("Assets/ImGui"); // ini用ディレクトリを作成
-	io.Fonts->AddFontFromFileTTF("Assets/.EngineResource/Fonts/MPLUS1p-Medium.ttf", 17.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+
+	// 読めなければ、ImGuiの標準フォント(英数字のみ)が使われる
+	const std::string fontPath = "Assets/.EngineResource/Fonts/MPLUS1p-Medium.ttf";
+	if (AssetFile::Load(fontPath, fontBytes_)) {
+		ImFontConfig fontConfig;
+		fontConfig.FontDataOwnedByAtlas = false; // fontBytes_の解放をImGuiにさせない
+		io.Fonts->AddFontFromMemoryTTF(fontBytes_.data(), static_cast<int>(fontBytes_.size()), 17.0f, &fontConfig, io.Fonts->GetGlyphRangesJapanese());
+	} else {
+		logger_->error("Failed to read \"{}\"", fontPath);
+	}
 	
 	ImGui_ImplDX12_InitInfo initInfo;
 	initInfo.Device = device->GetDevice();

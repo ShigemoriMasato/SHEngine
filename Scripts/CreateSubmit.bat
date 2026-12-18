@@ -3,7 +3,12 @@ setlocal
 set "REPO_ROOT=%~dp0.."
 set "SUBMIT_DIR=%~dp0ForSubmit"
 
-rmdir /s /q "ForSubmit"
+rem 前回の提出物が残っていると混ざるので、先に消す
+if exist "%SUBMIT_DIR%" rmdir /s /q "%SUBMIT_DIR%"
+if exist "%SUBMIT_DIR%" (
+    echo 前回の提出用フォルダを削除できません。中のファイルを開いていないか確認してください。
+    goto :error
+)
 
 echo [1/6] Release ビルドと実行ファイルのコピー...
 powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\BuildForSubmit.ps1"
@@ -35,22 +40,21 @@ if not exist "%SUBMIT_DIR%" mkdir "%SUBMIT_DIR%"
 copy /Y "%VCOMP_DLL%" "%SUBMIT_DIR%\vcomp140.dll" >nul
 if errorlevel 1 goto :error
 
-echo [3/6] Assets をコピー...
-if not exist "%SUBMIT_DIR%\Assets" mkdir "%SUBMIT_DIR%\Assets"
-xcopy "%REPO_ROOT%\DirectXGame\Assets\*" "%SUBMIT_DIR%\Assets\" /E /I /Y /Q
+echo [3/6] Compiled が最新か確認...
+powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\CheckCompiled.ps1"
 if errorlevel 1 goto :error
 
 echo [4/6] Compiled をコピー...
-if not exist "%SUBMIT_DIR%\Compiled" mkdir "%SUBMIT_DIR%\Compiled"
 xcopy "%REPO_ROOT%\DirectXGame\Compiled\*" "%SUBMIT_DIR%\Compiled\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
-echo [5/6] 素材の原本を削除...
-powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\RemoveOriginals.ps1" -SubmitDirectory "%SUBMIT_DIR%"
-if errorlevel 1 goto :error
-
-echo [6/6] Compiled 内のDebug用キャッシュの削除...
+echo [5/6] 使わないデータを削除...
+rem 以前の形式の画像と、Debug用のシェーダー
+del /s /q "%SUBMIT_DIR%\Compiled\*.dds" >nul 2>&1
 if exist "%SUBMIT_DIR%\Compiled\Shader\Debug" rmdir /s /q "%SUBMIT_DIR%\Compiled\Shader\Debug"
+
+echo [6/6] ライセンス文をコピー...
+xcopy "%REPO_ROOT%\Licenses\*" "%SUBMIT_DIR%\Licenses\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
 echo 提出用ファイルの準備が完了しました: "%SUBMIT_DIR%"

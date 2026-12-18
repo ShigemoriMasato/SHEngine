@@ -4,14 +4,27 @@
 #include <cassert>
 #include <filesystem>
 #include <fstream>
+#include <Tool/AssetFile/AssetFile.h>
 #include <Utility/Vector.h>
 #include <Utility/ConvertString.h>
 
 using namespace SHEngine;
 
+FontLoader::~FontLoader() {
+	// 開いたFT_Faceもまとめて解放される
+	if (ft_) {
+		FT_Done_FreeType(ft_);
+	}
+}
+
 void FontLoader::Initialize(TextureManager* textureManager) {
 	logger_ = GetLogger("Engine");
 	logger_->info("FontLoader Initialize");
+
+	// 原本を変更していれば、Gitに含める変換済みファイルを作り直す
+	for (const char* directory : { "Assets/Fonts", "Assets/.EngineResource/Fonts" }) {
+		AssetFile::UpdateEncoded(directory, { ".ttf", ".otf", ".ttc" });
+	}
 
 	LoadResponseText();
 
@@ -84,15 +97,36 @@ CharPosition FontLoader::GetCharPosition(const std::string& filePath, wchar_t ch
 	return fontData.charPositions[L'□'];
 }
 
+FT_Face FontLoader::GetFace(const std::string& filePath) {
+	if (auto it = fontFiles_.find(filePath); it != fontFiles_.end()) {
+		return it->second.face;
+	}
+
+	FontFile file;
+	if (!AssetFile::Load(filePath, file.bytes)) {
+		logger_->error("FontLoader: Failed to read \"{}\"", filePath);
+		return nullptr;
+	}
+	const FT_Error err = FT_New_Memory_Face(ft_, file.bytes.data(), static_cast<FT_Long>(file.bytes.size()), 0, &file.face);
+	if (err) {
+		logger_->error("FontLoader: Failed to open \"{}\" (error = {})", filePath, err);
+		return nullptr;
+	}
+	// moveしてもbytesの中身の場所は変わらないので、faceはそのまま使える
+	return fontFiles_.emplace(filePath, std::move(file)).first->second.face;
+}
+
 FontLoader::FontData FontLoader::CreateFontBuffer(const std::string& filePath, int fontSize) {
 	FontData data{};
 	data.atlasData.resize(atlas_width_ * atlas_height_, 0);
 
-	FT_Face face = nullptr;
+	FT_Face face = GetFace(filePath);
+	if (!face) {
+		assert(false);
+		return data;
+	}
 
-	FT_Error err = FT_New_Face(ft_, filePath.c_str(), 0, &face);
-	assert(!err);
-	err = FT_Set_Pixel_Sizes(face, 0, fontSize);
+	FT_Error err = FT_Set_Pixel_Sizes(face, 0, fontSize);
 	assert(!err);
 
 	//文字の最大の高さを取得

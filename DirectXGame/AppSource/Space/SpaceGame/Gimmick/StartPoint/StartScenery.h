@@ -46,7 +46,7 @@ public:
 	/// @param active 演出を有効にするか (壁が道になっている間 true)。false ならエリアの中でも波は狭まり、汽車は止まる
 	void Update(float deltaTime, const Vector3& playerPosition, bool active);
 
-	/// @brief 調整値を保存する / 読み込む (Assets/Binary/StartScenery.bin)
+	/// @brief 調整値を保存する / 読み込む (Compiled/Binary/StartScenery.bin)
 	/// @note Initialize の後に読み込んだ場合は、線路・汽車・地面を並べ直す
 	bool SaveData() const;
 	bool LoadData();

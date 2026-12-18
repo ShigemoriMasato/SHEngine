@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <format>
 #include <set>
+#include <Tool/Binary/BinaryManager.h>
 
 using namespace SHEngine;
 
@@ -162,7 +163,7 @@ namespace {
 		auto& editor = Editor();
 		editor.graphFiles.clear();
 		namespace fs = std::filesystem;
-		const fs::path root = "Assets/Binary/ComputeGraph";
+		const fs::path root = std::string(BinaryManager::kDefaultBasePath) + "ComputeGraph";
 		std::error_code ec;
 		if (fs::exists(root, ec)) {
 			for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
@@ -814,7 +815,7 @@ namespace {
 			graph->Save();
 			LoadGraphFileList();
 		}
-		ImGui::TextDisabled("Assets/Binary/%s", graph->GetFilePath().c_str());
+		ImGui::TextDisabled("%s%s", BinaryManager::kDefaultBasePath, graph->GetFilePath().c_str());
 
 		auto triggers = LiveTriggers(graph->GetName());
 		if (triggers.empty()) {

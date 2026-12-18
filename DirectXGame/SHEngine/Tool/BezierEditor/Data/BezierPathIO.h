@@ -1,4 +1,5 @@
 #pragma once
+#include <Tool/Binary/BinaryManager.h>
 #include "BezierPath.h"
 #include <string>
 #include <vector>
@@ -7,7 +8,7 @@ class BinaryManager;
 
 /// @brief BezierPath の保存と読み込み(BinaryManager を使用)。エディタに依存しないのでゲーム本体からも使える。
 ///
-/// 保存先: Assets/Binary/BezierPath/<パス名>.bin
+/// 保存先: Compiled/Binary/BezierPath/<パス名>.bin
 ///
 /// フォーマット(BinaryManager の Register 順):
 ///   string  "BezierPath"(識別子)
@@ -22,7 +23,7 @@ public:
 	/// @brief 現在のフォーマットバージョン。項目を追加したら上げ、Read で分岐する
 	static constexpr uint32_t kFormatVersion = 1;
 
-	static inline const std::string kBinaryRoot = "Assets/Binary/";
+	static inline const std::string kBinaryRoot = BinaryManager::kDefaultBasePath;
 	static inline const std::string kPathRoot = "BezierPath/";
 	static inline const std::string kExtension = ".bin";
 
@@ -45,7 +46,7 @@ public:
 
 	/// @brief BinaryManager に渡す相対パス(BezierPath/<名前>.bin)
 	static std::string GetRelativePath(const std::string& name);
-	/// @brief 実際のディレクトリ(Assets/Binary/BezierPath/)
+	/// @brief 実際のディレクトリ(Compiled/Binary/BezierPath/)
 	static std::string GetDirectory();
 
 private:

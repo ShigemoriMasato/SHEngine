@@ -11,6 +11,9 @@ namespace fs = std::filesystem;
 
 ShaderShelf::ShaderShelf(DXDevice* device) {
 	device_ = device;
+
+	std::error_code ec;
+	hasSource_ = fs::is_directory(basePath_, ec);
 }
 
 ShaderShelf::~ShaderShelf() {
@@ -19,7 +22,7 @@ ShaderShelf::~ShaderShelf() {
 
 void ShaderShelf::CompileAllShader() {
 
-	std::vector<std::string> shaderNames = SearchFilePathsAddChild(basePath_, ".hlsl");
+	std::vector<std::string> shaderNames = hasSource_ ? SearchFilePathsAddChild(basePath_, ".hlsl") : ShaderCache::SearchNames();
 
 	for (const auto& sn : shaderNames) {
 		ShaderType shaderType = GetShaderTypeFromFileName(sn);
@@ -91,12 +94,15 @@ void ShaderShelf::RegisterShaderByteCode(std::string shaderName, ShaderType shad
 
 	const std::string sourcePath = basePath_.string() + "/" + shaderName;
 
-	// Compiled/Shader/ にキャッシュがあり、ソースと#includeしたファイルが更新されていなければそれを使う
+	// Compiled/Shader/ にキャッシュがあり、ソースと#includeしたファイルが更新されていなければそれを使う(ソースが無い環境では確認しない)
 	ShaderCache::CachedShader cached;
-	if (ShaderCache::Load(shaderName, sourcePath, shaderType, cached)) {
+	if (ShaderCache::Load(shaderName, shaderType, hasSource_, cached)) {
 		entry.bytes = std::move(cached.bytecode);
 		entry.reflection = std::move(cached.reflection);
 		logger_->info("Shader loaded from cache, path: {}", sourcePath);
+	} else if (!hasSource_) {
+		logger_->error("ShaderShelf: Compiled shader is missing or broken. : {}", shaderName);
+		return;
 	} else {
 		// CompileShaderは参照カウント1のBlobを返すので、Attachで所有権を受け取る
 		std::vector<std::string> includes;

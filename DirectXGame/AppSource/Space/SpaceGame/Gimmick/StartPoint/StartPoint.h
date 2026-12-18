@@ -41,8 +41,8 @@ public:
 	void ResetWall() { wall_->ResetWall(); }
 
 	/// @brief 調整値を保存する / 読み込む
-	///   壁とタイトル画像: Assets/Binary/StartPoint.bin
-	///   橋の周りの演出 : Assets/Binary/StartScenery.bin
+	///   壁とタイトル画像: Compiled/Binary/StartPoint.bin
+	///   橋の周りの演出 : Compiled/Binary/StartScenery.bin
 	bool SaveData() const;
 	bool LoadData();
 

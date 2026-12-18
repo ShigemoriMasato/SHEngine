@@ -16,7 +16,7 @@ namespace SHEngine {
 	 */
 	namespace AssetFile {
 
-		// ================- 中身をそのまま使う素材(Audio) -================
+		// ================- 中身をそのまま使う素材(Audio, Fonts) -================
 
 		// @brief ファイルの中身を読む。原本があれば原本、無ければ変換済みを使う
 		// @param filePath "Assets/"から始まるパス(UTF-8)

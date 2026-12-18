@@ -8,7 +8,7 @@
 class ImGuiWindowManager;
 
 /// @brief ImGui で CurveAsset を編集するエディタ。
-/// Assets/Binary/CurveEditor/<カテゴリー名>/ の .bin をアイテムとして一覧表示・編集・保存する。
+/// Compiled/Binary/CurveEditor/<カテゴリー名>/ の .bin をアイテムとして一覧表示・編集・保存する。
 ///
 /// 自動保存: 未保存の変更は一定間隔とデストラクタでキャッシュ(<アイテム名>.cache)へ書き出す。
 /// 起動時にキャッシュがあれば読み込んで(未保存状態として)復元し、キャッシュファイルは削除する。

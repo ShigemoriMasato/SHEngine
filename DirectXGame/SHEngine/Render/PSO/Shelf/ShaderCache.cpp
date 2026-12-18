@@ -1,6 +1,7 @@
 #include "ShaderCache.h"
 #include <Tool/Binary/BinaryManager.h>
 #include <Tool/Logger/Logger.h>
+#include <Utility/SearchFile.h>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -134,7 +135,7 @@ std::string SHEngine::ShaderCache::GetCacheDirectory() {
 	return std::string("Compiled/Shader/") + DXDevice::GetShaderCompileConfigName() + "/";
 }
 
-bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::string& sourcePath, ShaderType shaderType, CachedShader& out) {
+bool SHEngine::ShaderCache::Load(const std::string& shaderName, ShaderType shaderType, bool checkSource, CachedShader& out) {
 	const std::string directory = GetCacheDirectory();
 	const std::string baseName = RemoveHlslExtension(shaderName);
 
@@ -168,6 +169,9 @@ bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::strin
 		if (bm.IsFailed()) {
 			return false;
 		}
+		if (!checkSource) {
+			continue;
+		}
 		uint64_t currentTime = 0;
 		if (!GetWriteTime(path, currentTime) || currentTime != savedTime) {
 			return false;
@@ -198,6 +202,20 @@ bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::strin
 	}
 
 	return true;
+}
+
+std::vector<std::string> SHEngine::ShaderCache::SearchNames() {
+	const fs::path directory = GetCacheDirectory();
+	std::error_code ec;
+	if (!fs::is_directory(directory, ec)) {
+		return {};
+	}
+
+	std::vector<std::string> names = SearchFilePathsAddChild(directory, ".cso");
+	for (std::string& name : names) {
+		name = fs::path(name).replace_extension(".hlsl").generic_string();
+	}
+	return names;
 }
 
 void SHEngine::ShaderCache::Save(const std::string& shaderName, const std::string& sourcePath, ShaderType shaderType,

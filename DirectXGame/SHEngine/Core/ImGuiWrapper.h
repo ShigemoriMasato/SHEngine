@@ -3,7 +3,9 @@
 #include <Core/Command/CommandObject.h>
 #include <Render/Screen/WindowsAPI.h>
 #include <imgui/imgui.h>
+#include <cstdint>
 #include <memory>
+#include <vector>
 #include <Render/Command/DirectCommandContext.h>
 
 #include <imgui/ImGuizmo.h>
@@ -38,6 +40,8 @@ namespace SHEngine {
 		Logger logger_;
 
 		ImFont* font_;
+		/// @brief フォントファイルの中身。ImGuiが後から読むため、ImGuiの終了まで持ち続ける
+		std::vector<uint8_t> fontBytes_;
 
 		float width_;
 		float height_;
