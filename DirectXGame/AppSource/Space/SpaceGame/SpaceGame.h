@@ -106,7 +106,8 @@ private:
 	SHEngine::BufferContainer* gameContainer_ = nullptr;
 	ParticleSystem cubeParticle_;
 	ParticleSystem planeParticle_;	// ビルボードしない板 (画像のパーティクル用)
-	// cubeParticle_ と planeParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
+	ParticleSystem fieldParticle_;	// スタート地点の線路・汽車・地面専用。ビルボードする板 (プール全体が波打つ。StartScenery が ParticleWave をかける)
+	// cubeParticle_ / planeParticle_ / fieldParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
 	// インタラクトエリアの柱と誘導線。これも cubeParticle_ より後に宣言する
 	InteractAreaRenderer interactAreaRenderer_;

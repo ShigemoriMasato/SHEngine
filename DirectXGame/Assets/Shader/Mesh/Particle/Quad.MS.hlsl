@@ -23,6 +23,10 @@ cbuffer Camera : register(b1)
     float4x4 billboardMatrix;
 };
 
+#ifdef PARTICLE_WAVE
+#include "Wave.hlsli"
+#endif
+
 struct Payload
 {
     uint threadID;
@@ -82,15 +86,6 @@ out indices uint3 triangles[128]
         return;
     }
 
-    float4x4 scale = float4x4(size, 0, 0, 0,
-                                    0, size, 0, 0,
-                                    0, 0, size, 0,
-                                    0, 0, 0, 1);
-    float4x4 translate = float4x4(1, 0, 0, 0,
-                                    0, 1, 0, 0,
-                                    0, 0, 1, 0,
-                                    position.x, position.y, position.z, 1);
-
     float4x4 parentMatrix = float4x4(1, 0, 0, 0,
                                     0, 1, 0, 0,
                                     0, 0, 1, 0,
@@ -101,7 +96,32 @@ out indices uint3 triangles[128]
         parentMatrix = parentMatrices[parentIndices[threadID]];
     }
 
-    float4x4 wvpMatrix = mul(mul(mul(mul(scale, billboardMatrix), translate), parentMatrix), vpMatrix);
+    // 親行列は粒の中心の位置にだけかけ、ビルボードはその後にワールド空間でかける
+    // (板に親の回転がかかると、親が後ろを向いたときに板が裏返ってカリングされるため)
+    float3 worldCenter = mul(float4(position, 1.0f), parentMatrix).xyz;
+    // 親のスケールは大きさにだけ反映する (X 軸の長さ。一様スケールを想定)
+    float worldSize = size * length(parentMatrix[0].xyz);
+
+#ifdef PARTICLE_WAVE
+    {
+        float3 waveOffset;
+        float waveReveal;
+        EvaluateParticleWave(worldCenter, waveOffset, waveReveal);
+        worldCenter += waveOffset;
+        worldSize *= waveReveal;
+    }
+#endif
+
+    float4x4 scale = float4x4(worldSize, 0, 0, 0,
+                                    0, worldSize, 0, 0,
+                                    0, 0, worldSize, 0,
+                                    0, 0, 0, 1);
+    float4x4 translate = float4x4(1, 0, 0, 0,
+                                    0, 1, 0, 0,
+                                    0, 0, 1, 0,
+                                    worldCenter.x, worldCenter.y, worldCenter.z, 1);
+
+    float4x4 wvpMatrix = mul(mul(mul(scale, billboardMatrix), translate), vpMatrix);
     vertices[vertexOffset + 0].position = mul(float4(-0.5f, 0.5f, 0.0f, 1.0f), wvpMatrix);
     vertices[vertexOffset + 1].position = mul(float4(0.5f, 0.5f, 0.0f, 1.0f), wvpMatrix);
     vertices[vertexOffset + 2].position = mul(float4(-0.5f, -0.5f, 0.0f, 1.0f), wvpMatrix);

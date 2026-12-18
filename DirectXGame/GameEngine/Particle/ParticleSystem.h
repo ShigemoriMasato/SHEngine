@@ -32,6 +32,11 @@ public:
 	// @brief PixelShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは "Game/GPUParticle.PS.hlsl"
 	// @note 入力は PSInput { float4 position : SV_POSITION; uint instanceID : INSTANCE0; }、出力は SV_TARGET(色) と SV_TARGET1(ブラーマスク)
 	void SetPixelShader(const std::string& ps) { renderer_->SetPixelShader(ps); }
+	// @brief MeshShaderで使用するCBV/SRV/UAVを追加する。
+	// @note SRVの t0~t3 と CBVの b0~b1 は予約済み (SetMeshShader の説明を参照)。予約済みのレジスタを指定した場合は何もしない
+	void SetMSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) { renderer_->SetMSBuffer(bufferType, registerNumber, buffer); }
+	// @brief MeshShaderにセットしたバッファを外す
+	void EraseMSBuffer(BufferType bufferType, int registerNumber) { renderer_->EraseMSBuffer(bufferType, registerNumber); }
 	// @brief PixelShaderで使用するCBV/SRV/UAVを追加する。
 	// @note SRVの t0 はパーティクルの色 (StructuredBuffer<float16_t4>) で予約済みのため、t1 以降を使うこと
 	void SetPSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) { renderer_->SetPSBuffer(bufferType, registerNumber, buffer); }
