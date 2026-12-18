@@ -11,7 +11,7 @@
 //   bool Load(BinaryManager&)       : Save と同じ順で Reverse する。バージョン不一致なら false
 //                                     項目を足すときは kVersion を上げて末尾に足し、旧バージョンでは読まずに既定値のままにする
 //   void Validate()                 : NaN/Inf は宣言時の既定値へ戻し、範囲外の値は許容範囲へ Clamp する
-// 保存先は BinaryManager の基準パス(Assets/Binary/)直下。ファイル名は Config ごとに一意にする。
+// 保存先は BinaryManager の基準パス(Compiled/Binary/)直下。ファイル名は Config ごとに一意にする。
 // 実行中状態(HP現在値・位置・速度・タイマー・コンテナ等)は保存しない。
 namespace ConfigFile {
 

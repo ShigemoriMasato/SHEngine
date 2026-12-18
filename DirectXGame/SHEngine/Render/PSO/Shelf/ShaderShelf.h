@@ -27,6 +27,7 @@ namespace SHEngine {
 			 * @brief 全シェーダーのコンパイル
 			 *
 			 * Assets/Shaderフォルダ内の全HLSLファイルを検索し、コンパイルして登録する。
+			 * フォルダが無ければ、コンパイル済みのシェーダーをすべて登録する。
 			 */
 			void CompileAllShader();
 
@@ -103,6 +104,8 @@ namespace SHEngine {
 
 			/// @brief シェーダーファイルのベースパス
 			std::filesystem::path basePath_ = "Assets/Shader";
+			/// @brief シェーダーのソースがあるか。提出物には含めず、コンパイル済み(Compiled/Shader/)だけを使う
+			bool hasSource_ = true;
 
 			struct ShaderEntry {
 				/// @brief コンパイル済みシェーダーの中身。bytecodeはこの中を指す

@@ -10,13 +10,16 @@
 class BinaryManager {
 public:
 
+	/// @brief データの保存先。各ツールもここを参照するので、変えるときはここだけ直す
+	static constexpr const char* kDefaultBasePath = "Compiled/Binary/";
+
 	bool Boot(const std::string& fileName);
 	/// @brief ファイルではなく、文字列のバイナリデータから読み込む
 	void BootRawData(const std::string& rawData);
 
-	/// @brief Boot/Writeで使用するベースパスを変更する。デフォルトは "Assets/Binary/"
+	/// @brief Boot/Writeで使用するベースパスを変更する。デフォルトは kDefaultBasePath
 	/// @param basePath 末尾に'/'を含めること
-	void SetBasePath(const std::string& basePath = "Assets/Binary/") { basePath_ = basePath; }
+	void SetBasePath(const std::string& basePath = kDefaultBasePath) { basePath_ = basePath; }
 
 	//ポインタを渡した場合は指す先の値を登録する
 	template<typename T>
@@ -75,7 +78,7 @@ private:
 	uint32_t prevReadIndex_ = 0;
 	bool failed_ = false;
 
-	std::string basePath_ = "Assets/Binary/";
+	std::string basePath_ = kDefaultBasePath;
 
 	static constexpr uint32_t idSize = uint32_t(sizeof(TypeID));
 	static constexpr uint32_t sizeSize = uint32_t(sizeof(uint32_t));

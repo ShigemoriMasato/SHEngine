@@ -12,7 +12,7 @@ class BinaryManager;
 
 /// @brief スタート地点の壁。インタラクトで少しずつほぐれ、hitsToBreak 回で吹き飛んで道(PathEmit)の形へ集まる。
 /// 道になった後にもう一度インタラクトすると、壁に戻る。インタラクトの判定は InteractAreaName::kWall のエリアで行う
-/// 調整値の保存・読み込みは StartPoint がファイルをまとめて行う (Assets/Binary/StartPoint.bin)
+/// 調整値の保存・読み込みは StartPoint がファイルをまとめて行う (Compiled/Binary/StartPoint.bin)
 class StartWall {
 public:
 

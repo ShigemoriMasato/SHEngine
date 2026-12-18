@@ -5,8 +5,9 @@
 #include <Utility/SearchFile.h>
 
 Decorate::DataManager::DataManager() {
-	if (!std::filesystem::exists("Assets/Binary/" + basePath)) {
-		std::filesystem::create_directories("Assets/Binary/" + basePath);
+	const std::string directory = BinaryManager::kDefaultBasePath + basePath;
+	if (!std::filesystem::exists(directory)) {
+		std::filesystem::create_directories(directory);
 	}
 
 	BinaryManager fileNameManager;

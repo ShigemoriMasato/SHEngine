@@ -46,7 +46,6 @@ void InitializeScene::Initialize() {
 
 	textureManager_->LoadAllTextures();
 
-	fontLoader_->Load("851Gkktt_005.ttf", 128);
 	fontLoader_->Load("ZenOldMincho-Medium.ttf");
 
 

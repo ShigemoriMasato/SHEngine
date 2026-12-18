@@ -439,13 +439,22 @@ FodyWeavers.xsd
 # TextureのCompile後の生成ファイル
 */Compiled/*
 # 素材は原本をGitに含めず、変換済みの.datだけを含める(ライセンス文は含める)
+!*/Compiled/.EngineResource/
 !*/Compiled/Audio/
+# エディターで作ったデータ。変換したものではなく原本なので、消さないこと
+!*/Compiled/Binary/
+!*/Compiled/Fonts/
 !*/Compiled/Model/
 !*/Compiled/Texture/
 */Compiled/**/*.dds
 /DirectXGame/Assets/Audio/**
 /DirectXGame/Assets/Model/**
 /DirectXGame/Assets/Texture/**
+/DirectXGame/Assets/.EngineResource/Model/**
+/DirectXGame/Assets/.EngineResource/Texture/**
+/DirectXGame/Assets/**/*.ttf
+/DirectXGame/Assets/**/*.otf
+/DirectXGame/Assets/**/*.ttc
 !/DirectXGame/Assets/Audio/**/
 !/DirectXGame/Assets/Model/**/
 !/DirectXGame/Assets/Texture/**/
