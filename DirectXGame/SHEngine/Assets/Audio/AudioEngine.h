@@ -1,4 +1,5 @@
 #pragma once
+#include "AudioVoice.h"
 #include "SoundTypes.h"
 #include <Tool/Logger/Logger.h>
 
@@ -12,7 +13,6 @@
 struct IXAudio2;
 struct IXAudio2MasteringVoice;
 struct IXAudio2SubmixVoice;
-struct IXAudio2SourceVoice;
 
 namespace SHEngine {
 
@@ -25,6 +25,7 @@ namespace SHEngine {
 	 * Engineが所有し、Sound::SetAudioEngineで注入される。ゲーム側はSoundクラスを使う。
 	 * Voiceはハンドル(VoiceHandle)で参照し、再生が終わったVoiceはUpdateで自動回収する。
 	 * 回収済み・停止済みのハンドルに対する操作は何もしない。
+	 * 再生中・一時停止中などの状態ごとの動きは、AudioVoiceが持つ状態クラス(IVoiceState)が決める。
 	 */
 	class AudioEngine {
 	public:
@@ -80,24 +81,10 @@ namespace SHEngine {
 
 	private:
 
-		enum class VoiceState : uint8_t {
-			Free,
-			Playing,
-			Paused,
-		};
+		AudioVoice* Find(VoiceHandle handle);
+		const AudioVoice* Find(VoiceHandle handle) const;
 
-		struct Voice {
-			IXAudio2SourceVoice* source = nullptr;
-			std::shared_ptr<AudioClip> clip;
-			SoundCategory category = SoundCategory::SE;
-			VoiceState state = VoiceState::Free;
-			uint32_t generation = 0;
-		};
-
-		Voice* Find(VoiceHandle handle);
-		const Voice* Find(VoiceHandle handle) const;
-
-		// @brief SourceVoiceを破棄してスロットを空きに戻す
+		// @brief 停止し、スロットを空きに戻す。もともと空きなら何もしない
 		void Release(uint32_t index);
 
 		std::string NormalizePath(const std::string& filePath) const;
@@ -109,7 +96,7 @@ namespace SHEngine {
 		float masterVolume_ = 1.0f;
 		std::array<float, kSoundCategoryCount> categoryVolumes_{};
 
-		std::vector<Voice> voices_;
+		std::vector<AudioVoice> voices_;
 		std::vector<uint32_t> freeIndices_;
 
 		std::unordered_map<std::string, std::shared_ptr<AudioClip>> clips_;
