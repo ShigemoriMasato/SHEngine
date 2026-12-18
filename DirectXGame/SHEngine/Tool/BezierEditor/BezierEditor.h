@@ -58,6 +58,12 @@ public:
 	/// @brief パス名の一覧
 	std::vector<std::string> GetPathNames() const;
 
+	/// @brief パスに親行列を割り当てる。ビューポートでの表示・選択・ギズモ編集にだけ使い、パスのデータ(ローカル座標)は変えない
+	/// @return パスが無ければ false
+	bool SetParentMatrix(const std::string& name, const Matrix4x4& parent);
+	/// @brief 親行列を外す(単位行列に戻す)
+	void ClearParentMatrix(const std::string& name);
+
 	/// @brief 選択中のパスを保存する
 	bool SaveSelected();
 	/// @brief 変更のあるパスをすべて保存する
@@ -83,6 +89,16 @@ private:
 		float lutSpacing = 0.0f;
 		bool lutBuilt = false;
 		uint32_t revision = 1;
+
+		/// @brief ビューポートで使う親行列(ローカル → ワールド)と、その逆行列
+		Matrix4x4 parentMatrix = Matrix4x4::Identity();
+		Matrix4x4 inverseParentMatrix = Matrix4x4::Identity();
+		bool hasParent = false;
+
+		/// @brief パスのローカル座標をワールド座標に変換する
+		Vector3 ToWorld(const Vector3& local) const { return hasParent ? local * parentMatrix : local; }
+		/// @brief ワールド座標をパスのローカル座標に変換する
+		Vector3 ToLocal(const Vector3& world) const { return hasParent ? world * inverseParentMatrix : world; }
 
 		bool IsDirty() const { return name != savedName || !(path == savedPath); }
 	};

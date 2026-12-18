@@ -69,9 +69,10 @@ BezierEditor::BezierEditor() {
 }
 
 BezierEditor::~BezierEditor() {
-	for (const Item& item : items_) {
-		if (item.IsDirty()) {
-			BezierEditorLog::Get()->warn("Unsaved path was discarded: {}", item.name);
+	// 未保存の変更 (一度も保存していない新規のパスも含む) は、終了時に自動で保存する
+	for (Item& item : items_) {
+		if (item.IsDirty() && SaveItem(item)) {
+			BezierEditorLog::Get()->info("Auto saved on exit: {}", item.name);
 		}
 	}
 }
@@ -235,6 +236,25 @@ std::vector<std::string> BezierEditor::GetPathNames() const {
 		names.push_back(item.name);
 	}
 	return names;
+}
+
+bool BezierEditor::SetParentMatrix(const std::string& name, const Matrix4x4& parent) {
+	Item* item = FindItem(name);
+	if (!item) {
+		return false;
+	}
+	item->parentMatrix = parent;
+	item->inverseParentMatrix = parent.Inverse();
+	item->hasParent = true;
+	return true;
+}
+
+void BezierEditor::ClearParentMatrix(const std::string& name) {
+	if (Item* item = FindItem(name)) {
+		item->parentMatrix = Matrix4x4::Identity();
+		item->inverseParentMatrix = Matrix4x4::Identity();
+		item->hasParent = false;
+	}
 }
 
 //==============================================================
@@ -501,6 +521,9 @@ void BezierEditor::DrawPathSettings([[maybe_unused]] Item& item) {
 		item.path.upMode = static_cast<BezierUpMode>(upMode);
 	}
 
+	if (item.hasParent) {
+		ImGui::TextDisabled("親行列あり (ビューポートはワールド座標で表示)");
+	}
 	ImGui::Text("制御点 %zu / 区間 %u", item.path.points.size(), item.path.GetSegmentCount());
 	ImGui::Text("全長 %.2f m / フレーム %zu (間隔 %.3f m)",
 		item.lut.GetLength(), item.lut.GetFrames().size(), item.lut.GetSpacing());
@@ -649,10 +672,10 @@ void BezierEditor::DrawPathOverlay([[maybe_unused]] ImDrawList* drawList, [[mayb
 	const ImU32 color = selected ? kSelectedPathColor : kOtherPathColor;
 	const float thickness = selected ? 2.5f : 1.5f;
 	ImVec2 prev;
-	bool prevVisible = Project(frames[0].position, prev);
+	bool prevVisible = Project(item.ToWorld(frames[0].position), prev);
 	for (size_t i = 1; i < frames.size(); ++i) {
 		ImVec2 current;
-		const bool visible = Project(frames[i].position, current);
+		const bool visible = Project(item.ToWorld(frames[i].position), current);
 		if (visible && prevVisible) {
 			drawList->AddLine(prev, current, color, thickness);
 		}
@@ -670,11 +693,11 @@ void BezierEditor::DrawPathOverlay([[maybe_unused]] ImDrawList* drawList, [[mayb
 	for (uint32_t i = 0; i < count && i < 10000; ++i) {
 		const BezierFrame frame = item.lut.Sample(static_cast<float>(i) * frameInterval_);
 		ImVec2 left, right, center, top;
-		if (Project(frame.position - frame.right * halfWidth, left) &&
-			Project(frame.position + frame.right * halfWidth, right)) {
+		if (Project(item.ToWorld(frame.position - frame.right * halfWidth), left) &&
+			Project(item.ToWorld(frame.position + frame.right * halfWidth), right)) {
 			drawList->AddLine(left, right, kRightColor, 1.5f);
 		}
-		if (Project(frame.position, center) && Project(frame.position + frame.up * halfWidth, top)) {
+		if (Project(item.ToWorld(frame.position), center) && Project(item.ToWorld(frame.position + frame.up * halfWidth), top)) {
 			drawList->AddLine(center, top, kUpColor, 1.5f);
 		}
 	}
@@ -687,14 +710,14 @@ void BezierEditor::DrawControlPoints([[maybe_unused]] ImDrawList* drawList, [[ma
 	for (int i = 0; i < static_cast<int>(points.size()); ++i) {
 		const BezierControlPoint& point = points[i];
 		ImVec2 center;
-		if (!Project(point.position, center)) {
+		if (!Project(item.ToWorld(point.position), center)) {
 			continue;
 		}
 
 		// ハンドル
 		const bool pointSelected = i == selectedPoint_;
 		if ((pointSelected || showAllHandles_) && point.handleMode != BezierHandleMode::kAuto) {
-			const Vector3 handles[2] = { point.position + point.inHandle, point.position + point.outHandle };
+			const Vector3 handles[2] = { item.ToWorld(point.position + point.inHandle), item.ToWorld(point.position + point.outHandle) };
 			const Part parts[2] = { Part::kInHandle, Part::kOutHandle };
 			for (int h = 0; h < 2; ++h) {
 				ImVec2 handle;
@@ -746,7 +769,7 @@ void BezierEditor::PickInViewport([[maybe_unused]] Item* item) {
 	for (int i = 0; i < static_cast<int>(points.size()); ++i) {
 		const BezierControlPoint& point = points[i];
 		ImVec2 screen;
-		if (Project(point.position, screen)) {
+		if (Project(item->ToWorld(point.position), screen)) {
 			const float distance = DistanceSquared(screen, mouse);
 			if (distance < bestDistance) {
 				bestDistance = distance;
@@ -756,7 +779,7 @@ void BezierEditor::PickInViewport([[maybe_unused]] Item* item) {
 		}
 		// ハンドルは表示しているものだけ選べる
 		if ((i == selectedPoint_ || showAllHandles_) && point.handleMode != BezierHandleMode::kAuto) {
-			const Vector3 handles[2] = { point.position + point.inHandle, point.position + point.outHandle };
+			const Vector3 handles[2] = { item->ToWorld(point.position + point.inHandle), item->ToWorld(point.position + point.outHandle) };
 			const Part parts[2] = { Part::kInHandle, Part::kOutHandle };
 			for (int h = 0; h < 2; ++h) {
 				if (!Project(handles[h], screen)) {
@@ -778,16 +801,16 @@ void BezierEditor::PickInViewport([[maybe_unused]] Item* item) {
 	}
 
 	if (ImGui::GetIO().KeyCtrl) {
-		// 末尾に追加する。高さは選択中の点(なければ最後の点)に合わせる
-		float height = 0.0f;
+		// 末尾に追加する。高さは選択中の点(なければ最後の点)のワールドでの高さに合わせる
+		float height = item->ToWorld(Vector3{ 0.0f, 0.0f, 0.0f }).y;
 		if (selectedPoint_ >= 0 && selectedPoint_ < static_cast<int>(points.size())) {
-			height = points[selectedPoint_].position.y;
+			height = item->ToWorld(points[selectedPoint_].position).y;
 		} else if (!points.empty()) {
-			height = points.back().position.y;
+			height = item->ToWorld(points.back().position).y;
 		}
 		Vector3 position;
 		if (Unproject(mouse, height, position)) {
-			SelectPoint(static_cast<int>(item->path.AppendPointAt(position)));
+			SelectPoint(static_cast<int>(item->path.AppendPointAt(item->ToLocal(position))));
 		}
 		return;
 	}
@@ -821,7 +844,8 @@ void BezierEditor::ManipulateGizmo([[maybe_unused]] Item& item) {
 	float world[16];
 	const Matrix4x4 viewMatrix = camera_->GetViewMatrix();
 	const Matrix4x4 projectionMatrix = camera_->GetProjectionMatrix();
-	const Matrix4x4 worldMatrix = MakeTranslation(target);
+	// ギズモはワールド座標に置き、動かした結果をローカル座標に戻す
+	const Matrix4x4 worldMatrix = MakeTranslation(item.ToWorld(target));
 	std::memcpy(view, viewMatrix.m, sizeof(view));
 	std::memcpy(projection, projectionMatrix.m, sizeof(projection));
 	std::memcpy(world, worldMatrix.m, sizeof(world));
@@ -837,7 +861,7 @@ void BezierEditor::ManipulateGizmo([[maybe_unused]] Item& item) {
 	if (!changed) {
 		return;
 	}
-	const Vector3 moved = { world[12], world[13], world[14] };
+	const Vector3 moved = item.ToLocal(Vector3{ world[12], world[13], world[14] });
 	switch (selectedPart_) {
 	case Part::kPoint:
 		point.position = moved;
