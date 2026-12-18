@@ -41,7 +41,7 @@ namespace SHEngine {
 
 		// @brief 音声を取得する。未読み込みなら読み込んでキャッシュする
 		// @param filePath "Assets/"から始まらない場合は"Assets/Audio/"を先頭に付ける
-		// @return 読み込み失敗時はnullptr
+		// @return 読み込み失敗時はnullptr(エラーログを出し、その音は鳴らない)
 		std::shared_ptr<AudioClip> GetClip(const std::string& filePath);
 
 		// @brief どこからも参照されていない音声をキャッシュから破棄する

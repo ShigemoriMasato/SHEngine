@@ -3,7 +3,7 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
-#include <assimp/scene.h>
+#include <memory>
 #include <Tool/Logger/Logger.h>
 
 #include "ModelData.h"
@@ -48,7 +48,7 @@ namespace SHEngine {
 		/**
 		 * @brief 3Dモデルを読み込む
 		 * @param filePath モデルファイルのパス
-		 * @return モデルID
+		 * @return 読み込んだモデル。失敗したらnullptr
 		 */
 		const ModelData* LoadModel(const std::string& filePath);
 
@@ -61,7 +61,7 @@ namespace SHEngine {
 		void LoadAllModels();
 
 		/**
-		 * @brief Assets/Model/ 以下で、モデルファイルを含むフォルダの一覧を探す(読み込みはしない)
+		 * @brief Assets/Model/ 以下のモデルの一覧を探す(読み込みはしない)。変換済みしか無いモデルも含む
 		 * @return GetModelData に渡せる名前("Gear", "GameObject/Player" など)。名前順
 		 */
 		static std::vector<std::string> SearchModelNames();
@@ -76,17 +76,6 @@ namespace SHEngine {
 		 * @return アニメーションデータ
 		 */
 		Animation LoadAnimation(std::string filePath, std::string animationName = "");
-
-	private:
-
-		/**
-		 * @brief ファイルパスをチェックし、正しい形式に修正する
-		 * @param filePath ファイルパス
-		 * @return 修正されたファイル名
-		 */
-		std::string FilePathChecker(std::string& filePath);
-
-		ModelData CreateModelData(const aiScene* scene, std::string filePath);
 
 	private://Model
 

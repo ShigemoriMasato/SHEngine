@@ -1,42 +1,14 @@
 #include "TextureData.h"
+#include "TextureFile.h"
 #include <DirectXTex/d3dx12.h>
-#include <Utility/ConvertString.h>
 #include <Assets/Texture/TextureManager.h>
 #include <Utility/DirectUtilFuncs.h>
 #include <Utility/Color.h>
-#include <filesystem>
 
 using namespace Microsoft::WRL;
 using namespace SHEngine;
 
 namespace {
-	DirectX::ScratchImage CreateMipImages(const std::string& filePath) {
-		//DDSファイルかどうかの判定
-		std::filesystem::path path(filePath);
-		bool isDDS = path.extension() == ".dds" || path.extension() == ".CubeTexture";
-
-		DirectX::ScratchImage image{};
-		HRESULT hr = S_OK;
-		if (isDDS) {
-			hr = DirectX::LoadFromDDSFile(ConvertString(filePath).c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
-		} else {
-			hr = DirectX::LoadFromWICFile(ConvertString(filePath).c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
-		}
-
-		//成功したかどうかの判断
-		assert(SUCCEEDED(hr) && "Failed to Open TextureFile");
-
-		DirectX::ScratchImage mipImages{};
-		//ミニマップの作成(画像サイズが最小の場合または既に圧縮済みの場合、作成手順を飛ばす)
-		if (image.GetMetadata().mipLevels > 1 && !DirectX::IsCompressed(image.GetMetadata().format)) {
-			hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_SRGB, 0, mipImages);
-			assert(SUCCEEDED(hr));
-		} else {
-			mipImages = std::move(image);
-		}
-		return mipImages;
-	}
-
 	ID3D12Resource* CreateTextureResource(ID3D12Device* device, const DirectX::TexMetadata& metadata) {
 		//metadataを基にResourceの設定
 		D3D12_RESOURCE_DESC resourceDesc{};
@@ -258,59 +230,10 @@ void TextureData::Create(uint32_t width, uint32_t height, ID3D12Device* device, 
 }
 
 DirectX::ScratchImage TextureData::Create(std::string filePath, ID3D12Device* device, SRVManager* srvManager) {
-	std::filesystem::path path(filePath);
 	DirectX::ScratchImage mipImages;
-	bool createMipimage = false;
-
-	std::string ddsFilePath = "Compiled/" + filePath.substr(0, filePath.find_last_of('.')) + ".dds";
-
-	//読み込む対象がCompileされていない場合
-	if (!std::filesystem::exists(ddsFilePath)) {
-		if (!std::filesystem::exists("Assets/" + filePath)) {
-			// 何処にもファイルが存在しないのでエラー
-			return {};
-		}
-
-		//既にddsの場合はCompiledにコピーする
-		if (path.extension() == ".dds" || path.extension() == ".CubeTexture") {
-			std::filesystem::copy_file("Assets/" + filePath, "Compiled/" + filePath, std::filesystem::copy_options::overwrite_existing);
-		} else {
-			createMipimage = true;
-
-			//ddsに変換してCompiledにコピーする
-			DirectX::ScratchImage tmp;
-			tmp = CreateMipImages("Assets/" + filePath);
-
-			logger_->info("Compressing texture: {} width: {}, height: {}", filePath, tmp.GetMetadata().width, tmp.GetMetadata().height);
-
-			HRESULT hr = DirectX::Compress(tmp.GetImages(), tmp.GetImageCount(), tmp.GetMetadata(),
-				DXGI_FORMAT_BC7_UNORM_SRGB, DirectX::TEX_COMPRESS_DEFAULT | DirectX::TEX_COMPRESS_BC7_QUICK,
-				DirectX::TEX_THRESHOLD_DEFAULT, mipImages);
-
-			if (FAILED(hr)) {
-				//とりあえずpntをそのまま使う
-				logger_->warn("Failed to compress texture: " + filePath);
-				mipImages = std::move(tmp);
-			} else {
-
-				std::filesystem::create_directories("Compiled/" + filePath.substr(0, filePath.find_last_of('/')));
-				hr = DirectX::SaveToDDSFile(
-					mipImages.GetImages(),
-					mipImages.GetImageCount(),
-					mipImages.GetMetadata(),
-					DirectX::DDS_FLAGS_NONE,
-					(ConvertString(ddsFilePath)).c_str());
-
-				if (FAILED(hr)) {
-					logger_->warn("Failed to save DDSTexture: " + filePath);
-				}
-			}
-		}
-	}
-
-	// まだ作ってない場合はCompiledからddsを読み込む
-	if (!createMipimage) {
-		mipImages = CreateMipImages(ddsFilePath);
+	if (!TextureFile::Load(filePath, mipImages)) {
+		logger_->error("Texture not found or broken: {}", filePath);
+		return {};
 	}
 
 	//TextureResourceを作成
@@ -347,7 +270,7 @@ DirectX::ScratchImage TextureData::Create(std::string filePath, ID3D12Device* de
 	SetDebugName("LoadTexture");
 	// 表示名はファイル名にする
 	filePath_ = filePath;
-	SetName(path.filename().string());
+	SetName(filePath.substr(filePath.find_last_of('/') + 1));
 
 	//テクスチャデータをアップロードするたに必要なデータを返す
 	return mipImages;

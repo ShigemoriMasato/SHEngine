@@ -1,16 +1,16 @@
 #include "AudioClip.h"
-#include <Utility/ConvertString.h>
 
 #include <wrl.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <shlwapi.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
+
+#pragma comment(lib, "shlwapi.lib")
 
 using namespace SHEngine;
 using Microsoft::WRL::ComPtr;
@@ -28,19 +28,20 @@ namespace {
 
 } // namespace
 
-std::shared_ptr<AudioClip> AudioClip::Load(const std::string& filePath) {
+std::shared_ptr<AudioClip> AudioClip::Load(const std::string& filePath, const std::vector<uint8_t>& file) {
 	std::shared_ptr<AudioClip> clip(new AudioClip());
 	clip->path_ = filePath;
 
-	std::string extension = std::filesystem::path(filePath).extension().string();
+	const size_t dot = filePath.find_last_of('.');
+	std::string extension = dot == std::string::npos ? "" : filePath.substr(dot);
 	std::transform(extension.begin(), extension.end(), extension.begin(),
 		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
 	bool succeeded = false;
 	if (extension == ".wav") {
-		succeeded = clip->LoadWAV();
+		succeeded = clip->LoadWAV(file);
 	} else if (extension == ".mp3") {
-		succeeded = clip->LoadMP3();
+		succeeded = clip->LoadMP3(file);
 	}
 
 	if (!succeeded || clip->data_.empty() || clip->format_.size() < sizeof(WAVEFORMATEX)) {
@@ -49,18 +50,22 @@ std::shared_ptr<AudioClip> AudioClip::Load(const std::string& filePath) {
 	return clip;
 }
 
-bool AudioClip::LoadWAV() {
-	std::ifstream file(path_, std::ios_base::binary);
-	if (!file.is_open()) {
-		return false;
-	}
+bool AudioClip::LoadWAV(const std::vector<uint8_t>& file) {
+	size_t position = 0;
+	auto read = [&](void* out, size_t size) {
+		if (size > file.size() - position) {
+			return false;
+		}
+		std::memcpy(out, file.data() + position, size);
+		position += size;
+		return true;
+	};
 
 	// RIFFヘッダ
 	ChunkHeader riff{};
 	char type[4]{};
-	file.read(reinterpret_cast<char*>(&riff), sizeof(riff));
-	file.read(type, sizeof(type));
-	if (!file || !IsChunk(riff, "RIFF") || std::strncmp(type, "WAVE", 4) != 0) {
+	if (!read(&riff, sizeof(riff)) || !read(type, sizeof(type)) ||
+		!IsChunk(riff, "RIFF") || std::strncmp(type, "WAVE", 4) != 0) {
 		return false;
 	}
 
@@ -69,34 +74,45 @@ bool AudioClip::LoadWAV() {
 
 	// fmt / data 以外のチャンク(JUNK, LIST等)は読み飛ばす
 	ChunkHeader chunk{};
-	while (!(foundFormat && foundData) && file.read(reinterpret_cast<char*>(&chunk), sizeof(chunk))) {
+	while (!(foundFormat && foundData) && read(&chunk, sizeof(chunk))) {
+		if (chunk.size > file.size() - position) {
+			return false;
+		}
+		const uint8_t* body = file.data() + position;
 		if (IsChunk(chunk, "fmt ")) {
 			// PCMの16バイトfmtはcbSizeを持たないので、最低でもWAVEFORMATEX分を0埋めで確保する
 			format_.assign((std::max)(static_cast<size_t>(chunk.size), sizeof(WAVEFORMATEX)), 0);
-			file.read(reinterpret_cast<char*>(format_.data()), chunk.size);
-			foundFormat = static_cast<bool>(file);
+			std::memcpy(format_.data(), body, chunk.size);
+			foundFormat = true;
 		} else if (IsChunk(chunk, "data")) {
-			data_.resize(chunk.size);
-			file.read(reinterpret_cast<char*>(data_.data()), chunk.size);
-			foundData = static_cast<bool>(file);
-		} else {
-			file.seekg(chunk.size, std::ios_base::cur);
+			data_.assign(body, body + chunk.size);
+			foundData = true;
 		}
 
 		// チャンクは2バイト境界に揃えられる
-		if (chunk.size % 2 == 1) {
-			file.seekg(1, std::ios_base::cur);
-		}
+		position = (std::min)(position + chunk.size + chunk.size % 2, file.size());
 	}
 
 	return foundFormat && foundData;
 }
 
-bool AudioClip::LoadMP3() {
-	std::wstring path = ConvertString(path_);
+bool AudioClip::LoadMP3(const std::vector<uint8_t>& file) {
+	// メモリ上のデータをMediaFoundationに読ませる(SHCreateMemStreamは内容をコピーする)
+	ComPtr<IStream> stream;
+	stream.Attach(SHCreateMemStream(file.data(), static_cast<UINT>(file.size())));
+	ComPtr<IMFByteStream> byteStream;
+	if (!stream || FAILED(MFCreateMFByteStreamOnStream(stream.Get(), &byteStream))) {
+		return false;
+	}
+
+	// 拡張子から判断できないので、MP3であることを伝える
+	ComPtr<IMFAttributes> attributes;
+	if (SUCCEEDED(byteStream.As(&attributes))) {
+		attributes->SetString(MF_BYTESTREAM_CONTENT_TYPE, L"audio/mpeg");
+	}
 
 	ComPtr<IMFSourceReader> reader;
-	if (FAILED(MFCreateSourceReaderFromURL(path.c_str(), nullptr, &reader))) {
+	if (FAILED(MFCreateSourceReaderFromByteStream(byteStream.Get(), nullptr, &reader))) {
 		return false;
 	}
 

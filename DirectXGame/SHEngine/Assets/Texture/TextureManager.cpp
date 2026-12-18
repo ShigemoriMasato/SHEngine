@@ -1,8 +1,8 @@
 #include "TextureManager.h"
+#include "TextureFile.h"
 #include <Utility/Color.h>
 #include <Utility/DirectUtilFuncs.h>
 #include <DirectXTex/d3dx12.h>
-#include <Utility/SearchFile.h>
 
 using namespace SHEngine;
 
@@ -31,6 +31,9 @@ void TextureManager::Initialize(DXDevice* device) {
 
 	logger_ = GetLogger("Engine");
 
+	// 原本を変更していれば、変換済みファイルを作り直す
+	TextureFile::UpdateAll();
+
 	LoadTexture(".EngineResource/Texture/white1x1.png");
 	LoadTexture(".EngineResource/Texture/uvChecker.png");
 	errorTextureHandle_ = LoadTexture(".EngineResource/Texture/error.png");
@@ -46,10 +49,8 @@ void TextureManager::AllTextureClear() {
 }
 
 void TextureManager::LoadAllTextures() {
-	auto files = SearchFilePathsAddChild("Assets/Texture/", ".png");
-
-	for (const auto& filePath : files) {
-		LoadTexture("Texture/" + filePath);
+	for (const auto& filePath : TextureFile::SearchPaths()) {
+		LoadTexture(filePath);
 	}
 }
 

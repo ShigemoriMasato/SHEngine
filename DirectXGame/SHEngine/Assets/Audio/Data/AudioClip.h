@@ -1,5 +1,6 @@
 #pragma once
 #include <xaudio2.h>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,9 +16,11 @@ namespace SHEngine {
 	class AudioClip {
 	public:
 
-		// @brief ファイルを読み込む。拡張子(.wav / .mp3)で読み込み方法を切り替える
+		// @brief メモリ上の音声ファイルをデコードする。拡張子(.wav / .mp3)で方法を切り替える
+		// @param filePath 拡張子の判別とログ用。ここからは読み込まない
+		// @param file ファイルの中身
 		// @return 失敗時はnullptr
-		static std::shared_ptr<AudioClip> Load(const std::string& filePath);
+		static std::shared_ptr<AudioClip> Load(const std::string& filePath, const std::vector<uint8_t>& file);
 
 		AudioClip(const AudioClip&) = delete;
 		AudioClip& operator=(const AudioClip&) = delete;
@@ -30,8 +33,8 @@ namespace SHEngine {
 
 		AudioClip() = default;
 
-		bool LoadWAV();
-		bool LoadMP3();
+		bool LoadWAV(const std::vector<uint8_t>& file);
+		bool LoadMP3(const std::vector<uint8_t>& file);
 
 		// WAVEFORMATEXTENSIBLE等、WAVEFORMATEXより大きいフォーマットも扱えるようバイト列で持つ
 		std::vector<BYTE> format_;

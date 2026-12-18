@@ -45,8 +45,8 @@ if not exist "%SUBMIT_DIR%\Compiled" mkdir "%SUBMIT_DIR%\Compiled"
 xcopy "%REPO_ROOT%\DirectXGame\Compiled\*" "%SUBMIT_DIR%\Compiled\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
-echo [5/6] Assets 内のテクスチャ画像を削除...
-powershell.exe -NoProfile -Command "$assetPath = '%SUBMIT_DIR%\Assets'; $extensions = @('.png','.jpg','.jpeg','.bmp','.tga','.tif','.tiff','.dds','.hdr','.exr'); Get-ChildItem -LiteralPath $assetPath -File -Recurse | Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } | Remove-Item -Force"
+echo [5/6] 素材の原本を削除...
+powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\RemoveOriginals.ps1" -SubmitDirectory "%SUBMIT_DIR%"
 if errorlevel 1 goto :error
 
 echo [6/6] Compiled 内のDebug用キャッシュの削除...

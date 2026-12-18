@@ -1,11 +1,11 @@
 #include "AudioEngine.h"
 #include "Data/AudioClip.h"
+#include <Tool/AssetFile/AssetFile.h>
 
 #include <xaudio2.h>
 #include <mfapi.h>
 
 #include <algorithm>
-#include <cassert>
 
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "Mf.lib")
@@ -20,6 +20,9 @@ static_assert(kSoundMaxPitch <= XAUDIO2_MAX_FREQ_RATIO);
 
 AudioEngine::AudioEngine() {
 	categoryVolumes_.fill(1.0f);
+
+	// 原本を変更していれば、Gitに含める変換済みファイルを作り直す
+	AssetFile::UpdateEncoded("Assets/Audio", { ".wav", ".mp3" });
 
 	// MediaFoundation(MP3デコード用)。COMの初期化はEngine側で済んでいる前提
 	HRESULT hr = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
@@ -93,13 +96,16 @@ std::shared_ptr<AudioClip> AudioEngine::GetClip(const std::string& filePath) {
 		return it->second;
 	}
 
-	std::shared_ptr<AudioClip> clip = AudioClip::Load(path);
+	std::vector<uint8_t> file;
+	std::shared_ptr<AudioClip> clip;
+	if (AssetFile::Load(path, file)) {
+		clip = AudioClip::Load(path, file);
+	}
 	if (!clip) {
 		logger_->error("AudioEngine: Failed to load audio \"{}\"", path);
-		assert(false && "Failed to load audio");
-		return nullptr;
 	}
 
+	// 失敗もキャッシュし、再生のたびに読み直してログが増えるのを防ぐ
 	clips_.emplace(path, clip);
 	return clip;
 }

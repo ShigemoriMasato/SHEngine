@@ -229,7 +229,7 @@ inline void BinaryManager::RegisterValue(const std::vector<T>& data) {
 		return;
 	}
 
-	const uint32_t allSize = tmp.size();
+	const uint32_t allSize = uint32_t(tmp.size());
 
 	outputBuffer_.append(reinterpret_cast<const char*>(&id), sizeof(id));				//std::vectorである印
 	outputBuffer_.append(reinterpret_cast<const char*>(&allSize), sizeof(allSize));		//読み飛ばし用
@@ -292,7 +292,7 @@ inline bool BinaryManager::ReadVector(std::vector<T>& data, uint32_t size, uint3
 
 	data.resize(size);
 	std::memcpy(data.data(), inputBuffer_.data() + readBuffer, sizeof(T) * size);
-	readBuffer += size_t(typeSize) * size;
+	readBuffer += typeSize * size;
 	return true;
 }
 
