@@ -102,12 +102,16 @@
     </ClCompile>
   </ItemDefinitionGroup>  <ItemGroup>
     <ClCompile Include="Assets\Audio\AudioEngine.cpp" />
+    <ClCompile Include="Assets\Audio\AudioVoice.cpp" />
     <ClCompile Include="Assets\Audio\Data\AudioClip.cpp" />
     <ClCompile Include="Assets\Audio\Sound.cpp" />
+    <ClCompile Include="Assets\Audio\VoiceState.cpp" />
     <ClCompile Include="Assets\Fonts\FontLoader.cpp" />
+    <ClCompile Include="Assets\Model\ModelFile.cpp" />
     <ClCompile Include="Assets\Model\ModelLoader.cpp" />
     <ClCompile Include="Assets\Model\ModelManager.cpp" />
     <ClCompile Include="Assets\Texture\TextureData.cpp" />
+    <ClCompile Include="Assets\Texture\TextureFile.cpp" />
     <ClCompile Include="Assets\Texture\TextureManager.cpp" />
     <ClCompile Include="Camera\Camera.cpp" />
     <ClCompile Include="Camera\DebugCamera.cpp" />
@@ -170,6 +174,8 @@
     <ClCompile Include="Render\Screen\SwapChain.cpp" />
     <ClCompile Include="Render\Screen\WindowsAPI.cpp" />
     <ClCompile Include="SHEngine.cpp" />
+    <ClCompile Include="Tool\AssetFile\AssetCodec.cpp" />
+    <ClCompile Include="Tool\AssetFile\AssetFile.cpp" />
     <ClCompile Include="Tool\AnimationModel\AnimationModel.cpp" />
     <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp" />
     <ClCompile Include="Tool\Binary\BinaryManager.cpp" />
@@ -213,14 +219,18 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Assets\Audio\AudioEngine.h" />
+    <ClInclude Include="Assets\Audio\AudioVoice.h" />
     <ClInclude Include="Assets\Audio\Data\AudioClip.h" />
     <ClInclude Include="Assets\Audio\Sound.h" />
     <ClInclude Include="Assets\Audio\SoundTypes.h" />
+    <ClInclude Include="Assets\Audio\VoiceState.h" />
     <ClInclude Include="Assets\Fonts\FontLoader.h" />
     <ClInclude Include="Assets\Model\ModelData.h" />
+    <ClInclude Include="Assets\Model\ModelFile.h" />
     <ClInclude Include="Assets\Model\ModelLoader.h" />
     <ClInclude Include="Assets\Model\ModelManager.h" />
     <ClInclude Include="Assets\Texture\TextureData.h" />
+    <ClInclude Include="Assets\Texture\TextureFile.h" />
     <ClInclude Include="Assets\Texture\TextureManager.h" />
     <ClInclude Include="Camera\Camera.h" />
     <ClInclude Include="Camera\DebugCamera.h" />
@@ -286,6 +296,8 @@
     <ClInclude Include="Render\Screen\SwapChain.h" />
     <ClInclude Include="Render\Screen\WindowsAPI.h" />
     <ClInclude Include="SHEngine.h" />
+    <ClInclude Include="Tool\AssetFile\AssetCodec.h" />
+    <ClInclude Include="Tool\AssetFile\AssetFile.h" />
     <ClInclude Include="Tool\AnimationModel\AnimationModel.h" />
     <ClInclude Include="Tool\AnimationModel\SkinningModel.h" />
     <ClInclude Include="Tool\Binary\BinaryManager.h" />

@@ -35,6 +35,10 @@ enum class TypeID : uint8_t {
 	Transform,
 	QTransform,
 	InnerModelCell,
+	VertexInfluence,
+	Primitive,
+	KeyframeVector3,
+	KeyframeQuaternion,
 };
 
 struct Vector2;
@@ -47,6 +51,9 @@ struct Quaternion;
 struct Transform;
 struct QuaternionTransform;
 namespace Particle::InnerModel { struct Cell; }
+struct VertexInfluence;
+struct Primitive;
+template<typename T> struct Keyframe;
 
 /// @brief 型からTypeIDを引く。対応していない型は kUnknown
 template<typename T>
@@ -77,3 +84,7 @@ template<> struct TypeIDResolver<Quaternion> { static constexpr TypeID id = Type
 template<> struct TypeIDResolver<Transform> { static constexpr TypeID id = TypeID::Transform; };
 template<> struct TypeIDResolver<QuaternionTransform> { static constexpr TypeID id = TypeID::QTransform; };
 template<> struct TypeIDResolver<Particle::InnerModel::Cell> { static constexpr TypeID id = TypeID::InnerModelCell; };
+template<> struct TypeIDResolver<VertexInfluence> { static constexpr TypeID id = TypeID::VertexInfluence; };
+template<> struct TypeIDResolver<Primitive> { static constexpr TypeID id = TypeID::Primitive; };
+template<> struct TypeIDResolver<Keyframe<Vector3>> { static constexpr TypeID id = TypeID::KeyframeVector3; };
+template<> struct TypeIDResolver<Keyframe<Quaternion>> { static constexpr TypeID id = TypeID::KeyframeQuaternion; };

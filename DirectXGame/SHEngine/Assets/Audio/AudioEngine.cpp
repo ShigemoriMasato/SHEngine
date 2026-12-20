@@ -1,11 +1,11 @@
 #include "AudioEngine.h"
 #include "Data/AudioClip.h"
+#include <Tool/AssetFile/AssetFile.h>
 
 #include <xaudio2.h>
 #include <mfapi.h>
 
 #include <algorithm>
-#include <cassert>
 
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "Mf.lib")
@@ -20,6 +20,9 @@ static_assert(kSoundMaxPitch <= XAUDIO2_MAX_FREQ_RATIO);
 
 AudioEngine::AudioEngine() {
 	categoryVolumes_.fill(1.0f);
+
+	// 原本を変更していれば、Gitに含める変換済みファイルを作り直す
+	AssetFile::UpdateEncoded("Assets/Audio", { ".wav", ".mp3" });
 
 	// MediaFoundation(MP3デコード用)。COMの初期化はEngine側で済んでいる前提
 	HRESULT hr = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
@@ -58,11 +61,7 @@ AudioEngine::AudioEngine() {
 
 AudioEngine::~AudioEngine() {
 	// 破棄順: SourceVoice → SubmixVoice → MasteringVoice → IXAudio2 → 音声データ
-	for (uint32_t i = 0; i < voices_.size(); i++) {
-		if (voices_[i].state != VoiceState::Free) {
-			Release(i);
-		}
-	}
+	StopAll();
 	for (auto& submix : categoryVoices_) {
 		if (submix) {
 			submix->DestroyVoice();
@@ -83,14 +82,8 @@ AudioEngine::~AudioEngine() {
 
 void AudioEngine::Update() {
 	for (uint32_t i = 0; i < voices_.size(); i++) {
-		Voice& voice = voices_[i];
-		if (voice.state != VoiceState::Playing) {
-			continue;
-		}
-		XAUDIO2_VOICE_STATE state{};
-		voice.source->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-		if (state.BuffersQueued == 0) {
-			Release(i);
+		if (voices_[i].Update()) {
+			freeIndices_.push_back(i);
 		}
 	}
 }
@@ -103,13 +96,16 @@ std::shared_ptr<AudioClip> AudioEngine::GetClip(const std::string& filePath) {
 		return it->second;
 	}
 
-	std::shared_ptr<AudioClip> clip = AudioClip::Load(path);
+	std::vector<uint8_t> file;
+	std::shared_ptr<AudioClip> clip;
+	if (AssetFile::Load(path, file)) {
+		clip = AudioClip::Load(path, file);
+	}
 	if (!clip) {
 		logger_->error("AudioEngine: Failed to load audio \"{}\"", path);
-		assert(false && "Failed to load audio");
-		return nullptr;
 	}
 
+	// 失敗もキャッシュし、再生のたびに読み直してログが増えるのを防ぐ
 	clips_.emplace(path, clip);
 	return clip;
 }
@@ -149,10 +145,9 @@ VoiceHandle AudioEngine::Play(const std::shared_ptr<AudioClip>& clip, SoundCateg
 		return {};
 	}
 
-	// 鳴り始めから狙った音程・音量になるよう、Startより前に設定する
+	// 鳴り始めから狙った音程・音量になるよう、再生開始より前に設定する
 	source->SetFrequencyRatio(std::clamp(param.pitch, kSoundMinPitch, kSoundMaxPitch));
 	source->SetVolume((std::max)(param.volume, 0.0f));
-	source->Start();
 
 	uint32_t index;
 	if (!freeIndices_.empty()) {
@@ -163,13 +158,10 @@ VoiceHandle AudioEngine::Play(const std::shared_ptr<AudioClip>& clip, SoundCateg
 		voices_.emplace_back();
 	}
 
-	Voice& voice = voices_[index];
-	voice.source = source;
-	voice.clip = clip;
-	voice.category = category;
-	voice.state = VoiceState::Playing;
+	AudioVoice& voice = voices_[index];
+	voice.Play(source, clip, category);
 
-	return VoiceHandle{ index, voice.generation };
+	return VoiceHandle{ index, voice.GetGeneration() };
 }
 
 void AudioEngine::Stop(VoiceHandle handle) {
@@ -179,29 +171,25 @@ void AudioEngine::Stop(VoiceHandle handle) {
 }
 
 void AudioEngine::Pause(VoiceHandle handle) {
-	Voice* voice = Find(handle);
-	if (voice && voice->state == VoiceState::Playing) {
-		voice->source->Stop();
-		voice->state = VoiceState::Paused;
+	if (AudioVoice* voice = Find(handle)) {
+		voice->Pause();
 	}
 }
 
 void AudioEngine::Resume(VoiceHandle handle) {
-	Voice* voice = Find(handle);
-	if (voice && voice->state == VoiceState::Paused) {
-		voice->source->Start();
-		voice->state = VoiceState::Playing;
+	if (AudioVoice* voice = Find(handle)) {
+		voice->Resume();
 	}
 }
 
 bool AudioEngine::IsPlaying(VoiceHandle handle) const {
-	const Voice* voice = Find(handle);
-	return voice && voice->state == VoiceState::Playing;
+	const AudioVoice* voice = Find(handle);
+	return voice && voice->IsPlaying();
 }
 
 bool AudioEngine::IsPaused(VoiceHandle handle) const {
-	const Voice* voice = Find(handle);
-	return voice && voice->state == VoiceState::Paused;
+	const AudioVoice* voice = Find(handle);
+	return voice && voice->IsPaused();
 }
 
 bool AudioEngine::IsAlive(VoiceHandle handle) const {
@@ -209,28 +197,26 @@ bool AudioEngine::IsAlive(VoiceHandle handle) const {
 }
 
 void AudioEngine::SetVolume(VoiceHandle handle, float volume) {
-	if (Voice* voice = Find(handle)) {
-		voice->source->SetVolume((std::max)(volume, 0.0f));
+	if (AudioVoice* voice = Find(handle)) {
+		voice->SetVolume(volume);
 	}
 }
 
 void AudioEngine::SetPitch(VoiceHandle handle, float pitch) {
-	if (Voice* voice = Find(handle)) {
-		voice->source->SetFrequencyRatio(std::clamp(pitch, kSoundMinPitch, kSoundMaxPitch));
+	if (AudioVoice* voice = Find(handle)) {
+		voice->SetPitch(pitch);
 	}
 }
 
 void AudioEngine::StopAll() {
 	for (uint32_t i = 0; i < voices_.size(); i++) {
-		if (voices_[i].state != VoiceState::Free) {
-			Release(i);
-		}
+		Release(i);
 	}
 }
 
 void AudioEngine::StopAll(SoundCategory category) {
 	for (uint32_t i = 0; i < voices_.size(); i++) {
-		if (voices_[i].state != VoiceState::Free && voices_[i].category == category) {
+		if (voices_[i].GetCategory() == category) {
 			Release(i);
 		}
 	}
@@ -255,30 +241,25 @@ float AudioEngine::GetCategoryVolume(SoundCategory category) const {
 	return categoryVolumes_[static_cast<size_t>(category)];
 }
 
-AudioEngine::Voice* AudioEngine::Find(VoiceHandle handle) {
-	return const_cast<Voice*>(static_cast<const AudioEngine*>(this)->Find(handle));
+AudioVoice* AudioEngine::Find(VoiceHandle handle) {
+	return const_cast<AudioVoice*>(static_cast<const AudioEngine*>(this)->Find(handle));
 }
 
-const AudioEngine::Voice* AudioEngine::Find(VoiceHandle handle) const {
+const AudioVoice* AudioEngine::Find(VoiceHandle handle) const {
 	if (handle.index >= voices_.size()) {
 		return nullptr;
 	}
-	const Voice& voice = voices_[handle.index];
-	if (voice.state == VoiceState::Free || voice.generation != handle.generation) {
+	const AudioVoice& voice = voices_[handle.index];
+	if (voice.IsFree() || voice.GetGeneration() != handle.generation) {
 		return nullptr;
 	}
 	return &voice;
 }
 
 void AudioEngine::Release(uint32_t index) {
-	Voice& voice = voices_[index];
-	// DestroyVoiceはオーディオスレッドの処理完了を待つので、以降バッファ(clip)を解放してよい
-	voice.source->DestroyVoice();
-	voice.source = nullptr;
-	voice.clip.reset();
-	voice.state = VoiceState::Free;
-	voice.generation++;
-	freeIndices_.push_back(index);
+	if (voices_[index].Stop()) {
+		freeIndices_.push_back(index);
+	}
 }
 
 std::string AudioEngine::NormalizePath(const std::string& filePath) const {

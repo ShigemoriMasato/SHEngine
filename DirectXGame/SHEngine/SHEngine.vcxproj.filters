@@ -81,6 +81,9 @@
     <Filter Include="Tool">
       <UniqueIdentifier>{a9e40c19-bc0c-492d-afcd-b317f4505ff2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Tool\AssetFile">
+      <UniqueIdentifier>{0c5e8f5b-6a0e-4c0b-9a51-5d6b7b1f3e27}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Tool\AnimationModel">
       <UniqueIdentifier>{30718ea2-a1e9-48d2-bf5a-b6b6c2067457}</UniqueIdentifier>
     </Filter>
@@ -151,12 +154,16 @@
   <ItemGroup>
     <ClCompile Include="SHEngine.cpp" />
     <ClCompile Include="Assets\Audio\AudioEngine.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\AudioVoice.cpp"><Filter>Assets\Audio</Filter></ClCompile>
     <ClCompile Include="Assets\Audio\Data\AudioClip.cpp"><Filter>Assets\Audio\Data</Filter></ClCompile>
     <ClCompile Include="Assets\Audio\Sound.cpp"><Filter>Assets\Audio</Filter></ClCompile>
+    <ClCompile Include="Assets\Audio\VoiceState.cpp"><Filter>Assets\Audio</Filter></ClCompile>
     <ClCompile Include="Assets\Fonts\FontLoader.cpp"><Filter>Assets\Fonts</Filter></ClCompile>
+    <ClCompile Include="Assets\Model\ModelFile.cpp"><Filter>Assets\Model</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelLoader.cpp"><Filter>Assets\Model</Filter></ClCompile>
     <ClCompile Include="Assets\Model\ModelManager.cpp"><Filter>Assets\Model</Filter></ClCompile>
     <ClCompile Include="Assets\Texture\TextureData.cpp"><Filter>Assets\Texture</Filter></ClCompile>
+    <ClCompile Include="Assets\Texture\TextureFile.cpp"><Filter>Assets\Texture</Filter></ClCompile>
     <ClCompile Include="Assets\Texture\TextureManager.cpp"><Filter>Assets\Texture</Filter></ClCompile>
     <ClCompile Include="Camera\Camera.cpp"><Filter>Camera</Filter></ClCompile>
     <ClCompile Include="Camera\DebugCamera.cpp"><Filter>Camera</Filter></ClCompile>
@@ -218,6 +225,8 @@
     <ClCompile Include="Render\Screen\IDisplay.cpp"><Filter>Render\Screen</Filter></ClCompile>
     <ClCompile Include="Render\Screen\SwapChain.cpp"><Filter>Render\Screen</Filter></ClCompile>
     <ClCompile Include="Render\Screen\WindowsAPI.cpp"><Filter>Render\Screen</Filter></ClCompile>
+    <ClCompile Include="Tool\AssetFile\AssetCodec.cpp"><Filter>Tool\AssetFile</Filter></ClCompile>
+    <ClCompile Include="Tool\AssetFile\AssetFile.cpp"><Filter>Tool\AssetFile</Filter></ClCompile>
     <ClCompile Include="Tool\AnimationModel\AnimationModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
     <ClCompile Include="Tool\AnimationModel\SkinningModel.cpp"><Filter>Tool\AnimationModel</Filter></ClCompile>
     <ClCompile Include="Tool\Binary\BinaryManager.cpp"><Filter>Tool\Binary</Filter></ClCompile>
@@ -262,14 +271,18 @@
   <ItemGroup>
     <ClInclude Include="SHEngine.h" />
     <ClInclude Include="Assets\Audio\AudioEngine.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\AudioVoice.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\Data\AudioClip.h"><Filter>Assets\Audio\Data</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\Sound.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Audio\SoundTypes.h"><Filter>Assets\Audio</Filter></ClInclude>
+    <ClInclude Include="Assets\Audio\VoiceState.h"><Filter>Assets\Audio</Filter></ClInclude>
     <ClInclude Include="Assets\Fonts\FontLoader.h"><Filter>Assets\Fonts</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelData.h"><Filter>Assets\Model</Filter></ClInclude>
+    <ClInclude Include="Assets\Model\ModelFile.h"><Filter>Assets\Model</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelLoader.h"><Filter>Assets\Model</Filter></ClInclude>
     <ClInclude Include="Assets\Model\ModelManager.h"><Filter>Assets\Model</Filter></ClInclude>
     <ClInclude Include="Assets\Texture\TextureData.h"><Filter>Assets\Texture</Filter></ClInclude>
+    <ClInclude Include="Assets\Texture\TextureFile.h"><Filter>Assets\Texture</Filter></ClInclude>
     <ClInclude Include="Assets\Texture\TextureManager.h"><Filter>Assets\Texture</Filter></ClInclude>
     <ClInclude Include="Camera\Camera.h"><Filter>Camera</Filter></ClInclude>
     <ClInclude Include="Camera\DebugCamera.h"><Filter>Camera</Filter></ClInclude>
@@ -334,6 +347,8 @@
     <ClInclude Include="Render\Screen\IDisplay.h"><Filter>Render\Screen</Filter></ClInclude>
     <ClInclude Include="Render\Screen\SwapChain.h"><Filter>Render\Screen</Filter></ClInclude>
     <ClInclude Include="Render\Screen\WindowsAPI.h"><Filter>Render\Screen</Filter></ClInclude>
+    <ClInclude Include="Tool\AssetFile\AssetCodec.h"><Filter>Tool\AssetFile</Filter></ClInclude>
+    <ClInclude Include="Tool\AssetFile\AssetFile.h"><Filter>Tool\AssetFile</Filter></ClInclude>
     <ClInclude Include="Tool\AnimationModel\AnimationModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
     <ClInclude Include="Tool\AnimationModel\SkinningModel.h"><Filter>Tool\AnimationModel</Filter></ClInclude>
     <ClInclude Include="Tool\Binary\BinaryManager.h"><Filter>Tool\Binary</Filter></ClInclude>

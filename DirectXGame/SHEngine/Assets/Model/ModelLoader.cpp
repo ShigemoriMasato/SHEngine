@@ -178,34 +178,22 @@ std::vector<Primitive> ModelLoader::LoadPrimitives(const aiMesh* ai_mesh) {
 	return primitives;
 }
 
-std::vector<Material> ModelLoader::LoadMaterials(const aiScene* scene, std::string directoryPath, TextureManager* textureManager) {
+std::vector<Material> ModelLoader::LoadMaterials(const aiScene* scene) {
 	std::vector<Material> materials;
 
 	for (uint32_t i = 0; i < scene->mNumMaterials; ++i) {
 		aiMaterial* ai_material = scene->mMaterials[i];
 		Material material{};
 
-		//テクスチャ読み込み
+		//テクスチャのパス。読み込みはResolveTexturesで行う
 		aiString texturePath;
 		if (ai_material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS) {
-			std::string path = texturePath.C_Str();
-			material.textureIndex = textureManager->LoadTexture(directoryPath + "/" + path);
-
-			if (material.textureIndex == textureManager->GetErrorTextureHandle()) {
-				// Assets/Texture/から探す
-				material.textureIndex = textureManager->LoadTexture(path);
-			}
-
-		} else {
-			material.textureIndex = textureManager->GetWhite1x1Texture();
+			material.texturePath = texturePath.C_Str();
 		}
 
 		aiString normalTexturePath;
 		if (ai_material->GetTexture(aiTextureType_NORMALS, 0, &normalTexturePath) == AI_SUCCESS) {
-			std::string path = normalTexturePath.C_Str();
-			material.normalTexture = textureManager->LoadTexture(directoryPath + "/" + path);
-		} else {
-			material.normalTexture = textureManager->GetErrorTextureHandle();
+			material.normalTexturePath = normalTexturePath.C_Str();
 		}
 
 		if (ai_material->Get(AI_MATKEY_COLOR_DIFFUSE, *(aiColor4D*)&material.baseColor) != AI_SUCCESS) {
@@ -224,6 +212,27 @@ std::vector<Material> ModelLoader::LoadMaterials(const aiScene* scene, std::stri
 	}
 
 	return materials;
+}
+
+void ModelLoader::ResolveTextures(std::vector<Material>& materials, const std::string& directoryPath, TextureManager* textureManager) {
+	for (Material& material : materials) {
+		if (!material.texturePath.empty()) {
+			material.textureIndex = textureManager->LoadTexture(directoryPath + "/" + material.texturePath);
+
+			if (material.textureIndex == textureManager->GetErrorTextureHandle()) {
+				// Assets/Texture/から探す
+				material.textureIndex = textureManager->LoadTexture(material.texturePath);
+			}
+		} else {
+			material.textureIndex = textureManager->GetWhite1x1Texture();
+		}
+
+		if (!material.normalTexturePath.empty()) {
+			material.normalTexture = textureManager->LoadTexture(directoryPath + "/" + material.normalTexturePath);
+		} else {
+			material.normalTexture = textureManager->GetErrorTextureHandle();
+		}
+	}
 }
 
 std::vector<uint32_t> ModelLoader::LoadMaterialIndices(const aiMesh* ai_mesh) {

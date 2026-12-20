@@ -1,4 +1,6 @@
 #include "DecoPathManager.h"
+#include <Assets/Model/ModelManager.h>
+#include <Utility/ConvertString.h>
 #include <filesystem>
 #include <imgui/imgui.h>
 
@@ -19,18 +21,19 @@ DecoPath* FindOrCreateChild(std::vector<DecoPath>& children, const std::string& 
 	return &children.back();
 }
 
-DecoPath CreateDirectoryTree(const fs::path& rootPath) {
+// @brief モデルの一覧から、フォルダの木を作る。末端がモデルになる
+DecoPath CreateModelTree() {
 	DecoPath root;
 	root.name = "Root";
 
-	auto paths = SearchDirectoryPathsAddChild(rootPath);
+	auto paths = SHEngine::ModelManager::SearchModelNames();
 
 	for (const auto& pathStr : paths) {
-		fs::path path(pathStr);
+		fs::path path(ConvertString(pathStr));
 		DecoPath* current = &root;
 
 		for (const auto& part : path) {
-			current = FindOrCreateChild(current->children, part.string());
+			current = FindOrCreateChild(current->children, ConvertString(part.wstring()));
 		}
 		current->fullPath = pathStr;
 	}
@@ -56,7 +59,7 @@ void Decorate::PathManager::UpdateDecoPath() {
 }
 
 void Decorate::PathManager::Update() {
-	root_ = CreateDirectoryTree("Assets/Model/");
+	root_ = CreateModelTree();
 }
 
 

@@ -332,3 +332,43 @@ classDiagram
 
 - `ModelManager` と `FontLoader` は、テクスチャの作成に `TextureManager` を使う。
 - `TextureData` は `GPUBuffer` の派生クラスで、さらに `RenderTexture` と `DepthTexture` に派生する。
+
+### 再生中の音の状態（State Pattern）
+
+`AudioVoice` は1つの再生を表し、操作への反応を現在の状態クラスに任せる。次の状態は状態クラス自身が返す。
+
+```mermaid
+classDiagram
+    direction LR
+    class AudioEngine {
+        +Update()
+        +Play() VoiceHandle
+        +Pause(handle) / Resume(handle) / Stop(handle)
+    }
+    class AudioVoice {
+        -unique_ptr~IVoiceState~ state_
+        -ChangeState(next) bool
+    }
+    class IVoiceState {
+        <<abstract>>
+        +Enter(voice)*
+        +Update(voice) unique_ptr~IVoiceState~
+        +Play() / Pause() / Resume() / Stop()
+    }
+
+    AudioEngine *-- "*" AudioVoice
+    AudioVoice *-- IVoiceState : 現在の状態
+    IVoiceState <|-- FreeState
+    IVoiceState <|-- PlayingState
+    IVoiceState <|-- PausedState
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Free
+    Free --> Playing : Play
+    Playing --> Paused : Pause
+    Paused --> Playing : Resume
+    Playing --> Free : 再生終了 / Stop
+    Paused --> Free : Stop
+```

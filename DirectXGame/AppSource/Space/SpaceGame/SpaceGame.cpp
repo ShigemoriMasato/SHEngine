@@ -25,7 +25,9 @@ SpaceGame::SpaceGame(const InitElement& element)
 	// 同じ親を渡すと中のコンテナ(Pool)が共有されてしまうため、専用の子コンテナを渡す
 	, planeParticle_(kPlaneParticleCount, false, gameContainer_->CreateChild("PlaneParticle"))
 	, fieldParticle_(StartScenery::kParticleCount, false, gameContainer_->CreateChild("FieldParticle"))
-	, interactAreaRenderer_(&cubeParticle_) {
+	, interactAreaRenderer_(&cubeParticle_)
+	, bgm_("BGM/Main.mp3", SHEngine::SoundCategory::BGM)
+	, wallBreakSound_("SE/WallBreak.mp3") {
 	cubeParticle_.Initialize(computeContext_);
 	planeParticle_.Initialize(computeContext_);
 	fieldParticle_.Initialize(computeContext_);
@@ -83,6 +85,11 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 
 	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
 	whaleShow_->Initialize(engine_->GetModelManager());
+
+	// 再初期化で呼ばれたときは、鳴らし直さずに続ける
+	if (!bgm_.IsPlaying()) {
+		bgm_.Play({ .loop = true, .volume = 0.5f });
+	}
 
 	// ImGuiManagerに描画関数を登録する。再初期化で呼ばれても同じ項目になるよう、グループはここで指定する
 	imguiManager_->PushGroup("Space");
@@ -151,6 +158,7 @@ void SpaceGame::Update(float deltaTime) {
 		break;
 	case StartPoint::Event::Broken:
 		cameraController_.Shake(kWallBreakShake.amplitude, kWallBreakShake.duration, kWallBreakShake.frequency);
+		wallBreakSound_.PlayOneShot();
 		break;
 	default:
 		break;

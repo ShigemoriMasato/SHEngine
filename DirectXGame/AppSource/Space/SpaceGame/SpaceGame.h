@@ -1,5 +1,6 @@
 #pragma once
 #include <SHEngine.h>
+#include <Assets/Audio/Sound.h>
 #include <Utility/Vector.h>
 #include <vector>
 
@@ -125,6 +126,10 @@ private:
 	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };		// 壁を完全に壊したとき
 	static constexpr ShakeParam kWhaleBreachShake = { 0.12f, 0.9f, 14.0f };	// クジラが飛び出したとき
 	static constexpr ShakeParam kWhaleLandingShake = { 0.4f, 1.0f, 12.0f };	// クジラが水面に落ちたとき
+
+	// ================- 音 -================
+	SHEngine::Sound bgm_;
+	SHEngine::Sound wallBreakSound_;
 
 	// ================- 描画 -================
 	std::unique_ptr<InstancedModelRenderer> playerRenderer_;

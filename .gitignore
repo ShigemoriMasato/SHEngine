@@ -437,7 +437,19 @@ FodyWeavers.xsd
 */[Ll]ogs
 */ScreenShot
 # TextureのCompile後の生成ファイル
-*/Compiled/
+*/Compiled/*
+# 素材は原本をGitに含めず、変換済みの.datだけを含める(ライセンス文は含める)
+!*/Compiled/Audio/
+!*/Compiled/Model/
+!*/Compiled/Texture/
+*/Compiled/**/*.dds
+/DirectXGame/Assets/Audio/**
+/DirectXGame/Assets/Model/**
+/DirectXGame/Assets/Texture/**
+!/DirectXGame/Assets/Audio/**/
+!/DirectXGame/Assets/Model/**/
+!/DirectXGame/Assets/Texture/**/
+!/DirectXGame/Assets/**/License*
 # ImGuiの生成ファイル
 *.ini
 # 自分のプロジェクトのフィルター(ビルド時に成型するため)
