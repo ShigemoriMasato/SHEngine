@@ -62,3 +62,5 @@
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
 *.dat binary
+# フックはshで動くので、改行をLFに固定する
+.githooks/* text eol=lf

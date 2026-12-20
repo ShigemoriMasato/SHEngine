@@ -1,0 +1,14 @@
+#!/bin/sh
+git_dir=$(git rev-parse --git-dir)
+
+# マージ中（競合解決後のコミット）は許可
+if [ -f "$git_dir/MERGE_HEAD" ]; then
+  exit 0
+fi
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$branch" = "master" ] || [ "$branch" = "main" ]; then
+  echo "[pre-commit] ${branch} に直接コミットしようとしています。ブランチを切ってください。"
+  echo "どうしても必要なら: git commit --no-verify"
+  exit 1
+fi
