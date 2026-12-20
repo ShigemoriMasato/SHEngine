@@ -18,7 +18,7 @@ class ParticleSystem;
 ///   wave.Update(deltaTime);	// 毎フレーム (Draw より前に) 呼ぶ
 ///
 /// @note MS を差し替えるので、同じ ParticleSystem で SetMeshShader を別に呼ぶと波が消える
-/// @note 計算は Shader/Mesh/Particle/Wave.hlsli
+/// @note 計算は Assets/Shader/Mesh/Particle/Wave.hlsli
 class ParticleWave {
 public:
 

@@ -49,7 +49,7 @@ bool SHEngine::PSO::CSPSOManager::SetPSO(ID3D12GraphicsCommandList* cmdList, con
 		//未作成なら作成する
 		D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
 
-		// シェーダーはグラフィックスと共通のShaderShelfで管理する(Shader/Compute/以下)
+		// シェーダーはグラフィックスと共通のShaderShelfで管理する(Assets/Shader/Compute/以下)
 		desc.CS = shelfManager_->GetShaderBytecode(ShaderType::COMPUTE_SHADER, directory_ + computeShaderName);
 		desc.pRootSignature = rootSignature;
 

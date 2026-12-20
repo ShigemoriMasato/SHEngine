@@ -99,7 +99,7 @@ auto computeContext = engine_->GetComputeCommandContext();
 - 原本を削除したときは、対応する `.dat` も手動で削除してください。
 - ライブラリや素材のライセンス文書は `Docs/Licenses/` に置いてください。`Scripts/CreateSubmit.bat` が提出用フォルダへコピーします。
 - 調整データ (`BinaryManager` で保存するもの) は `DirectXGame/Compiled/Binary/` に直接保存され、Git に含まれます。
-- シェーダーのソースは `DirectXGame/Shader/` にあります。コンパイル結果は `Compiled/Shader/` に作られ、Git には含めません。ソースが無い環境 (提出用など) ではコンパイル結果だけで動きます。
+- シェーダーのソースは `DirectXGame/Assets/Shader/` にあります。コンパイル結果は `Compiled/Shader/` に作られ、Git には含めません。ソースが無い環境 (提出用など) ではコンパイル結果だけで動きます。
 
 ### ModelManager
 Assimpを使用して様々な形式の3Dモデルやアニメーションを読み込みます。

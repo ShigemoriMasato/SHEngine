@@ -446,7 +446,9 @@ FodyWeavers.xsd
 !*/Compiled/Model/
 !*/Compiled/Texture/
 */Compiled/**/*.dds
-/DirectXGame/Assets/
+/DirectXGame/Assets/*
+# シェーダーはソースコードなので、例外としてGitに含める
+!/DirectXGame/Assets/Shader/
 # ImGuiの生成ファイル
 *.ini
 # 自分のプロジェクトのフィルター(ビルド時に成型するため)

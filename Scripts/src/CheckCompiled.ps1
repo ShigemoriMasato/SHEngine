@@ -1,11 +1,11 @@
-﻿# 提出前に、Assets の素材と Shader のソースが Compiled に反映されているかを調べる。提出用フォルダには Compiled だけを入れる。
+﻿# 提出前に、Assets の素材とシェーダーのソースが Compiled に反映されているかを調べる。提出用フォルダには Compiled だけを入れる。
 # 変換はゲームの起動時に行われるので、変換されていない、または変換後に変更されたものがあれば中断する。
 param([Parameter(Mandatory)][string]$ProjectDirectory)
 $ErrorActionPreference = 'Stop'
 
 $project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
 $assets = Join-Path $project 'Assets'
-$shaders = Join-Path $project 'Shader'
+$shaders = Join-Path $project 'Assets\Shader'
 $compiled = Join-Path $project 'Compiled'
 $shaderCache = Join-Path $compiled 'Shader\Optimized'
 

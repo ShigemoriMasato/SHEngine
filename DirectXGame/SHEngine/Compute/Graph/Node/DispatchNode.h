@@ -43,7 +43,7 @@ namespace SHEngine {
 		const uint32_t* GetNumThreads() const { return numThreads_; }
 
 		// ---- 設定 (保存する) ----
-		std::string shaderName;				// Shader/Compute/以下のファイル名 (例: "Particle/Update.CS.hlsl")
+		std::string shaderName;				// Assets/Shader/Compute/以下のファイル名 (例: "Particle/Update.CS.hlsl")
 		bool enabled = true;
 		DispatchMode dispatchMode = DispatchMode::Threads;
 		uint32_t dispatchSize[3] = { 1, 1, 1 };

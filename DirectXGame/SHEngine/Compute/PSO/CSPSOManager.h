@@ -15,11 +15,11 @@ namespace SHEngine::PSO {
 		// @brief ComputeShader用のRootSignatureとPSOをcmdListにセットする。
 		// @param cmdList セットするコマンドリスト
 		// @param rootConfig ルートシグネチャの設定。rootParamsの順番がそのままRootParameterIndexになる。shaderはCOMPUTE_SHADERであること。
-		// @param computeShaderName 使用するComputeShaderのファイル名(Shader/Compute/以下)
+		// @param computeShaderName 使用するComputeShaderのファイル名(Assets/Shader/Compute/以下)
 		bool SetPSO(ID3D12GraphicsCommandList* cmdList, const RootSignatureConfig& rootConfig, const std::string& computeShaderName);
 
 		// @brief ComputeShaderのリフレクション結果を取得する(未コンパイルならコンパイルする)。失敗時はnullptr
-		// @param computeShaderName ComputeShaderのファイル名(Shader/Compute/以下)
+		// @param computeShaderName ComputeShaderのファイル名(Assets/Shader/Compute/以下)
 		const ShaderReflectionData* GetReflection(const std::string& computeShaderName) const;
 
 		// @brief ComputeShaderをファイルから読み直してコンパイルし直す。作成済みのPSOは作り直される
@@ -44,7 +44,7 @@ namespace SHEngine::PSO {
 		DXDevice* device_ = nullptr;
 		ShelfManager* shelfManager_ = nullptr;
 
-		// ComputeShaderはShaderShelf(Shader/)のCompute/以下に置かれている
+		// ComputeShaderはShaderShelf(Assets/Shader/)のCompute/以下に置かれている
 		const std::string directory_ = "Compute/";
 
 	};

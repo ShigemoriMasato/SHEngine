@@ -132,7 +132,7 @@ namespace {
 		editor.shaderFiles.clear();
 		editor.shaderTree = {};
 		namespace fs = std::filesystem;
-		const fs::path root = "Shader/Compute";
+		const fs::path root = "Assets/Shader/Compute";
 		std::error_code ec;
 		if (fs::exists(root, ec)) {
 			for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
