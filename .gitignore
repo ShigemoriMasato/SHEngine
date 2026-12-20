@@ -453,6 +453,7 @@ FodyWeavers.xsd
 *.ini
 # 自分のプロジェクトのフィルター(ビルド時に成型するため)
 DirectXGame.vcxproj.filters
+SHEngine.vcxproj.filters
 # externalsをビルドしたときに発生するHeaderのコピーを除外
 DirectXGame/externals/header/
 # DirectXTexのシェーダーコンパイル後の生成ファイル
