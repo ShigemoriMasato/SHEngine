@@ -1,9 +1,9 @@
 #include "ShaderCache.h"
 #include <Tool/Binary/BinaryManager.h>
 #include <Tool/Logger/Logger.h>
+#include <Utility/SearchFile.h>
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 
 namespace fs = std::filesystem;
 using namespace SHEngine;
@@ -11,7 +11,7 @@ using namespace SHEngine;
 namespace {
 
 	// .binの中身(リフレクションの構造など)を変えたら上げること。古いキャッシュは読まれずに再コンパイルされる
-	constexpr uint32_t kCacheVersion = 1;
+	constexpr uint32_t kCacheVersion = 2;
 
 	// "Compute/Emit.CS.hlsl" → "Compute/Emit.CS" (拡張子.hlslを外す)
 	std::string RemoveHlslExtension(const std::string& shaderName) {
@@ -134,6 +134,14 @@ std::string SHEngine::ShaderCache::GetCacheDirectory() {
 	return std::string("Compiled/Shader/") + DXDevice::GetShaderCompileConfigName() + "/";
 }
 
+std::vector<std::string> SHEngine::ShaderCache::SearchShaderNames() {
+	std::vector<std::string> names = SearchFilePathsAddChild(GetCacheDirectory(), ".bin");
+	for (std::string& name : names) {
+		name = fs::path(name).replace_extension(".hlsl").generic_string();
+	}
+	return names;
+}
+
 bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::string& sourcePath, ShaderType shaderType, CachedShader& out) {
 	const std::string directory = GetCacheDirectory();
 	const std::string baseName = RemoveHlslExtension(shaderName);
@@ -147,15 +155,16 @@ bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::strin
 	// ---- ヘッダー ----
 	uint32_t version = 0;
 	uint32_t type = 0;
-	uint64_t bytecodeSize = 0;
 	bm.Reverse(version);
 	bm.Reverse(type);
-	bm.Reverse(bytecodeSize);
 	if (bm.IsFailed() || version != kCacheVersion || type != uint32_t(shaderType)) {
 		return false;
 	}
 
 	// ---- 依存ファイル(ソース + #include)が更新されていないか ----
+	// ソースが無い環境(提出用など)では作り直せないので、更新を調べずにキャッシュを使う
+	std::error_code sourceError;
+	const bool hasSource = fs::exists(sourcePath, sourceError);
 	uint32_t dependencyCount = 0;
 	if (!bm.Reverse(dependencyCount)) {
 		return false;
@@ -167,6 +176,9 @@ bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::strin
 		bm.Reverse(savedTime);
 		if (bm.IsFailed()) {
 			return false;
+		}
+		if (!hasSource) {
+			continue;
 		}
 		uint64_t currentTime = 0;
 		if (!GetWriteTime(path, currentTime) || currentTime != savedTime) {
@@ -180,19 +192,7 @@ bool SHEngine::ShaderCache::Load(const std::string& shaderName, const std::strin
 	}
 
 	// ---- コンパイル済みシェーダー ----
-	const std::string csoPath = directory + baseName + ".cso";
-	std::ifstream file(csoPath, std::ios::binary);
-	if (!file) {
-		return false;
-	}
-	std::error_code ec;
-	const auto fileSize = fs::file_size(csoPath, ec);
-	if (ec || fileSize != bytecodeSize || fileSize == 0) {
-		return false;
-	}
-	out.bytecode.resize(static_cast<size_t>(fileSize));
-	file.read(reinterpret_cast<char*>(out.bytecode.data()), static_cast<std::streamsize>(fileSize));
-	if (!file) {
+	if (!bm.Reverse(out.bytecode) || out.bytecode.empty()) {
 		out.bytecode.clear();
 		return false;
 	}
@@ -232,34 +232,21 @@ void SHEngine::ShaderCache::Save(const std::string& shaderName, const std::strin
 		dependencyTimes.emplace_back(path, time);
 	}
 
-	// ---- コンパイル済みシェーダー(.cso) ----
-	const fs::path csoPath = directory + baseName + ".cso";
-	std::error_code ec;
-	fs::create_directories(csoPath.parent_path(), ec);
-	std::ofstream file(csoPath, std::ios::binary);
-	if (!file) {
-		logger->warn("ShaderCache: Failed to open file. : {}", csoPath.generic_string());
-		return;
-	}
-	file.write(reinterpret_cast<const char*>(bytecode.data()), static_cast<std::streamsize>(bytecode.size()));
-	file.close();
-
-	// ---- リフレクションと依存ファイル情報(.bin) ----
 	BinaryManager bm;
 	bm.SetBasePath(directory);
 	bm.Register(kCacheVersion);
 	bm.Register(uint32_t(shaderType));
-	bm.Register(uint64_t(bytecode.size()));
 	bm.Register(uint32_t(dependencyTimes.size()));
 	for (const auto& [path, time] : dependencyTimes) {
 		bm.Register(path);
 		bm.Register(time);
 	}
 	WriteReflection(bm, reflection);
+	bm.Register(bytecode);
 
 	try {
 		bm.Write(baseName + ".bin");
 	} catch (const std::exception& e) {
-		logger->warn("ShaderCache: Failed to write reflection cache. : {}", e.what());
+		logger->warn("ShaderCache: Failed to write cache. : {}", e.what());
 	}
 }

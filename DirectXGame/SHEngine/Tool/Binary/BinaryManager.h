@@ -3,6 +3,7 @@
 #include <string>
 #include <cstring>
 #include <cstdint>
+#include <filesystem>
 #include <type_traits>
 #include "Value.h"
 
@@ -11,18 +12,23 @@ class BinaryManager {
 public:
 
 	bool Boot(const std::string& fileName);
+	/// @brief ベースパスを使わずに、pathのファイルから読み込む。日本語を含むパスも扱える
+	bool BootPath(const std::filesystem::path& path);
 	/// @brief ファイルではなく、文字列のバイナリデータから読み込む
 	void BootRawData(const std::string& rawData);
 
-	/// @brief Boot/Writeで使用するベースパスを変更する。デフォルトは "Assets/Binary/"
+	/// @brief Boot/Writeで使用するベースパスを変更する。デフォルトは "Compiled/Binary/"
 	/// @param basePath 末尾に'/'を含めること
-	void SetBasePath(const std::string& basePath = "Assets/Binary/") { basePath_ = basePath; }
+	void SetBasePath(const std::string& basePath = "Compiled/Binary/") { basePath_ = basePath; }
 
 	//ポインタを渡した場合は指す先の値を登録する
 	template<typename T>
 	void Register(const T& data);
 	/// @brief Registerした値をファイルに書き出す
 	void Write(const std::string& fileName);
+	/// @brief ベースパスを使わずに、pathのファイルへ書き出す。日本語を含むパスも扱える
+	/// @return 書き込めなければfalse
+	bool WritePath(const std::filesystem::path& path);
 
 	//Registerした順番で値を吐き出す。一回しか吐き出さない。
 	//型・サイズの不一致や末尾超過で失敗した場合は false を返し、以降の読み込みもすべて失敗する。
@@ -75,7 +81,7 @@ private:
 	uint32_t prevReadIndex_ = 0;
 	bool failed_ = false;
 
-	std::string basePath_ = "Assets/Binary/";
+	std::string basePath_ = "Compiled/Binary/";
 
 	static constexpr uint32_t idSize = uint32_t(sizeof(TypeID));
 	static constexpr uint32_t sizeSize = uint32_t(sizeof(uint32_t));
@@ -171,6 +177,13 @@ bool BinaryManager::Reverse(T*& data) {
 
 template<typename T>
 inline bool BinaryManager::Reverse(std::vector<T>& data) {
+	// 末尾を超えて読まないよう、先頭の情報(ID, 全体のサイズ, 要素数)が残っているか確認する
+	constexpr size_t vectorHeaderSize = idSize + sizeSize * 2;
+	if (failed_ || readIndex_ > inputBuffer_.size() || inputBuffer_.size() - readIndex_ < vectorHeaderSize) {
+		failed_ = true;
+		return false;
+	}
+
 	TypeID id = *reinterpret_cast<TypeID*>(inputBuffer_.data() + readIndex_);
 
 	if (id != TypeID::Vector) {
@@ -183,6 +196,11 @@ inline bool BinaryManager::Reverse(std::vector<T>& data) {
 	readIndex_ += sizeof(uint32_t);
 	uint32_t elementSize = *reinterpret_cast<uint32_t*>(inputBuffer_.data() + readIndex_);
 	readIndex_ += sizeof(uint32_t);
+
+	if (inputBuffer_.size() - readIndex_ < allDataSize) {
+		failed_ = true;
+		return false;
+	}
 
 	uint32_t tmpReadIndex = readIndex_;
 	if (!ReadVector(data, elementSize, tmpReadIndex)) {
@@ -274,6 +292,10 @@ inline bool BinaryManager::RegisterVectorValue(std::string& buffer, const std::v
 template<typename T>
 inline bool BinaryManager::ReadVector(std::vector<T>& data, uint32_t size, uint32_t& readBuffer) {
 	constexpr TypeID currentID = TypeIDResolver<T>::id;
+	if (readBuffer > inputBuffer_.size() || inputBuffer_.size() - readBuffer < headerSize) {
+		failed_ = true;
+		return false;
+	}
 	TypeID id = *reinterpret_cast<const TypeID*>(inputBuffer_.data() + readBuffer);
 	readBuffer += sizeof(TypeID);
 
@@ -286,6 +308,11 @@ inline bool BinaryManager::ReadVector(std::vector<T>& data, uint32_t size, uint3
 	readBuffer += sizeof(uint32_t);
 
 	if (typeSize != sizeof(T)) {
+		failed_ = true;
+		return false;
+	}
+
+	if ((inputBuffer_.size() - readBuffer) / sizeof(T) < size) {
 		failed_ = true;
 		return false;
 	}

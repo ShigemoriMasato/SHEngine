@@ -57,7 +57,7 @@ public:
 	/// @brief 深い所で透けるので、不透明なものより後に描く
 	void Draw(DCC* dcc, const Camera* camera);
 
-	/// @brief 調整値を保存する / 読み込む (Assets/Binary/Whale.bin)
+	/// @brief 調整値を保存する / 読み込む (Compiled/Binary/Whale.bin)
 	bool SaveData() const;
 	bool LoadData();
 

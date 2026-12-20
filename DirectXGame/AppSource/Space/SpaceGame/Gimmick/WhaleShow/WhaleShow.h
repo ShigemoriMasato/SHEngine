@@ -35,7 +35,7 @@ public:
 	/// @brief クジラの描画。透けるので、不透明なものより後に呼ぶ
 	void Draw(DCC* dcc, const Camera* camera);
 
-	/// @brief 調整値を保存する (Assets/Binary/ の Sea.bin と Whale.bin)
+	/// @brief 調整値を保存する (Compiled/Binary/ の Sea.bin と Whale.bin)
 	void SaveData() const;
 
 	void DrawImGui();

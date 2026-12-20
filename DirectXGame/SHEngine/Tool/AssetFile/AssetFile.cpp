@@ -1,5 +1,6 @@
 #include "AssetFile.h"
 #include "AssetCodec.h"
+#include <Tool/Binary/BinaryManager.h>
 #include <Tool/Logger/Logger.h>
 #include <Utility/ConvertString.h>
 
@@ -14,6 +15,7 @@ namespace {
 	const fs::path kOriginalRoot = "Assets";
 	const fs::path kEncodedRoot = "Compiled";
 
+	// @brief 原本を、そのままのバイト列として読む
 	bool ReadBytes(const fs::path& path, std::vector<uint8_t>& out) {
 		std::ifstream file(path, std::ios::binary | std::ios::ate);
 		if (!file) {
@@ -25,13 +27,16 @@ namespace {
 		return static_cast<bool>(file);
 	}
 
-	bool WriteBytes(const fs::path& path, const std::vector<uint8_t>& bytes) {
-		std::error_code error;
-		fs::create_directories(path.parent_path(), error);
-		std::ofstream file(path, std::ios::binary);
-		file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-		file.close();
-		return static_cast<bool>(file);
+	// @brief 変換済みファイル(BinaryManagerの形式)から、AssetCodecで変換したデータを読む
+	bool ReadEncoded(const fs::path& path, std::vector<uint8_t>& out) {
+		BinaryManager file;
+		return file.BootPath(path) && file.Reverse(out);
+	}
+
+	bool WriteEncoded(const fs::path& path, const std::vector<uint8_t>& encoded) {
+		BinaryManager file;
+		file.Register(encoded);
+		return file.WritePath(path);
 	}
 
 	// @brief Assets/以下のパスから、変換済みファイルのパスを作る
@@ -57,7 +62,7 @@ namespace SHEngine::AssetFile {
 			return true;
 		}
 		std::vector<uint8_t> encoded;
-		return ReadBytes(GetEncodedPath(path), encoded) && AssetCodec::Decode(encoded, out);
+		return ReadEncoded(GetEncodedPath(path), encoded) && AssetCodec::Decode(encoded, out);
 	}
 
 	void UpdateEncoded(const std::string& directory, const std::vector<std::string>& extensions) {
@@ -72,12 +77,12 @@ namespace SHEngine::AssetFile {
 			// 更新日時はGitやDriveの同期で変わるので、中身で比べる
 			const fs::path encodedPath = GetEncodedPath(path);
 			std::vector<uint8_t> encoded;
-			if (ReadBytes(encodedPath, encoded) && AssetCodec::IsEncodedFrom(encoded, original)) {
+			if (ReadEncoded(encodedPath, encoded) && AssetCodec::IsEncodedFrom(encoded, original)) {
 				continue;
 			}
 
 			const std::string name = ConvertString(encodedPath.generic_wstring());
-			if (WriteBytes(encodedPath, AssetCodec::Encode(original))) {
+			if (WriteEncoded(encodedPath, AssetCodec::Encode(original))) {
 				logger->info("AssetFile: Updated \"{}\"", name);
 			} else {
 				logger->error("AssetFile: Failed to write \"{}\"", name);
@@ -102,7 +107,7 @@ namespace SHEngine::AssetFile {
 	bool SaveEncoded(const std::string& encodedPath, const std::vector<uint8_t>& data, fs::file_time_type originalTime) {
 		Logger logger = GetLogger("Engine");
 		const fs::path path = ConvertString(encodedPath);
-		if (!WriteBytes(path, AssetCodec::Encode(data))) {
+		if (!WriteEncoded(path, AssetCodec::Encode(data))) {
 			logger->error("AssetFile: Failed to write \"{}\"", encodedPath);
 			return false;
 		}
@@ -114,7 +119,7 @@ namespace SHEngine::AssetFile {
 
 	bool LoadEncoded(const std::string& encodedPath, std::vector<uint8_t>& out) {
 		std::vector<uint8_t> encoded;
-		return ReadBytes(ConvertString(encodedPath), encoded) && AssetCodec::Decode(encoded, out);
+		return ReadEncoded(ConvertString(encodedPath), encoded) && AssetCodec::Decode(encoded, out);
 	}
 
 	std::vector<std::string> Search(const std::string& directory, const std::vector<std::string>& suffixes) {

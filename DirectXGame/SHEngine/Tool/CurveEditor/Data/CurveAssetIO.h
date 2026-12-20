@@ -7,7 +7,7 @@ class BinaryManager;
 
 /// @brief CurveAsset の保存と読み込み(BinaryManager を使用)。エディタに依存しないのでゲーム本体からも使える。
 ///
-/// 保存先: Assets/Binary/CurveEditor/<カテゴリー名>/<アイテム名>.bin
+/// 保存先: Compiled/Binary/CurveEditor/<カテゴリー名>/<アイテム名>.bin
 ///
 /// フォーマット(BinaryManager の Register 順):
 ///   string  "CurveAsset"(識別子)
@@ -24,7 +24,7 @@ public:
 	/// @brief 現在のフォーマットバージョン。項目を追加したら上げ、Read で分岐する
 	static constexpr uint32_t kFormatVersion = 1;
 
-	static inline const std::string kBinaryRoot = "Assets/Binary/";
+	static inline const std::string kBinaryRoot = "Compiled/Binary/";
 	static inline const std::string kCurveRoot = "CurveEditor/";
 	static inline const std::string kExtension = ".bin";
 	static inline const std::string kCacheExtension = ".cache";
@@ -47,9 +47,9 @@ public:
 	/// @brief BinaryManager に渡す相対パス(CurveEditor/<カテゴリー>/<アイテム><拡張子>)
 	static std::string GetRelativePath(const std::string& categoryName, const std::string& itemName,
 		const std::string& extension = kExtension);
-	/// @brief 実パス(Assets/Binary/CurveEditor/<カテゴリー>/)
+	/// @brief 実パス(Compiled/Binary/CurveEditor/<カテゴリー>/)
 	static std::string GetDirectory(const std::string& categoryName);
-	/// @brief ディレクトリを作る(BinaryManager は Assets/Binary/ 直下しか作らないため)
+	/// @brief ディレクトリを作る(BinaryManager は Compiled/Binary/ 直下しか作らないため)
 	static bool EnsureDirectory(const std::string& categoryName);
 
 private:

@@ -26,7 +26,7 @@ namespace SHEngine {
 			/**
 			 * @brief 全シェーダーのコンパイル
 			 *
-			 * Assets/Shaderフォルダ内の全HLSLファイルを検索し、コンパイルして登録する。
+			 * Shaderフォルダ内の全HLSLファイルを検索し、コンパイルして登録する。
 			 */
 			void CompileAllShader();
 
@@ -102,7 +102,7 @@ namespace SHEngine {
 			DXDevice* device_ = nullptr;
 
 			/// @brief シェーダーファイルのベースパス
-			std::filesystem::path basePath_ = "Assets/Shader";
+			std::filesystem::path basePath_ = "Shader";
 
 			struct ShaderEntry {
 				/// @brief コンパイル済みシェーダーの中身。bytecodeはこの中を指す

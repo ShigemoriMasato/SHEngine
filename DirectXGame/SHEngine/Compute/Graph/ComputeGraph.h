@@ -23,7 +23,7 @@ namespace SHEngine {
 	};
 
 	// @brief ComputeShaderをどの順番で、どのリソースを割り当てて実行するかを表すグラフ。
-	// @note ComputeTriggerの名前ごとに1つ作られ、"Assets/Binary/ComputeGraph/<名前>.bin" に保存される。
+	// @note ComputeTriggerの名前ごとに1つ作られ、"Compiled/Binary/ComputeGraph/<名前>.bin" に保存される。
 	//       Releaseでは読み込んだ内容を実行するだけで、編集・保存は行わない。
 	class ComputeGraph {
 	public:

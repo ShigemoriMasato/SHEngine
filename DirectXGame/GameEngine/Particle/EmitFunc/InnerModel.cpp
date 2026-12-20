@@ -37,7 +37,7 @@
 
 namespace {
 	const std::string ignoreString = "Assets/";
-	// BinaryManager の basePath (Assets/Binary/) からの相対パス
+	// BinaryManager の basePath (Compiled/Binary/) からの相対パス
 	const std::string bufferDirectory = "Particle/InnerModel/";
 
 	const std::string kSignature = "InnerModelOctree";

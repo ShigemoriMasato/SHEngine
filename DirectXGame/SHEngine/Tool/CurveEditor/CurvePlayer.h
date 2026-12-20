@@ -7,7 +7,7 @@
 class CurvePlayer {
 public:
 
-	/// @brief Assets/Binary/CurveEditor/<category>/<item>.bin を読み込む
+	/// @brief Compiled/Binary/CurveEditor/<category>/<item>.bin を読み込む
 	bool Load(const std::string& categoryName, const std::string& itemName);
 	void SetAsset(const CurveAsset& asset);
 	const CurveAsset& GetAsset() const { return asset_; }

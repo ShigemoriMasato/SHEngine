@@ -132,7 +132,7 @@ namespace {
 		editor.shaderFiles.clear();
 		editor.shaderTree = {};
 		namespace fs = std::filesystem;
-		const fs::path root = "Assets/Shader/Compute";
+		const fs::path root = "Shader/Compute";
 		std::error_code ec;
 		if (fs::exists(root, ec)) {
 			for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
@@ -162,7 +162,7 @@ namespace {
 		auto& editor = Editor();
 		editor.graphFiles.clear();
 		namespace fs = std::filesystem;
-		const fs::path root = "Assets/Binary/ComputeGraph";
+		const fs::path root = "Compiled/Binary/ComputeGraph";
 		std::error_code ec;
 		if (fs::exists(root, ec)) {
 			for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
@@ -814,7 +814,7 @@ namespace {
 			graph->Save();
 			LoadGraphFileList();
 		}
-		ImGui::TextDisabled("Assets/Binary/%s", graph->GetFilePath().c_str());
+		ImGui::TextDisabled("Compiled/Binary/%s", graph->GetFilePath().c_str());
 
 		auto triggers = LiveTriggers(graph->GetName());
 		if (triggers.empty()) {

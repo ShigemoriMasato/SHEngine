@@ -20,6 +20,10 @@ ShaderShelf::~ShaderShelf() {
 void ShaderShelf::CompileAllShader() {
 
 	std::vector<std::string> shaderNames = SearchFilePathsAddChild(basePath_, ".hlsl");
+	if (shaderNames.empty()) {
+		// ソースが無い環境では、コンパイル済みのものを登録する
+		shaderNames = ShaderCache::SearchShaderNames();
+	}
 
 	for (const auto& sn : shaderNames) {
 		ShaderType shaderType = GetShaderTypeFromFileName(sn);
@@ -91,7 +95,7 @@ void ShaderShelf::RegisterShaderByteCode(std::string shaderName, ShaderType shad
 
 	const std::string sourcePath = basePath_.string() + "/" + shaderName;
 
-	// Compiled/Shader/ にキャッシュがあり、ソースと#includeしたファイルが更新されていなければそれを使う
+	// Compiled/Shader/ にキャッシュがあり、ソースと#includeしたファイルが更新されていなければそれを使う。ソースが無い場合もキャッシュを使う
 	ShaderCache::CachedShader cached;
 	if (ShaderCache::Load(shaderName, sourcePath, shaderType, cached)) {
 		entry.bytes = std::move(cached.bytecode);

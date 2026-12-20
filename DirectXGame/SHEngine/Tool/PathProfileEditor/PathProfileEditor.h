@@ -15,7 +15,7 @@ namespace SHEngine {
 }
 
 /// @brief 部品構成(PathProfile)を作成・編集するエディタ。
-/// Assets/Binary/PathProfile/ の .bin を一覧表示・編集・保存する。
+/// Compiled/Binary/PathProfile/ の .bin を一覧表示・編集・保存する。
 ///
 /// 画面構成:
 ///   左  : 部品構成の選択と、部品のヒエラルキー(追加時に種類を選ぶ)

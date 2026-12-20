@@ -35,9 +35,8 @@ if not exist "%SUBMIT_DIR%" mkdir "%SUBMIT_DIR%"
 copy /Y "%VCOMP_DLL%" "%SUBMIT_DIR%\vcomp140.dll" >nul
 if errorlevel 1 goto :error
 
-echo [3/6] Assets をコピー...
-if not exist "%SUBMIT_DIR%\Assets" mkdir "%SUBMIT_DIR%\Assets"
-xcopy "%REPO_ROOT%\DirectXGame\Assets\*" "%SUBMIT_DIR%\Assets\" /E /I /Y /Q
+echo [3/6] Compiled が最新か確認...
+powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\CheckCompiled.ps1" -ProjectDirectory "%REPO_ROOT%\DirectXGame"
 if errorlevel 1 goto :error
 
 echo [4/6] Compiled をコピー...
@@ -45,12 +44,14 @@ if not exist "%SUBMIT_DIR%\Compiled" mkdir "%SUBMIT_DIR%\Compiled"
 xcopy "%REPO_ROOT%\DirectXGame\Compiled\*" "%SUBMIT_DIR%\Compiled\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
-echo [5/6] 素材の原本を削除...
-powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%~dp0src\RemoveOriginals.ps1" -SubmitDirectory "%SUBMIT_DIR%"
-if errorlevel 1 goto :error
-
-echo [6/6] Compiled 内のDebug用キャッシュの削除...
+echo [5/6] 起動に不要なファイルを削除...
+rem Debug用のシェーダー、ImGui用のフォント、以前の形式で保存された画像
 if exist "%SUBMIT_DIR%\Compiled\Shader\Debug" rmdir /s /q "%SUBMIT_DIR%\Compiled\Shader\Debug"
+if exist "%SUBMIT_DIR%\Compiled\.EngineResource\Fonts\MPLUS1p-Medium.ttf.dat" del /q "%SUBMIT_DIR%\Compiled\.EngineResource\Fonts\MPLUS1p-Medium.ttf.dat"
+del /s /q "%SUBMIT_DIR%\Compiled\*.dds" >nul 2>&1
+
+echo [6/6] ライセンス文書をコピー...
+xcopy "%REPO_ROOT%\Docs\Licenses\*" "%SUBMIT_DIR%\Licenses\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
 echo 提出用ファイルの準備が完了しました: "%SUBMIT_DIR%"

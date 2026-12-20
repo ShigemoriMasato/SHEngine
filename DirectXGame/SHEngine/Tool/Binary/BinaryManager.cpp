@@ -6,16 +6,23 @@
 namespace fs = std::filesystem;
 
 void BinaryManager::Write(const std::string& fileName) {
-	std::filesystem::path fullPath = basePath_ + fileName;
-	std::ofstream file(fullPath, std::ios::binary);
+	if (!WritePath(basePath_ + fileName)) {
+		throw std::runtime_error("Failed to write file: " + basePath_ + fileName);
+	}
+}
+
+bool BinaryManager::WritePath(const fs::path& path) {
+	std::ofstream file(path, std::ios::binary);
 
 	if (!file) {
-		fs::create_directories(fullPath.parent_path()); // ディレクトリが存在しない場合は作成
-		file.open(fullPath, std::ios::binary); // 再度ファイルを開く
+		std::error_code error;
+		fs::create_directories(path.parent_path(), error); // ディレクトリが存在しない場合は作成
+		file.clear();
+		file.open(path, std::ios::binary); // 再度ファイルを開く
 
 		if (!file) {
 			// 作成に失敗している状態。
-			throw std::runtime_error("Failed to open file for writing: " + basePath_ + fileName);
+			return false;
 		}
 	}
 
@@ -26,10 +33,14 @@ void BinaryManager::Write(const std::string& fileName) {
 
 	// 書き込み後はバッファをクリア
 	outputBuffer_.clear();
+	return static_cast<bool>(file);
 }
 
 bool BinaryManager::Boot(const std::string& fileName) {
-	const std::string path = basePath_ + fileName;
+	return BootPath(basePath_ + fileName);
+}
+
+bool BinaryManager::BootPath(const fs::path& path) {
 	std::ifstream file(path, std::ios::binary);
 	if (!file.is_open()) {
 		return false;

@@ -1,6 +1,8 @@
 #include "ImGuiWrapper.h"
+#include <Tool/AssetFile/AssetFile.h>
 #include <imgui/imgui_impl_dx12.h>
 #include <imgui/imgui_impl_win32.h>
+#include <cstring>
 #include <filesystem>
 
 using namespace SHEngine;
@@ -23,8 +25,17 @@ void ImGuiWrapper::Initialize(DXDevice* device, DirectCommandContext* directCont
 	style.Colors[ImGuiCol_WindowBg].w = 1.0f;
 
 	ImGui_ImplWin32_Init(window->GetHwnd());
-	std::filesystem::create_directory("Assets/ImGui"); // ini用ディレクトリを作成
-	io.Fonts->AddFontFromFileTTF("Assets/.EngineResource/Fonts/MPLUS1p-Medium.ttf", 17.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+	std::filesystem::create_directories("Assets/ImGui"); // ini用ディレクトリを作成
+
+	std::vector<uint8_t> fontFile;
+	if (AssetFile::Load("Assets/.EngineResource/Fonts/MPLUS1p-Medium.ttf", fontFile)) {
+		// 渡したメモリはImGuiが解放するので、ImGuiのアロケータで確保する
+		void* fontData = ImGui::MemAlloc(fontFile.size());
+		std::memcpy(fontData, fontFile.data(), fontFile.size());
+		io.Fonts->AddFontFromMemoryTTF(fontData, static_cast<int>(fontFile.size()), 17.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+	} else {
+		logger_->error("ImGuiWrapper: Failed to load font file. Default font is used.");
+	}
 	
 	ImGui_ImplDX12_InitInfo initInfo;
 	initInfo.Device = device->GetDevice();

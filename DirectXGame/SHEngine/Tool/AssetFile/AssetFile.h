@@ -12,6 +12,7 @@ namespace SHEngine {
 	 *
 	 *   Assets/Audio/BGM/Main.mp3 → Compiled/Audio/BGM/Main.mp3.dat
 	 *
+	 * 変換済みは、AssetCodecで変換したデータを BinaryManager で std::vector<uint8_t> として保存したもの。
 	 * 原本はGitに含めず、変換済みだけを含める。パスはすべてUTF-8。
 	 */
 	namespace AssetFile {

@@ -12,7 +12,7 @@ struct ImVec2;
 namespace SHEngine::Screen { class Display; }
 
 /// @brief ImGui でベジエ曲線(BezierPath)を作成・編集するエディタ。
-/// Assets/Binary/BezierPath/ の .bin をパスとして一覧表示・編集・保存する。
+/// Compiled/Binary/BezierPath/ の .bin をパスとして一覧表示・編集・保存する。
 ///
 /// 使い方(毎フレーム):
 ///   editor.Update();                                   // LUT の更新と Undo の確定

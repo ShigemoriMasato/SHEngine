@@ -39,7 +39,7 @@ public:
 	/// @brief 水を動かす物体を足すときに使う。0 番は試し用のカプセルが使う
 	OceanSystem& GetOcean() { return ocean_; }
 
-	/// @brief 調整値を保存する / 読み込む (Assets/Binary/Sea.bin)
+	/// @brief 調整値を保存する / 読み込む (Compiled/Binary/Sea.bin)
 	bool SaveData() const;
 	bool LoadData();
 

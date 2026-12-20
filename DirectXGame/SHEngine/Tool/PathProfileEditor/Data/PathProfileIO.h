@@ -7,7 +7,7 @@ class BinaryManager;
 
 /// @brief PathProfile(部品構成)の保存と読み込み(BinaryManager を使用)。エディタに依存しないのでゲーム本体からも使える。
 ///
-/// 保存先: Assets/Binary/PathProfile/<名前>.bin
+/// 保存先: Compiled/Binary/PathProfile/<名前>.bin
 ///
 /// フォーマット(BinaryManager の Register 順):
 ///   string  "PathProfile"(識別子)
@@ -26,7 +26,7 @@ public:
 	/// @brief 現在のフォーマットバージョン。項目を追加したら上げ、Read で分岐する
 	static constexpr uint32_t kFormatVersion = 1;
 
-	static inline const std::string kBinaryRoot = "Assets/Binary/";
+	static inline const std::string kBinaryRoot = "Compiled/Binary/";
 	static inline const std::string kProfileRoot = "PathProfile/";
 	static inline const std::string kExtension = ".bin";
 
@@ -46,7 +46,7 @@ public:
 
 	/// @brief BinaryManager に渡す相対パス(PathProfile/<名前>.bin)
 	static std::string GetRelativePath(const std::string& name);
-	/// @brief 実際のディレクトリ(Assets/Binary/PathProfile/)
+	/// @brief 実際のディレクトリ(Compiled/Binary/PathProfile/)
 	static std::string GetDirectory();
 
 private:

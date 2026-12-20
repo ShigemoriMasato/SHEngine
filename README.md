@@ -93,10 +93,13 @@ auto computeContext = engine_->GetComputeCommandContext();
 
 アセット関連は `DirectXGame/SHEngine/Assets/` 内の `TextureManager`、`ModelManager`、`FontLoader`、`AudioEngine` などが管理しています。主要なマネージャーは `Engine` の Getter から取得できます。
 
-音声・テクスチャ・モデルの原本 (`DirectXGame/Assets/` の `Audio`、`Texture`、`Model`) は Git に含めず、そのままでは開けない形に変換した `DirectXGame/Compiled/**/*.dat` だけを含めています。原本が無ければ `.dat` を読むため、clone した環境でもそのまま動きます。
+音声・テクスチャ・モデル・フォントの原本 (`DirectXGame/Assets/`) は Git に含めず、そのままでは開けない形に変換した `DirectXGame/Compiled/**/*.dat` だけを含めています。原本が無ければ `.dat` を読むため、clone した環境でもそのまま動きます。
 
 - 原本を追加・変更したときは、ゲームを起動すると `.dat` が更新されるので、それをコミットしてください。
 - 原本を削除したときは、対応する `.dat` も手動で削除してください。
+- ライブラリや素材のライセンス文書は `Docs/Licenses/` に置いてください。`Scripts/CreateSubmit.bat` が提出用フォルダへコピーします。
+- 調整データ (`BinaryManager` で保存するもの) は `DirectXGame/Compiled/Binary/` に直接保存され、Git に含まれます。
+- シェーダーのソースは `DirectXGame/Shader/` にあります。コンパイル結果は `Compiled/Shader/` に作られ、Git には含めません。ソースが無い環境 (提出用など) ではコンパイル結果だけで動きます。
 
 ### ModelManager
 Assimpを使用して様々な形式の3Dモデルやアニメーションを読み込みます。

@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <cassert>
 #include <filesystem>
-#include <fstream>
+#include <sstream>
+#include <Tool/AssetFile/AssetFile.h>
 #include <Utility/Vector.h>
 #include <Utility/ConvertString.h>
 
@@ -12,6 +13,11 @@ using namespace SHEngine;
 void FontLoader::Initialize(TextureManager* textureManager) {
 	logger_ = GetLogger("Engine");
 	logger_->info("FontLoader Initialize");
+
+	// 原本を変更していれば、Gitに含める変換済みファイルを作り直す
+	AssetFile::UpdateEncoded("Assets/Fonts", { ".ttf", ".otf" });
+	// MPLUS1pはImGuiWrapperが使う
+	AssetFile::UpdateEncoded("Assets/.EngineResource/Fonts", { "/response.txt", "/mplus1p-medium.ttf" });
 
 	LoadResponseText();
 
@@ -88,10 +94,22 @@ FontLoader::FontData FontLoader::CreateFontBuffer(const std::string& filePath, i
 	FontData data{};
 	data.atlasData.resize(atlas_width_ * atlas_height_, 0);
 
+	// FreeTypeは渡したメモリを複製しないので、faceを解放するまでfontFileを残しておく
+	std::vector<uint8_t> fontFile;
+	if (!AssetFile::Load(filePath, fontFile)) {
+		logger_->error("FontLoader: Failed to load font file: {}", filePath);
+		assert(false);
+		return data;
+	}
+
 	FT_Face face = nullptr;
 
-	FT_Error err = FT_New_Face(ft_, filePath.c_str(), 0, &face);
-	assert(!err);
+	FT_Error err = FT_New_Memory_Face(ft_, fontFile.data(), static_cast<FT_Long>(fontFile.size()), 0, &face);
+	if (err) {
+		logger_->error("FontLoader: Failed to create font face: {}", filePath);
+		assert(false);
+		return data;
+	}
 	err = FT_Set_Pixel_Sizes(face, 0, fontSize);
 	assert(!err);
 
@@ -164,6 +182,8 @@ FontLoader::FontData FontLoader::CreateFontBuffer(const std::string& filePath, i
 		dest_x += bitmap.width + 2;
 	}
 
+	FT_Done_Face(face);
+
 	logger_->info("LastUsedIndex: {}", data.lastUsedIndex);
 	logger_->info("leftHeight: {}", atlas_height_ - dest_y);
 
@@ -171,18 +191,20 @@ FontLoader::FontData FontLoader::CreateFontBuffer(const std::string& filePath, i
 }
 
 void FontLoader::LoadResponseText() {
-	std::ifstream file(responseTextFile_);
+	std::vector<uint8_t> bytes;
 
-	if (!file.is_open()) {
+	if (!AssetFile::Load(responseTextFile_, bytes)) {
 		logger_->error("FontLoader LoadResponseText Failed: {}", responseTextFile_);
 		assert(false);
 		return;
 	}
 
+	std::istringstream text(std::string(bytes.begin(), bytes.end()));
 	std::string line;
-	std::getline(file, line);
-
-	file.close();
+	std::getline(text, line);
+	if (!line.empty() && line.back() == '\r') {
+		line.pop_back();
+	}
 
 	std::wstring wLine = ConvertString(line);
 	text_ = std::vector<wchar_t>(wLine.begin(), wLine.end());
