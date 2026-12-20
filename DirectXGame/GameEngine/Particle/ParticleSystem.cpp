@@ -1,4 +1,5 @@
 #include "ParticleSystem.h"
+#include <Tool/GpuProfiler/GpuProfileScope.h>
 
 ParticleSystem::ParticleSystem(uint32_t particleCount, bool isCube, SHEngine::BufferContainer* parent) {
 	if (!parent) {
@@ -38,6 +39,7 @@ void ParticleSystem::Update(ICC* icc) {
 }
 
 void ParticleSystem::Draw(DCC* dcc) {
+	GpuTimeScope drawTime(dcc, drawProfilePath_);
 	renderer_->Draw(dcc);
 }
 

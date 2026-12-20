@@ -1,6 +1,7 @@
 #include "InteractAreaSystem.h"
 #include <Tool/Binary/BinaryManager.h>
 #include <Tool/Binary/ConfigFile.h>
+#include <Utility/MatrixFactory.h>
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
@@ -228,6 +229,17 @@ bool InteractAreaSystem::IsInside(std::string_view name) const {
 
 bool InteractAreaSystem::IsInteracted(std::string_view name) const {
 	return interacted_ && IsCurrent(name);
+}
+
+Matrix4x4 InteractAreaSystem::GetMatrix(std::string_view name) const {
+	for (const Area& area : areas_) {
+		if (area.name == name) {
+			// 高さを変えても原点がずれないように、円柱の真ん中ではなく底を使う
+			const Vector3 pivot = area.shape.GetPivot();
+			return Matrix::MakeTranslationMatrix(Vector3(pivot.x, area.shape.GetBottomY(), pivot.z));
+		}
+	}
+	return Matrix4x4::Identity();
 }
 
 Vector3 InteractAreaSystem::GetNearestPointOnAxis(const CylinderShape& shape, const Vector3& point) {

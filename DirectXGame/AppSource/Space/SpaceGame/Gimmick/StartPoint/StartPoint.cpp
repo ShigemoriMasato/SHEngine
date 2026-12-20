@@ -1,5 +1,6 @@
 #include "StartPoint.h"
 #include <Tool/Binary/BinaryManager.h>
+#include <Tool/GpuProfiler/GpuProfileScope.h>
 #include <Assets/Texture/TextureManager.h>
 #include <algorithm>
 #include <exception>
@@ -11,6 +12,9 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planePartic
 	ICC* icc, BezierEditor* bezierEditor, SHEngine::TextureManager* textureManager,
 	PathProfileEditor* pathProfileEditor, SHEngine::BufferContainer* parent,
 	MoveLimitSystem* moveLimit, AreaTriggerSystem* areaTrigger, InteractAreaSystem* interactArea) {
+	// この中で作るエミッターを、GpuProfilerの同じ区間にまとめる
+	GpuProfileScope profileScope("StartPoint");
+
 	// 親のコンテナから子コンテナを作る
 	container_ = parent->CreateChild("StartPoint");
 

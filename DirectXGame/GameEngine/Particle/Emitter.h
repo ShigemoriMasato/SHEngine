@@ -67,6 +67,8 @@ namespace Particle {
 
 		// ComputeGraph
 		std::string name_;
+		// GpuProfilerでの表示位置。作成時のGpuProfileScopeで決まる
+		std::string profilePath_;
 		std::map<std::string, std::unique_ptr<SHEngine::ComputeTrigger>> triggers_;
 		SHEngine::ComputeTrigger* updateTrigger_ = nullptr;
 

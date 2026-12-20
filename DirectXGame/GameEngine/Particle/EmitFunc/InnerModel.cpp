@@ -313,50 +313,6 @@ namespace {
 	}
 
 	// ---------------------------------------------------------------------------------
-	// Alias テーブル
-	// ---------------------------------------------------------------------------------
-
-	/// Vose の方法で Walker の Alias テーブルを作る (weights に比例した確率で O(1) で選べる)
-	void BuildAliasTable(const std::vector<double>& weights, std::vector<float>& probability, std::vector<uint32_t>& alias) {
-		const size_t n = weights.size();
-		probability.assign(n, 1.0f);
-		alias.resize(n);
-		for (size_t i = 0; i < n; ++i) {
-			alias[i] = uint32_t(i);
-		}
-
-		double sum = 0.0;
-		for (double w : weights) {
-			sum += w;
-		}
-		if (n == 0 || !(sum > 0.0)) {
-			return;
-		}
-
-		std::vector<double> scaled(n);
-		std::vector<uint32_t> underFull;
-		std::vector<uint32_t> overFull;
-		for (size_t i = 0; i < n; ++i) {
-			scaled[i] = weights[i] * double(n) / sum;
-			(scaled[i] < 1.0 ? underFull : overFull).push_back(uint32_t(i));
-		}
-
-		while (!underFull.empty() && !overFull.empty()) {
-			const uint32_t s = underFull.back();
-			underFull.pop_back();
-			const uint32_t l = overFull.back();
-			probability[s] = float(scaled[s]);
-			alias[s] = l;
-			scaled[l] = (scaled[l] + scaled[s]) - 1.0;
-			if (scaled[l] < 1.0) {
-				overFull.pop_back();
-				underFull.push_back(l);
-			}
-		}
-		// 残ったものは誤差で 1 付近になっているだけなので、確率 1 (自分自身) のままにする
-	}
-
-	// ---------------------------------------------------------------------------------
 	// 保存
 	// ---------------------------------------------------------------------------------
 	bool GetBufferPath(const ModelData* modelData, std::string& path) {
@@ -639,7 +595,7 @@ bool Particle::InnerModel::BuildInnerModelVolume(const ModelData* modelData, con
 	}
 
 	// ---- 体積比でセルを選ぶための Alias テーブル ----
-	BuildAliasTable(volumes, out.aliasProbability, out.aliasIndex);
+	Particle::EmitFunc::BuildAliasTable(volumes, out.aliasProbability, out.aliasIndex);
 
 	if (stats) {
 		stats->triangleCount = uint32_t(tris.size());

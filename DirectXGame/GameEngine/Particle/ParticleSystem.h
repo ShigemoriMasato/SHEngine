@@ -21,6 +21,10 @@ public:
 
 	void SetCamera(const Camera* camera);
 
+	// @brief GpuProfilerで、描画時間を表示する位置。"/" で区切ると階層になる (例: "StartPoint/[描画] field")
+	// @note 描画は全エミッターをまとめて行うため、エミッターごとには分けられない
+	void SetDrawProfilePath(const std::string& path) { drawProfilePath_ = path; }
+
 	// ---- 描画設定 ----
 
 	// @brief MeshShaderを差し替える。Shader/以下を指定 (.hlsl まで含める)。デフォルトは isCube なら "Mesh/Particle/Cube.MS.hlsl"、そうでなければ "Mesh/Particle/Quad.MS.hlsl"
@@ -37,6 +41,8 @@ public:
 	void SetMSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) { renderer_->SetMSBuffer(bufferType, registerNumber, buffer); }
 	// @brief MeshShaderにセットしたバッファを外す
 	void EraseMSBuffer(BufferType bufferType, int registerNumber) { renderer_->EraseMSBuffer(bufferType, registerNumber); }
+	// @brief MeshShaderで、粒の rotations (StructuredBuffer<float3>) を使えるようにする (Surface.MS.hlsl の法線など)
+	void SetMSRotationBuffer(int registerNumber = 4) { renderer_->SetMSBuffer(BufferType::SRV, registerNumber, data_.rotations); }
 	// @brief PixelShaderで使用するCBV/SRV/UAVを追加する。
 	// @note SRVの t0 はパーティクルの色 (StructuredBuffer<float16_t4>) で予約済みのため、t1 以降を使うこと
 	void SetPSBuffer(BufferType bufferType, int registerNumber, SHEngine::GPUBuffer* buffer) { renderer_->SetPSBuffer(bufferType, registerNumber, buffer); }
@@ -71,4 +77,6 @@ private:
 
 	std::stack<uint32_t> releasedEmitterIDs_;
 	uint32_t nextEmitterID_ = 0;
+
+	std::string drawProfilePath_ = "未分類/[描画] ParticleSystem";
 };

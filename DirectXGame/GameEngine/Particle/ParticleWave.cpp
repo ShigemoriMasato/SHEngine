@@ -13,6 +13,9 @@ ParticleWave::ParticleWave(ParticleSystem* system, Shape shape) : system_(system
 	buffer_ = system_->GetBufferContainer()->Create(BufferType::CBV, sizeof(GPUData), 1, BufferNum::MatchSwapChain, "ParticleWave");
 
 	system_->SetMeshShader(GetShaderPath(shape));
+	if (shape == Shape::Surface) {
+		system_->SetMSRotationBuffer();
+	}
 	system_->SetMSBuffer(BufferType::CBV, kRegister, buffer_);
 
 	// 最初のフレームから値が入っているようにする
@@ -23,6 +26,7 @@ const char* ParticleWave::GetShaderPath(Shape shape) {
 	switch (shape) {
 	case Shape::Plane:	return "Mesh/Particle/PlaneWave.MS.hlsl";
 	case Shape::Cube:	return "Mesh/Particle/CubeWave.MS.hlsl";
+	case Shape::Surface:	return "Mesh/Particle/SurfaceWave.MS.hlsl";
 	case Shape::Quad:
 	default:			return "Mesh/Particle/QuadWave.MS.hlsl";
 	}

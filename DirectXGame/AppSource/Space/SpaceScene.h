@@ -1,5 +1,6 @@
 #pragma once
 #include <Scene/IScene.h>
+#include <Tool/GpuProfiler/GpuProfiler.h>
 #include <Tool/ImGui/ImGuiWindowManager.h>
 
 #include <Space/SpaceGame/SpaceGame.h>
@@ -26,6 +27,7 @@ private:
 	static constexpr float kMaxDeltaTime = 1.0f / 20.0f;
 
 	ImGuiWindowManager imguiManager_;
+	GpuProfiler gpuProfiler_;
 
 	// ゲーム本体。ImGuiWindowManagerを非所有で参照するため、それより後に宣言する(先に破棄される)
 	std::unique_ptr<SpaceGame> spaceGame_ = nullptr;

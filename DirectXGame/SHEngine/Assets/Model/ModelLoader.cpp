@@ -283,6 +283,32 @@ Skeleton ModelLoader::CreateSkeleton(std::vector<Node>& nodes, const aiScene* sc
 	return skeleton;
 }
 
+void ModelLoader::RemapVertexInfluences(std::vector<Mesh>& meshes, const Skeleton& skeleton, const aiScene* scene) {
+	std::unordered_map<std::string, uint32_t> jointIndices;
+	for (uint32_t i = 0; i < uint32_t(skeleton.joints.size()); ++i) {
+		jointIndices.emplace(skeleton.joints[i].name, i);
+	}
+
+	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+		const aiMesh* ai_mesh = scene->mMeshes[meshIndex];
+		for (VertexInfluence& influence : meshes[meshIndex].vertexInfluences) {
+			for (int i = 0; i < MAX_JOINTS_PER_VERTEX; ++i) {
+				// 空いている枠の番号は 0 のままにする
+				if (influence.weight[i] == 0.0f) {
+					continue;
+				}
+				const auto it = jointIndices.find(ai_mesh->mBones[influence.joint[i]]->mName.C_Str());
+				if (it != jointIndices.end()) {
+					influence.joint[i] = it->second;
+				} else {
+					influence.joint[i] = 0;
+					influence.weight[i] = 0.0f;
+				}
+			}
+		}
+	}
+}
+
 int32_t ModelLoader::CreateJoint(std::vector<Node>& nodes, int current, const std::optional<int32_t>& parent, Skeleton& skeleton, std::unordered_set<std::string>& boneNames, Matrix4x4 parentAccumulated) {
 	Node& node = nodes[current];
 	Matrix4x4 currentAccumulated = parentAccumulated * node.localMatrix;

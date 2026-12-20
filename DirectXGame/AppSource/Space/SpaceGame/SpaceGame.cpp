@@ -30,16 +30,22 @@ SpaceGame::SpaceGame(const InitElement& element)
 	planeParticle_.Initialize(computeContext_);
 	fieldParticle_.Initialize(computeContext_);
 	planeParticle_.SetMeshShader("Mesh/Particle/Plane.MS.hlsl");
-	const ModelData* sphere = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Sphere);
-	moveLimit_.Initialize(sphere, &player_.GetPosition());
-	areaTrigger_.Initialize(sphere, &player_.GetPosition());
+	const ModelData* octa = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Octahedron);
+	moveLimit_.Initialize(octa, &player_.GetPosition());
+	areaTrigger_.Initialize(octa, &player_.GetPosition());
 	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_, &fieldParticle_,
 		computeContext_, bezierEditor_, engine_->GetTextureManager(),
 		pathProfileEditor_, gameContainer_,
 		&moveLimit_, &areaTrigger_, &interactArea_);
+	whaleShow_ = std::make_unique<WhaleShow>(gameContainer_->CreateChild("WhaleShow"), &areaTrigger_, &interactArea_);
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	planeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	fieldParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
+
+	// cube は壁とインタラクトエリアの両方が使うので、どの区間にも入れない
+	cubeParticle_.SetDrawProfilePath("共有/[描画] cube");
+	planeParticle_.SetDrawProfilePath("StartPoint/[描画] plane");
+	fieldParticle_.SetDrawProfilePath("StartPoint/[描画] field");
 }
 
 SpaceGame::~SpaceGame() {
@@ -53,11 +59,12 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	// モデルの設定(テスト用の球を白で描く)
 	SHEngine::ModelManager* modelManager = engine_->GetModelManager();
 	const ModelData* sphere = modelManager->GetModelData(SHEngine::TestModel::Sphere);
+	const ModelData* octa = modelManager->GetModelData(SHEngine::TestModel::Octahedron);
 
 	playerRenderer_ = std::make_unique<InstancedModelRenderer>(sphere, 1);
 	playerRenderer_->Initialize();
 	playerInstances_.resize(1);
-	guideGrid_.Initialize(sphere, gameContainer_);
+	guideGrid_.Initialize(octa, gameContainer_);
 
 	// 移動制限
 	RegisterMoveLimitGroups();
@@ -72,8 +79,10 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
 	fieldParticle_.SetCamera(cameraController_.GetCamera());
+	whaleShow_->SetCamera(cameraController_.GetCamera());
 
 	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
+	whaleShow_->Initialize(engine_->GetModelManager());
 
 	// ImGuiManagerに描画関数を登録する。再初期化で呼ばれても同じ項目になるよう、グループはここで指定する
 	imguiManager_->PushGroup("Space");
@@ -98,6 +107,9 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	imguiManager_->Add([&]() {
 		startPoint_->DrawImGui();
 		}, "StartPoint");
+	imguiManager_->Add([&]() {
+		whaleShow_->DrawImGui();
+		}, "WhaleShow");
 	imguiManager_->PopGroup();
 }
 
@@ -108,11 +120,13 @@ void SpaceGame::RegisterMoveLimitGroups() {
 void SpaceGame::RegisterAreaTriggers() {
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kTitle);
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kStartTrain);
+	areaTrigger_.RegisterTrigger(AreaTriggerName::kWhale);
 }
 
 void SpaceGame::RegisterInteractAreas() {
 	// 既定の配置(底の中心, 半径, 高さ)。Editorで保存した配置があればそちらを使う
 	interactArea_.Register(InteractAreaName::kWall, CylinderShape({ 0.0f, -4.5f, -6.0f }, 4.0f, 10.5f));
+	interactArea_.Register(InteractAreaName::kWhale, CylinderShape({ 27.0f, -5.5f, 60.0f }, 4.0f, 10.5f));
 }
 
 void SpaceGame::Update(float deltaTime) {
@@ -142,6 +156,18 @@ void SpaceGame::Update(float deltaTime) {
 		break;
 	}
 
+	// クジラ: 海のほとりでインタラクトすると現れ、ひと暴れして潜っていく
+	switch (whaleShow_->Update(deltaTime)) {
+	case WhaleShow::Event::Breach:
+		cameraController_.Shake(kWhaleBreachShake.amplitude, kWhaleBreachShake.duration, kWhaleBreachShake.frequency);
+		break;
+	case WhaleShow::Event::Landing:
+		cameraController_.Shake(kWhaleLandingShake.amplitude, kWhaleLandingShake.duration, kWhaleLandingShake.frequency);
+		break;
+	default:
+		break;
+	}
+
 	cameraController_.Update(deltaTime, player_.GetPosition(), inputState_);
 
 	// インタラクトエリアの見た目(このフレームの SetState も反映する)
@@ -151,9 +177,11 @@ void SpaceGame::Update(float deltaTime) {
 	cubeParticle_.Update(computeContext_);
 	planeParticle_.Update(computeContext_);
 	fieldParticle_.Update(computeContext_);
+	whaleShow_->UpdateParticle(deltaTime, computeContext_);
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
 	fieldParticle_.SetCamera(cameraController_.GetCamera());
+	whaleShow_->SetCamera(cameraController_.GetCamera());
 
 	UpdateRenderers();
 }
@@ -162,6 +190,7 @@ void SpaceGame::DrawParticle() {
 	cubeParticle_.Draw(directContext_);
 	planeParticle_.Draw(directContext_);
 	fieldParticle_.Draw(directContext_);
+	whaleShow_->DrawParticle(directContext_);
 }
 
 void SpaceGame::Draw() {
@@ -171,6 +200,8 @@ void SpaceGame::Draw() {
 	moveLimit_.Draw(directContext_, camera);
 	areaTrigger_.Draw(directContext_, camera);
 	playerRenderer_->Draw(directContext_, camera);
+	// 潜るときに透けるので、最後に描く
+	whaleShow_->Draw(directContext_, camera);
 }
 
 void SpaceGame::DrawViewportImGui() {
@@ -204,6 +235,9 @@ void SpaceGame::SaveConfigs() const {
 	interactArea_.Save();
 	if (startPoint_) {
 		startPoint_->SaveData();
+	}
+	if (whaleShow_) {
+		whaleShow_->SaveData();
 	}
 }
 

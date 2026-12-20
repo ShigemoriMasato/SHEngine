@@ -1,4 +1,5 @@
 #include "InteractAreaRenderer.h"
+#include <Tool/GpuProfiler/GpuProfileScope.h>
 #include <Utility/MatrixFactory.h>
 #include <algorithm>
 #include <cmath>
@@ -68,6 +69,8 @@ InteractAreaRenderer::~InteractAreaRenderer() {
 }
 
 void InteractAreaRenderer::Initialize(const InteractAreaSystem& system, ICC* icc) {
+	GpuProfileScope profileScope("InteractArea");
+
 	// ================- 誘導線 -================
 	if (!guideEmitter_) {
 		guideEmitter_ = particleSystem_->CreateEmitter(kGuideSteps * kDotsPerPoint, icc, "InteractGuide");

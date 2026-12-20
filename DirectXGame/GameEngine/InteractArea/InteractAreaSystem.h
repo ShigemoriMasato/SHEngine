@@ -1,6 +1,7 @@
 #pragma once
 #include <Area/AreaGizmo.h>
 #include <Area/AreaShape.h>
+#include <Utility/Matrix.h>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -99,6 +100,8 @@ public:
 	bool IsInside(std::string_view name) const;
 	/// @brief このフレームに、中でインタラクトを押したか。入力を受け付けない間は false
 	bool IsInteracted(std::string_view name) const;
+	/// @brief エリアの底の中心を原点にする行列。演出をエリアに付けて動かすときの親行列にする。未登録の名前なら単位行列
+	Matrix4x4 GetMatrix(std::string_view name) const;
 
 	// ================- 見た目用 -================
 	const std::vector<Area>& GetAreas() const { return areas_; }

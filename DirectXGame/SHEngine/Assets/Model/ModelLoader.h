@@ -25,6 +25,9 @@ namespace ModelLoader {
 	/// @brief ボーンを持つノードからSkeletonを作り、逆バインド行列を設定する
 	Skeleton CreateSkeleton(std::vector<Node>& nodes, const aiScene* scene);
 
+	/// @brief 頂点が指すボーンの番号を、メッシュごとの番号から Skeleton::joints の番号に付け替える
+	void RemapVertexInfluences(std::vector<Mesh>& meshes, const Skeleton& skeleton, const aiScene* scene);
+
 	/// @brief ノード木をたどり、boneNames に含まれるノードをJointとして追加する
 	/// @return 追加したJointのインデックス
 	int32_t CreateJoint(std::vector<Node>& nodes, int current, const std::optional<int32_t>& parent, Skeleton& skeleton, std::unordered_set<std::string>& boneNames, Matrix4x4 parentAccumulated);

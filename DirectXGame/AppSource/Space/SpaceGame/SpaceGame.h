@@ -10,6 +10,7 @@
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
 #include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
+#include <Space/SpaceGame/Gimmick/WhaleShow/WhaleShow.h>
 #include <MoveLimit/MoveLimitSystem.h>
 #include <AreaTrigger/AreaTriggerSystem.h>
 #include <InteractArea/InteractAreaSystem.h>
@@ -109,17 +110,21 @@ private:
 	ParticleSystem fieldParticle_;	// スタート地点の線路・汽車・地面専用。ビルボードする板 (プール全体が波打つ。StartScenery が ParticleWave をかける)
 	// cubeParticle_ / planeParticle_ / fieldParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
 	std::unique_ptr<StartPoint> startPoint_;
+	// 海とクジラ。粒のプールも自分で持つ
+	std::unique_ptr<WhaleShow> whaleShow_;
 	// インタラクトエリアの柱と誘導線。これも cubeParticle_ より後に宣言する
 	InteractAreaRenderer interactAreaRenderer_;
 
-	// 壁にインタラクトしたとき / 完全に壊したときのカメラシェイク
+	// カメラシェイク
 	struct ShakeParam {
 		float amplitude;
 		float duration;
 		float frequency;
 	};
-	static constexpr ShakeParam kWallHitShake = { 0.15f, 0.25f, 25.0f };
-	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };
+	static constexpr ShakeParam kWallHitShake = { 0.15f, 0.25f, 25.0f };		// 壁にインタラクトしたとき
+	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };		// 壁を完全に壊したとき
+	static constexpr ShakeParam kWhaleBreachShake = { 0.12f, 0.9f, 14.0f };	// クジラが飛び出したとき
+	static constexpr ShakeParam kWhaleLandingShake = { 0.4f, 1.0f, 12.0f };	// クジラが水面に落ちたとき
 
 	// ================- 描画 -================
 	std::unique_ptr<InstancedModelRenderer> playerRenderer_;

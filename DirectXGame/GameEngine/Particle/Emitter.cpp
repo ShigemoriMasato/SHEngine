@@ -1,11 +1,13 @@
 #include "Emitter.h"
+#include <Tool/GpuProfiler/GpuProfileScope.h>
 
 Particle::Emitter::Emitter(uint32_t emitterID, uint32_t particleCount, Data* data, FreeList* freeList, Processor* processor, ICC* icc, SHEngine::BufferContainer* container, const std::string& name) :
 	processorKey_(processor->GetKey()),
 	countNum_(particleCount),
 	id_(emitterID),
 	processor_(processor),
-	name_(name) {
+	name_(name),
+	profilePath_(GpuProfileScope::MakePath(name + "#" + std::to_string(emitterID))) {
 	data_ = data;
 	// Resourceウィンドウでは "ParticleSystem/<エミッター名>#<ID>" に出る
 	// CreateChildは同名の子を共有するため、同名のエミッターが同時に存在してもバッファが混ざらないようIDを付けて一意にする
@@ -25,13 +27,23 @@ void Particle::Emitter::Update(uint32_t processorKey, ICC* icc) {
 		return;
 	}
 
+	if (requests_.empty() && !updateTrigger_) {
+		return;
+	}
+
+	GpuTimeScope emitterTime(icc, profilePath_);
+	// グラフ名 "Particle/<エミッター名>/<Trigger名>" のうち、Trigger名だけを計測名にする
+	const size_t triggerNamePos = std::string("Particle/").size() + name_.size() + 1;
+
 	// Requestされたグラフ(1回だけ)。Request時点の引数で実行する
 	for (auto& request : requests_) {
+		GpuTimeScope triggerTime(icc, request.trigger->GetName().substr(triggerNamePos));
 		request.trigger->Fire(icc, request.arguments);
 	}
 	requests_.clear();
 
 	if (updateTrigger_) {
+		GpuTimeScope triggerTime(icc, updateTrigger_->GetName().substr(triggerNamePos));
 		updateTrigger_->Fire(icc);
 	}
 }

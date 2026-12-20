@@ -27,6 +27,7 @@ public:
 		Quad,	// Quad.MS.hlsl (ビルボード。isCube = false の既定)
 		Plane,	// Plane.MS.hlsl (ビルボードしない板)
 		Cube,	// Cube.MS.hlsl (isCube = true の既定)
+		Surface,	// Surface.MS.hlsl (粒ごとの法線を向く板。rotations に法線が入っていること)
 	};
 
 	/// @brief 波の調整値。実行中にいつ変えてもよい (次の Update で反映)

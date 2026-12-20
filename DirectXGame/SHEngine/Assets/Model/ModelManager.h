@@ -19,7 +19,7 @@ namespace SHEngine {
 		SimpleSkin,
 		Desc,
 		Camera,
-
+		Octahedron,
 	};
 
 	/**

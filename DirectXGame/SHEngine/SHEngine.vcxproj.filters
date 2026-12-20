@@ -135,6 +135,9 @@
     <Filter Include="Tool\ModelDrawer">
       <UniqueIdentifier>{67cd5614-7457-4158-ac77-2948ff60c885}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Tool\GpuProfiler">
+      <UniqueIdentifier>{5b0c9c1e-6f0d-4b7e-9d53-2a7c41e8f6d2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Tool\TimeViewer">
       <UniqueIdentifier>{a7fe10b5-7aed-4fe2-ab02-4628bb8cb88f}</UniqueIdentifier>
     </Filter>
@@ -245,6 +248,7 @@
     <ClCompile Include="Tool\Logger\Logger.cpp"><Filter>Tool\Logger</Filter></ClCompile>
     <ClCompile Include="Tool\ModelDrawer\ModelDrawer.cpp"><Filter>Tool\ModelDrawer</Filter></ClCompile>
     <ClCompile Include="Tool\ModelDrawer\SkinningProcessor.cpp"><Filter>Tool\ModelDrawer</Filter></ClCompile>
+    <ClCompile Include="Tool\GpuProfiler\GpuProfiler.cpp"><Filter>Tool\GpuProfiler</Filter></ClCompile>
     <ClCompile Include="Tool\TimeViewer\TimeViewer.cpp"><Filter>Tool\TimeViewer</Filter></ClCompile>
     <ClCompile Include="Utility\src\Color.cpp"><Filter>Utility\src</Filter></ClCompile>
     <ClCompile Include="Utility\src\ConvertString.cpp"><Filter>Utility\src</Filter></ClCompile>
@@ -365,6 +369,8 @@
     <ClInclude Include="Tool\Logger\Logger.h"><Filter>Tool\Logger</Filter></ClInclude>
     <ClInclude Include="Tool\ModelDrawer\ModelDrawer.h"><Filter>Tool\ModelDrawer</Filter></ClInclude>
     <ClInclude Include="Tool\ModelDrawer\SkinningProcessor.h"><Filter>Tool\ModelDrawer</Filter></ClInclude>
+    <ClInclude Include="Tool\GpuProfiler\GpuProfiler.h"><Filter>Tool\GpuProfiler</Filter></ClInclude>
+    <ClInclude Include="Tool\GpuProfiler\GpuProfileScope.h"><Filter>Tool\GpuProfiler</Filter></ClInclude>
     <ClInclude Include="Tool\TimeViewer\TimeViewer.h"><Filter>Tool\TimeViewer</Filter></ClInclude>
     <ClInclude Include="Utility\Color.h"><Filter>Utility</Filter></ClInclude>
     <ClInclude Include="Utility\ConvertString.h"><Filter>Utility</Filter></ClInclude>

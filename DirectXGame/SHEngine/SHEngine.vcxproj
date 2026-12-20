@@ -200,6 +200,7 @@
     <ClCompile Include="Tool\Logger\Logger.cpp" />
     <ClCompile Include="Tool\ModelDrawer\ModelDrawer.cpp" />
     <ClCompile Include="Tool\ModelDrawer\SkinningProcessor.cpp" />
+    <ClCompile Include="Tool\GpuProfiler\GpuProfiler.cpp" />
     <ClCompile Include="Tool\TimeViewer\TimeViewer.cpp" />
     <ClCompile Include="Utility\src\Color.cpp" />
     <ClCompile Include="Utility\src\ConvertString.cpp" />
@@ -320,6 +321,8 @@
     <ClInclude Include="Tool\Logger\Logger.h" />
     <ClInclude Include="Tool\ModelDrawer\ModelDrawer.h" />
     <ClInclude Include="Tool\ModelDrawer\SkinningProcessor.h" />
+    <ClInclude Include="Tool\GpuProfiler\GpuProfiler.h" />
+    <ClInclude Include="Tool\GpuProfiler\GpuProfileScope.h" />
     <ClInclude Include="Tool\TimeViewer\TimeViewer.h" />
     <ClInclude Include="Utility\Color.h" />
     <ClInclude Include="Utility\ConvertString.h" />

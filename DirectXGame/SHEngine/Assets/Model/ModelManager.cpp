@@ -44,6 +44,7 @@ void ModelManager::Initialize(TextureManager* textureManager) {
 	LoadModel("Assets/.EngineResource/Model/SimpleSkin");
 	LoadModel("Assets/.EngineResource/Model/DefaultDesc");
 	LoadModel("Assets/.EngineResource/Model/Camera");
+	LoadModel("Assets/.EngineResource/Model/Octa");
 }
 
 const ModelData* ModelManager::LoadModel(const std::string& filePath) {
@@ -245,6 +246,7 @@ ModelData SHEngine::ModelManager::CreateModelData(const aiScene* scene, std::str
 
 	result.materials = ModelLoader::LoadMaterials(scene, directoryPath, textureManager_);
 	result.skeleton = ModelLoader::CreateSkeleton(result.nodes, scene);
+	ModelLoader::RemapVertexInfluences(result.meshes, result.skeleton, scene);
 
 	result.modelName = filePath;
 

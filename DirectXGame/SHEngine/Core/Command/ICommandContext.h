@@ -39,12 +39,16 @@ namespace SHEngine {
 	public:// 計測関係
 
 		/// @brief GPU処理時間の計測を開始する。EndTimeStampと対にして使い、入れ子にできる
-		void BeginTimeStamp(std::string name);
+		void BeginTimeStamp(const std::string& name);
 
 		/// @brief 直前のBeginTimeStampの計測を終了する
 		void EndTimeStamp();
 
-		double GetTimeStampResult(std::string name);
+		/// @brief 名前が一致する最初の計測結果(秒)。数フレーム前の値が返る
+		double GetTimeStampResult(const std::string& name) const;
+
+		/// @brief 最後に届いた1フレーム分の計測結果。先頭はフレーム全体
+		const std::vector<GPUTimeResult>& GetTimeStampResults() const { return measureShaderTime_->GetResults(); }
 
 	protected:
 

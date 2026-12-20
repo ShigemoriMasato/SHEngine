@@ -2,7 +2,7 @@
 
 using namespace SHEngine;
 
-void SHEngine::ICommandContext::BeginTimeStamp(std::string name) {
+void SHEngine::ICommandContext::BeginTimeStamp(const std::string& name) {
 	measureShaderTime_->Begin(this, name);
 }
 
@@ -10,7 +10,7 @@ void SHEngine::ICommandContext::EndTimeStamp() {
 	measureShaderTime_->End(this);
 }
 
-double SHEngine::ICommandContext::GetTimeStampResult(std::string name) {
+double SHEngine::ICommandContext::GetTimeStampResult(const std::string& name) const {
 	return measureShaderTime_->GetTimeStampResult(name);
 }
 

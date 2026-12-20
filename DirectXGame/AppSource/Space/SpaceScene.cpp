@@ -29,6 +29,9 @@ void SpaceScene::Initialize() {
 	imguiManager_.Add([&]() {
 		pathProfileEditor_->DrawImGui();
 		}, "PathProfile");
+	imguiManager_.Add([&]() {
+		gpuProfiler_.DrawImGui();
+		}, "GpuProfiler");
 
 	imguiManager_.PushGroup("PostEffect");
 	imguiManager_.Add([&]() {
@@ -52,6 +55,7 @@ void SpaceScene::Initialize() {
 
 std::unique_ptr<IScene> SpaceScene::Update() {
 	commonData_->keyManager->Update();
+	gpuProfiler_.Collect(computeContext_, directContext_);
 
 	bezierEditor_->Update();
 	pathProfileEditor_->Update();
