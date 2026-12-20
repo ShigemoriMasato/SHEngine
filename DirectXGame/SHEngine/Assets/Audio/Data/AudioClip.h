@@ -16,6 +16,15 @@ namespace SHEngine {
 	class AudioClip {
 	public:
 
+		class ConstructorKey {
+			friend class AudioClip;
+			ConstructorKey() = default;
+		};
+
+	public:
+
+		AudioClip(const ConstructorKey&) {}
+
 		// @brief メモリ上の音声ファイルをデコードする。拡張子(.wav / .mp3)で方法を切り替える
 		// @param filePath 拡張子の判別とログ用。ここからは読み込まない
 		// @param file ファイルの中身
@@ -30,8 +39,6 @@ namespace SHEngine {
 		const std::string& GetPath() const { return path_; }
 
 	private:
-
-		AudioClip() = default;
 
 		bool LoadWAV(const std::vector<uint8_t>& file);
 		bool LoadMP3(const std::vector<uint8_t>& file);

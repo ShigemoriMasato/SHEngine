@@ -29,7 +29,7 @@ namespace {
 } // namespace
 
 std::shared_ptr<AudioClip> AudioClip::Load(const std::string& filePath, const std::vector<uint8_t>& file) {
-	std::shared_ptr<AudioClip> clip(new AudioClip());
+	std::shared_ptr<AudioClip> clip = std::make_shared<AudioClip>(ConstructorKey());
 	clip->path_ = filePath;
 
 	const size_t dot = filePath.find_last_of('.');
