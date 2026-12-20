@@ -1,0 +1,100 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - master
+      - feature
+  pull_request:
+  workflow_dispatch:
+
+# 同じブランチに続けてpushしたら、古いほうのビルドは止める
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SOLUTION_FILE_PATH: SHEngine.sln
+  # Visual Studio 2026のプロジェクトを作れるバージョンに固定する
+  CMAKE_VERSION: '4.2.x'
+  EXTERNALS_PATHS: |
+    DirectXGame/externals/generated/Lib
+    DirectXGame/externals/header
+
+jobs:
+  # 外部ライブラリは時間がかかるので、変更が無ければ前回ビルドしたものを使い回す
+  externals:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90
+    outputs:
+      cache-key: ${{ steps.key.outputs.value }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decide cache key
+        id: key
+        shell: bash
+        run: echo "value=externals-vs2026-${{ hashFiles('DirectXGame/externals/src/**', 'Scripts/setup.bat', 'Scripts/src/*.ps1') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache externals
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.EXTERNALS_PATHS }}
+          key: ${{ steps.key.outputs.value }}
+
+      - name: Setup CMake
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: ${{ env.CMAKE_VERSION }}
+
+      - name: Run setup.bat
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: call Scripts\setup.bat 0
+        shell: cmd
+
+      # setup.batは途中で失敗しても続行するので、必要なライブラリが揃ったかをここで確かめる
+      - name: Check libraries
+        shell: pwsh
+        run: |
+          $lib = 'DirectXGame/externals/generated/Lib'
+          $release = 'DirectXTex.lib', 'ImGui.lib', 'zlibstatic.lib', 'assimp-vc145-mt.lib', 'freetype.lib'
+          $debug = 'DirectXTex.lib', 'ImGui.lib', 'zlibstaticd.lib', 'assimp-vc145-mtd.lib', 'freetyped.lib'
+          $required = @($debug | ForEach-Object { "$lib/Debug/$_" }) + @($release | ForEach-Object { "$lib/Release/$_"; "$lib/Development/$_" })
+          $missing = @($required | Where-Object { -not (Test-Path $_) })
+          if ($missing.Count -gt 0) { throw "ライブラリがありません: $($missing -join ', ')" }
+
+  build:
+    needs: externals
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    strategy:
+      # 1つ失敗しても、残りの構成は最後までビルドする
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Development, Release]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore externals
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.EXTERNALS_PATHS }}
+          key: ${{ needs.externals.outputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Add MSBuild to Path
+        uses: microsoft/setup-msbuild@v2
+        with:
+          msbuild-architecture: x64
+
+      - name: Build
+        run: msbuild ${{ env.SOLUTION_FILE_PATH }} /m /p:Platform=x64 /p:Configuration=${{ matrix.configuration }}

@@ -1,9 +1,11 @@
 @echo off
 
+rem Usage: setup.bat [number]  (no argument: ask). When CI is defined, it never waits for a key.
+
 cd /d "%~dp0../DirectXGame"
 
 powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\CmakeChecker.ps1"
-powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\InstallGit.ps1"
+if not defined CI powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\InstallGit.ps1"
 
 echo.
 echo ==========================
@@ -16,7 +18,8 @@ echo 9 : FilterAdjust
 echo - : Shutdown
 echo ==========================
 
-set /p BUILD_MODE=Select Number :
+set "BUILD_MODE=%~1"
+if not defined BUILD_MODE set /p BUILD_MODE=Select Number :
 
 if "%BUILD_MODE%"=="0" goto BUILD_ALL
 if "%BUILD_MODE%"=="1" goto BUILD_IMGUI
@@ -27,7 +30,7 @@ if "%BUILD_MODE%"=="9" goto FILTER_ADJUST
 if "%BUILD_MODE%"=="-" exit
 
 echo Invalid Number
-pause
+if not defined CI pause
 exit /b 1
 
 :BUILD_ALL
@@ -114,7 +117,7 @@ powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\FilterAdjust
 call :CLEAN_GENERATED_FILES
 
 echo ===== Completed =====
-pause
+if not defined CI pause
 
 :FILTER_ADJUST
 echo ===== Filter Adjustment =====
@@ -122,7 +125,7 @@ powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\FilterAdjust
 powershell -ExecutionPolicy Bypass -NoProfile -File "..\Scripts\src\FilterAdjust.ps1" -ProjectPath "SHEngine\SHEngine.vcxproj"
 
 echo ===== Completed =====
-pause
+if not defined CI pause
 
 
 :CLEAN_GENERATED_FILES
