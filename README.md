@@ -1,3 +1,5 @@
+[![Build](https://github.com/ShigemoriMasato/SHEngine/actions/workflows/Build.yml/badge.svg?branch=master)](https://github.com/ShigemoriMasato/SHEngine/actions/workflows/Build.yml)
+
 # SHEngine 使い方ガイド
 
 このドキュメントでは、`SHEngine` (DirectX12向けゲームエンジン) の基本的な使い方について解説します。
@@ -11,7 +13,7 @@
 3. [Texture, Modelの読み込み](#3-texture-modelの読み込み)
 4. [描画の方法](#4-描画の方法)
 5. [ComputeObjectについて](#5-computeobjectについて)
-6. [Displayについて (OffScreen)](#6-Displayについて)
+6. [Displayについて (OffScreen)](#6-displayについて-offscreen)
 7. [Utilityについて](#7-utilityについて)
 8. [Toolについて](#8-toolについて)
 9. [ImGuiについて](#9-imguiについて)
@@ -33,6 +35,18 @@
 
 また、setup.batを起動時、gitがインストールされていない場合に自動でインストールされます。  
 batの再起動が必要になる場合があるので、画面の指示に従ってください。
+
+### 編集する人向け
+
+このリポジトリを編集する場合は、clone したあとに一度だけ次のコマンドを実行してください。`master` への直接コミットを止めるフック (`.githooks/pre-commit`) が有効になります。作業はブランチを切って行ってください。
+
+```
+git config core.hooksPath .githooks
+```
+
+### 過去のタグについて
+
+容量削減と再配布できない素材の保護のため、音声・フォント・画像・モデルの原本と Assimp のソースを、過去の履歴からも取り除いています。そのため、古いタグ (`CG4_*`、`CG5_*` など) をそのまま checkout しても、素材が無くビルド・実行できない場合があります。
 
 ---
 
@@ -108,7 +122,7 @@ Assimpを使用して様々な形式の3Dモデルやアニメーションを読
 // モデルを読み込み、ModelDataへのポインタを取得
 const SHEngine::ModelData* modelData = modelManager->LoadModel("model.obj");
 
-// Assets/Models/ 以下のモデルをまとめて読み込む場合
+// Assets/Model/ 以下のモデルをまとめて読み込む場合
 modelManager->LoadAllModels();
 ```
 
@@ -198,8 +212,9 @@ auto container = std::make_unique<SHEngine::BufferContainer>();
 auto vsBuffer = container->Create(BufferType::SRV, sizeof(VSData), instanceNum);
 auto psBuffer = container->Create(BufferType::CBV, sizeof(PSData));
 
-renderer->SetGPUBuffer(vsBuffer, SHEngine::ShaderType::VERTEX_SHADER, BufferType::SRV);
-renderer->SetGPUBuffer(psBuffer, SHEngine::ShaderType::PIXEL_SHADER, BufferType::CBV);
+// 第2引数はシェーダー側のレジスタ番号 (t0 なら SRV の 0、b0 なら CBV の 0)
+renderer->SetVSBuffer(BufferType::SRV, 0, vsBuffer);
+renderer->SetPSBuffer(BufferType::CBV, 0, psBuffer);
 renderer->instanceNum_ = instanceNum;
 
 // 毎フレームの描画処理
@@ -227,8 +242,8 @@ computeObj.SetShader("MyCompute.CS.hlsl");
 // 2. Dispatchするスレッドグループ数を設定
 computeObj.SetThreadGroupSize(32, 32, 1);
 
-// 3. GPUBuffer (UAVやSRV, CBVなど) をセット
-computeObj.SetGPUBuffer(BufferType::UAV, myUavBuffer);
+// 3. GPUBuffer (UAVやSRV, CBVなど) をレジスタ番号を指定してセット (u0 なら UAV の 0)
+computeObj.SetGPUBuffer(BufferType::UAV, 0, myUavBuffer);
 
 // 4. 実行 (ComputeCommandContextを渡してディスパッチ)
 computeObj.Execute(computeContext);
@@ -332,36 +347,59 @@ SHEngine::MeshRenderer meshRenderer;
 meshRenderer.SetAS("Particle/Quad.AS.hlsl"); // Amplification Shaderが不要なら省略
 meshRenderer.SetMS("Particle/Quad.MS.hlsl");
 meshRenderer.SetPS("Game/GPUParticle.PS.hlsl");
-meshRenderer.SetGPUBuffer(particleBuffer, ShaderType::MESH_SHADER, BufferType::SRV);
+meshRenderer.SetMSBuffer(BufferType::SRV, 0, particleBuffer); // SetASBuffer / SetPSBuffer も同様
 meshRenderer.SetDispatchGroup(groupCount);
 meshRenderer.Draw(directContext);
 ```
 
-バッファの `ShaderType` は各シェーダーのレジスタ定義に合わせます。Mesh Shader の PSO は `MeshRenderer` 側で管理され、通常の `Renderer` と設定項目が一部異なります。
+バッファの種類とレジスタ番号は、各シェーダーのレジスタ定義に合わせます。Mesh Shader の PSO は `MeshRenderer` 側で管理され、通常の `Renderer` と設定項目が一部異なります。
 
 ### ポストエフェクト
 
-`PostEffect` は入力 Display の画像をフルスクリーン描画し直し、ピクセルシェーダーで効果を適用します。グレースケール、ビネット、ボックス／ガウスブラー、エッジ検出、アウトライン、ラジアルブラー、ディゾルブ、フェードに対応します。各ジョブの設定用構造体を `CopyBuffer()` で渡し、`PostEffectConfig::jobs` に適用する効果をビットフラグで指定します。複数の効果を指定した場合は順に適用されます。`output` を省略（`nullptr`）すると入力の `origin` に描き戻し、別の Display を指定するとそこへ最終結果を出力します。`Initialize()` が用意する中間 Display は 1280×720 なので、入力・出力も同じ解像度で使う想定です。
+ポストエフェクトは `DirectXGame/SHEngine/Render/PostEffect/` にあります。`PostEffectContext` が中間リソースを持ち、入力と出力を入れ替えながら、`IPostEffect` を継承したエフェクトを順にかけます。
+
+- **SimplePostEffect**: 1つのピクセルシェーダーと定数バッファだけでかけられるエフェクトです。設定用の構造体 (`Grayscale`、`Vignette`、`Blur`、`GaussBlur`、`EdgeDetection`、`Outline`、`RadialBlur`、`Dissolve`、`Fade`) とシェーダー名を渡して作ります。シェーダー名は `PostEffect/` からの相対パスで、`.PS.hlsl` は省略します。
+- **BloomEffect**: 明るい部分を抽出・ぼかして元の画像に加算します。`SetBloom()` でパラメータを設定します。
 
 ```cpp
-PostEffect effect;
-effect.Initialize(engine_->GetTextureManager());
+// 初期化 (中間リソースは入力と同じ解像度で作る)
+PostEffectContext postEffectContext;
+postEffectContext.Initialize(1280, 720);
 
-Grayscale grayscale;
-grayscale.intensity = 0.8f;
-effect.CopyBuffer(PostEffectJob::GrayScale, grayscale);
+SimplePostEffect grayscale(std::make_unique<Grayscale>(), sizeof(Grayscale), "Grayscale");
+grayscale.Initialize(engine_);
 
-PostEffectConfig config;
-config.dcc = directContext;
-config.origin = sceneDisplay;    // 効果をかける入力
-config.output = nullptr;       // nullptrならoriginへ出力
-config.jobs = uint32_t(PostEffectJob::GrayScale); // 複数指定は PostEffectJob::GrayScale | PostEffectJob::Fade
-effect.Draw(config);
+BloomEffect bloom;
+bloom.Initialize(engine_);
+
+// --- 描画ループ内 (sceneDisplay に描画した後) ---
+postEffectContext.Begin(sceneDisplay); // エフェクトをかける入力
+grayscale.Apply(&postEffectContext);   // Apply した順にかかる
+bloom.Apply(&postEffectContext);
+postEffectContext.End();               // 引数を省略すると sceneDisplay に描き戻す。別の Display を渡すとそこへ出力
 ```
+
+各エフェクトは `DrawImGui()` で調整でき、`Save()` / `Load()` で `BinaryManager` に保存できます。`SetEnabled(false)` で一時的に無効にできます。
 
 ### カメラとカメラカーブ編集
 
-`Camera` は透視投影と正射影に対応し、位置・回転・投影設定から View-Projection 行列を作ります。`DebugCamera` は入力を使って注視点の周りを操作するデバッグ用カメラです。`CameraEditor` と `CameraCurveData` を使うと、位置・回転のキーをカーブとして編集・再生できます。`CameraCurveData` は `BinaryManager` で保存・読み込みできます。
+`Camera` は透視投影と正射影に対応し、位置・回転・投影設定から View-Projection 行列を作ります。`DebugCamera` は入力を使って注視点の周りを操作するデバッグ用カメラです。
+
+カメラに限らず、値をカーブで動かすには `DirectXGame/SHEngine/Tool/CurveEditor/` を使います。`CurveEditor` (ImGui で編集) と `CurvePlayer` (再生) が、`CurveBinder` に登録した値へカーブの値を書き込みます。カーブは `Compiled/Binary/CurveEditor/<カテゴリー名>/` に保存されます。カメラの位置・回転は `CameraCurveBinder::Bind()` で1行で登録できます。
+
+```cpp
+CurveBinder binder;
+CameraCurveBinder::Bind(binder, &camera); // "Position" と "Rotation" のトラックに登録
+binder.BindFloat("FOV", &fov);            // 任意の値も登録できる
+
+CurvePlayer player;
+player.Load("Camera", "Opening");         // Compiled/Binary/CurveEditor/Camera/Opening.bin
+player.SetBinder(&binder);
+player.Play();
+
+// 毎フレーム
+player.Update(deltaTime);
+```
 
 ### 衝突判定
 
