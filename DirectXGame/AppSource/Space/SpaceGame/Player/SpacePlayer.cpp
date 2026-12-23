@@ -71,6 +71,11 @@ void SpacePlayer::Update(float deltaTime, const Vector2& moveWorld, float vertic
 	position_ = position_ + velocity_ * deltaTime;
 }
 
+void SpacePlayer::Warp(const Vector3& position) {
+	position_ = position;
+	velocity_ = { 0.0f, 0.0f, 0.0f };
+}
+
 void SpacePlayer::DrawImGui() {
 #ifdef USE_IMGUI
 	config_.DrawImGui();

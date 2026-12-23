@@ -31,6 +31,20 @@ bool AreaTriggerSystem::RegisterTrigger(const std::string& name) {
 	return true;
 }
 
+bool AreaTriggerSystem::RegisterTrigger(const std::string& name, const AreaShape& defaultShape) {
+	const bool result = RegisterTrigger(name);
+	const bool hasVolume = std::any_of(volumes_.begin(), volumes_.end(),
+		[&name](const AreaTriggerVolume& volume) { return volume.trigger == name; });
+	if (!name.empty() && !hasVolume) {
+		AreaTriggerVolume volume;
+		volume.trigger = name;
+		volume.shape = defaultShape.Clone();
+		volume.Validate();
+		volumes_.push_back(std::move(volume));
+	}
+	return result;
+}
+
 void AreaTriggerSystem::Update() {
 	if (!targetPosition_) {
 		return;

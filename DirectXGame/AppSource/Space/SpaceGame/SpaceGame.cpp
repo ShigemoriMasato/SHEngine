@@ -5,7 +5,10 @@
 #include <Utility/MyMath.h>
 #include <Space/SpaceGame/Common/MoveLimitGroups.h>
 #include <Space/SpaceGame/Common/AreaTriggerNames.h>
-#include <Space/SpaceGame/Common/InteractAreaNames.h>
+#include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
+#include <Space/SpaceGame/Gimmick/WhaleShow/WhaleShow.h>
+#include <Space/SpaceGame/Save/SpaceSaveData.h>
+#include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
 #include <cmath>
 #include <imgui/imgui.h>
@@ -26,8 +29,7 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, planeParticle_(kPlaneParticleCount, false, gameContainer_->CreateChild("PlaneParticle"))
 	, fieldParticle_(StartScenery::kParticleCount, false, gameContainer_->CreateChild("FieldParticle"))
 	, interactAreaRenderer_(&cubeParticle_)
-	, bgm_("BGM/Main.mp3", SHEngine::SoundCategory::BGM)
-	, wallBreakSound_("SE/WallBreak.mp3") {
+	, bgm_("BGM/Main.mp3", SHEngine::SoundCategory::BGM) {
 	cubeParticle_.Initialize(computeContext_);
 	planeParticle_.Initialize(computeContext_);
 	fieldParticle_.Initialize(computeContext_);
@@ -35,11 +37,11 @@ SpaceGame::SpaceGame(const InitElement& element)
 	const ModelData* octa = engine_->GetModelManager()->GetModelData(SHEngine::TestModel::Octahedron);
 	moveLimit_.Initialize(octa, &player_.GetPosition());
 	areaTrigger_.Initialize(octa, &player_.GetPosition());
-	startPoint_ = std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_, &fieldParticle_,
+	gimmicks_.push_back(std::make_unique<StartPoint>(&cubeParticle_, &planeParticle_, &fieldParticle_,
 		computeContext_, bezierEditor_, engine_->GetTextureManager(),
 		pathProfileEditor_, gameContainer_,
-		&moveLimit_, &areaTrigger_, &interactArea_);
-	whaleShow_ = std::make_unique<WhaleShow>(gameContainer_->CreateChild("WhaleShow"), &areaTrigger_, &interactArea_);
+		&moveLimit_, &areaTrigger_));
+	gimmicks_.push_back(std::make_unique<WhaleShow>(gameContainer_->CreateChild("WhaleShow"), &areaTrigger_));
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	planeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	fieldParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
@@ -52,6 +54,9 @@ SpaceGame::SpaceGame(const InitElement& element)
 
 SpaceGame::~SpaceGame() {
 	SaveConfigs();
+	if (isInitialized_ && autoSave_ && !skipSaveOnExit_) {
+		SaveProgress();
+	}
 }
 
 void SpaceGame::Initialize(const Vector2& screenSize) {
@@ -74,17 +79,30 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	// エリアトリガー
 	RegisterAreaTriggers();
 
-	// インタラクトエリア
-	RegisterInteractAreas();
-	interactAreaRenderer_.Initialize(interactArea_, computeContext_);
-
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
 	fieldParticle_.SetCamera(cameraController_.GetCamera());
-	whaleShow_->SetCamera(cameraController_.GetCamera());
 
-	startPoint_->Initialize(engine_->GetTextureManager(), engine_->GetModelManager());
-	whaleShow_->Initialize(engine_->GetModelManager());
+	// ギミック(インタラクトエリアもここで登録される)
+	const GimmickInitContext gimmickContext = { engine_->GetTextureManager(), engine_->GetModelManager(), &interactArea_ };
+	for (const auto& gimmick : gimmicks_) {
+		gimmick->SetCamera(cameraController_.GetCamera());
+		gimmick->Initialize(gimmickContext);
+	}
+
+	// 続きから始める。再初期化のときは、最初からやり直す
+	if (!isInitialized_) {
+#ifdef USE_IMGUI
+		autoSave_ = SpaceSaveOption::LoadAutoSave();
+#endif
+		if (autoSave_) {
+			LoadProgress();
+		}
+		isInitialized_ = true;
+	}
+
+	// 全てのエリアが登録され、状態も復元された後に、柱を用意する
+	interactAreaRenderer_.Initialize(interactArea_, computeContext_);
 
 	// 再初期化で呼ばれたときは、鳴らし直さずに続ける
 	if (!bgm_.IsPlaying()) {
@@ -111,12 +129,14 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	imguiManager_->Add([&]() {
 		interactArea_.DrawEditorImGui();
 		}, "InteractArea");
+	for (const auto& gimmick : gimmicks_) {
+		imguiManager_->Add([target = gimmick.get()]() {
+			target->DrawImGui();
+			}, gimmick->GetName());
+	}
 	imguiManager_->Add([&]() {
-		startPoint_->DrawImGui();
-		}, "StartPoint");
-	imguiManager_->Add([&]() {
-		whaleShow_->DrawImGui();
-		}, "WhaleShow");
+		DrawSaveDataImGui();
+		}, "SaveData");
 	imguiManager_->PopGroup();
 }
 
@@ -126,14 +146,9 @@ void SpaceGame::RegisterMoveLimitGroups() {
 
 void SpaceGame::RegisterAreaTriggers() {
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kTitle);
+	areaTrigger_.RegisterTrigger(AreaTriggerName::kTutorial);
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kStartTrain);
 	areaTrigger_.RegisterTrigger(AreaTriggerName::kWhale);
-}
-
-void SpaceGame::RegisterInteractAreas() {
-	// 既定の配置(底の中心, 半径, 高さ)。Editorで保存した配置があればそちらを使う
-	interactArea_.Register(InteractAreaName::kWall, CylinderShape({ 0.0f, -4.5f, -6.0f }, 4.0f, 10.5f));
-	interactArea_.Register(InteractAreaName::kWhale, CylinderShape({ 27.0f, -5.5f, 60.0f }, 4.0f, 10.5f));
 }
 
 void SpaceGame::Update(float deltaTime) {
@@ -151,32 +166,20 @@ void SpaceGame::Update(float deltaTime) {
 	areaTrigger_.Update();
 	interactArea_.Update(player_.GetPosition(), inputState_.interact);
 
-	// スタート地点の壁: 柱の中でインタラクトすると衝撃が入り、hitsToBreak 回で壊れる。壊れた後は壁に戻る
-	switch (startPoint_->Update(deltaTime, player_.GetPosition())) {
-	case StartPoint::Event::Hit:
-		cameraController_.Shake(kWallHitShake.amplitude, kWallHitShake.duration, kWallHitShake.frequency);
-		break;
-	case StartPoint::Event::Broken:
-		cameraController_.Shake(kWallBreakShake.amplitude, kWallBreakShake.duration, kWallBreakShake.frequency);
-		wallBreakSound_.PlayOneShot();
-		break;
-	default:
-		break;
-	}
-
-	// クジラ: 海のほとりでインタラクトすると現れ、ひと暴れして潜っていく
-	switch (whaleShow_->Update(deltaTime)) {
-	case WhaleShow::Event::Breach:
-		cameraController_.Shake(kWhaleBreachShake.amplitude, kWhaleBreachShake.duration, kWhaleBreachShake.frequency);
-		break;
-	case WhaleShow::Event::Landing:
-		cameraController_.Shake(kWhaleLandingShake.amplitude, kWhaleLandingShake.duration, kWhaleLandingShake.frequency);
-		break;
-	default:
-		break;
+	// ギミック。インタラクトの処理もこの中で行う
+	bool interacted = false;
+	const GimmickUpdateContext gimmickContext = { deltaTime, player_.GetPosition(), cameraController_, inputState_.device };
+	for (const auto& gimmick : gimmicks_) {
+		interacted |= gimmick->Update(gimmickContext);
 	}
 
 	cameraController_.Update(deltaTime, player_.GetPosition(), inputState_);
+
+	// 状態が変わったので、途中で落ちても続きから始められるように保存する
+	if (interacted && autoSave_) {
+		SaveProgress();
+		skipSaveOnExit_ = false;
+	}
 
 	// インタラクトエリアの見た目(このフレームの SetState も反映する)
 	interactAreaRenderer_.Update(deltaTime, interactArea_, player_.GetPosition());
@@ -185,11 +188,13 @@ void SpaceGame::Update(float deltaTime) {
 	cubeParticle_.Update(computeContext_);
 	planeParticle_.Update(computeContext_);
 	fieldParticle_.Update(computeContext_);
-	whaleShow_->UpdateParticle(deltaTime, computeContext_);
 	cubeParticle_.SetCamera(cameraController_.GetCamera());
 	planeParticle_.SetCamera(cameraController_.GetCamera());
 	fieldParticle_.SetCamera(cameraController_.GetCamera());
-	whaleShow_->SetCamera(cameraController_.GetCamera());
+	for (const auto& gimmick : gimmicks_) {
+		gimmick->UpdateParticle(deltaTime, computeContext_);
+		gimmick->SetCamera(cameraController_.GetCamera());
+	}
 
 	UpdateRenderers();
 }
@@ -198,7 +203,9 @@ void SpaceGame::DrawParticle() {
 	cubeParticle_.Draw(directContext_);
 	planeParticle_.Draw(directContext_);
 	fieldParticle_.Draw(directContext_);
-	whaleShow_->DrawParticle(directContext_);
+	for (const auto& gimmick : gimmicks_) {
+		gimmick->DrawParticle(directContext_);
+	}
 }
 
 void SpaceGame::Draw() {
@@ -208,8 +215,10 @@ void SpaceGame::Draw() {
 	moveLimit_.Draw(directContext_, camera);
 	areaTrigger_.Draw(directContext_, camera);
 	playerRenderer_->Draw(directContext_, camera);
-	// 潜るときに透けるので、最後に描く
-	whaleShow_->Draw(directContext_, camera);
+	// 透けるもの(潜るときのクジラ)があるので、最後に描く
+	for (const auto& gimmick : gimmicks_) {
+		gimmick->Draw(directContext_, camera);
+	}
 }
 
 void SpaceGame::DrawViewportImGui() {
@@ -241,12 +250,74 @@ void SpaceGame::SaveConfigs() const {
 	moveLimit_.Save();
 	areaTrigger_.Save();
 	interactArea_.Save();
-	if (startPoint_) {
-		startPoint_->SaveData();
+	for (const auto& gimmick : gimmicks_) {
+		gimmick->SaveConfig();
 	}
-	if (whaleShow_) {
-		whaleShow_->SaveData();
+}
+
+bool SpaceGame::SaveProgress() const {
+	SpaceSaveData data;
+	data.playerPosition = player_.GetPosition();
+	data.cameraYaw = cameraController_.GetYaw();
+	data.cameraPitch = cameraController_.GetPitch();
+	for (const auto& gimmick : gimmicks_) {
+		BinaryManager state;
+		gimmick->SaveState(state);
+		data.gimmicks[gimmick->GetName()] = state.GetOutputRawData();
 	}
+	return data.Save();
+}
+
+bool SpaceGame::LoadProgress() {
+	SpaceSaveData data;
+	if (!data.Load()) {
+		return false;
+	}
+
+	// 壁の移動制限などを先に戻す。後にすると、壁の向こうにいたプレイヤーが押し戻されることがある
+	for (const auto& gimmick : gimmicks_) {
+		const auto it = data.gimmicks.find(gimmick->GetName());
+		if (it == data.gimmicks.end()) {
+			continue;	// 保存した後に増えたギミック。最初の状態のまま
+		}
+		BinaryManager state;
+		state.BootRawData(it->second);
+		gimmick->LoadState(state);
+	}
+	player_.Warp(data.playerPosition);
+	cameraController_.Warp(player_.GetPosition(), data.cameraYaw, data.cameraPitch);
+	return true;
+}
+
+void SpaceGame::DrawSaveDataImGui() {
+#ifdef USE_IMGUI
+	if (ImGui::Checkbox("自動で保存・読み込み", &autoSave_)) {
+		SpaceSaveOption::SaveAutoSave(autoSave_);
+	}
+	ImGui::SetItemTooltip("起動時に読み込み、インタラクトしたときと終了時に保存する。\n切ると、毎回最初から始まり、セーブデータも変わらない");
+
+	if (ImGui::Button("保存")) {
+		SaveProgress();
+		skipSaveOnExit_ = false;
+	}
+	ImGui::SameLine();
+	ImGui::BeginDisabled(!SpaceSaveData::Exists());
+	if (ImGui::Button("読み込み")) {
+		LoadProgress();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("削除")) {
+		SpaceSaveData::Delete();
+		skipSaveOnExit_ = true;
+	}
+	ImGui::EndDisabled();
+	ImGui::SetItemTooltip("次の起動は最初から始まる。削除した後にインタラクトすると、また保存される");
+
+	ImGui::SeparatorText("押したことがあるか");
+	for (const auto& gimmick : gimmicks_) {
+		ImGui::Text("%s: %s", gimmick->GetName(), gimmick->WasEverInteracted() ? "ある" : "ない");
+	}
+#endif
 }
 
 SpaceInput SpaceGame::MakeInput() const {

@@ -6,17 +6,17 @@
 #include <Utility/Vector.h>
 #include <string>
 #include <MoveLimit/MoveLimitSystem.h>
-#include <InteractArea/InteractAreaSystem.h>
+#include <InteractArea/InteractAreaHandle.h>
 
 class BinaryManager;
 
 /// @brief スタート地点の壁。インタラクトで少しずつほぐれ、hitsToBreak 回で吹き飛んで道(PathEmit)の形へ集まる。
-/// 道になった後にもう一度インタラクトすると、壁に戻る。インタラクトの判定は InteractAreaName::kWall のエリアで行う
+/// インタラクトされたかの判定と、壁に戻すきっかけは StartPoint が受け持つ
 /// 調整値の保存・読み込みは StartPoint がファイルをまとめて行う (Compiled/Binary/StartPoint.bin)
 class StartWall {
 public:
 
-	/// @brief Update が返す、そのフレームに起きた出来事 (カメラシェイクなどに使う)
+	/// @brief Interact の結果 (カメラシェイクなどに使う)
 	enum class Event {
 		None,
 		Hit,		// 壁にインタラクトした (まだ壊れていない)
@@ -30,18 +30,32 @@ public:
 		Road = 2,	// 道の座標へ補完中
 	};
 
+	/// @brief 保存する進行状況
+	struct State {
+		bool isRoad = false;		// 道になっているか
+		uint32_t hitCount = 0;		// 叩いた回数。道になっていれば使わない
+	};
+
 	/// @param container 処理で使う GPUBuffer の作成先 (StartPoint のコンテナ)
+	/// @param area 壁の前のエリア (非所有)。Initialize より前に登録しておくこと
 	StartWall(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor,
-		SHEngine::BufferContainer* container, MoveLimitSystem* moveLimit, InteractAreaSystem* interactArea);
+		SHEngine::BufferContainer* container, MoveLimitSystem* moveLimit, InteractAreaHandle* area);
 
 	void Initialize(SHEngine::TextureManager* textureManager, SHEngine::ModelManager* modelManager);
 
-	/// @brief InteractAreaSystem::Update より後に呼ぶ
+	/// @brief インタラクト 1 回分の処理。壁のとき以外は何もしない
 	/// @param playerPosition プレイヤーのワールド座標
-	Event Update(float deltaTime, const Vector3& playerPosition);
+	Event Interact(const Vector3& playerPosition);
+	/// @brief 演出を進める。Interact / ResetWall より後に呼ぶ
+	void Update(float deltaTime);
 
 	/// @brief 壁を元に戻す
 	void ResetWall();
+
+	/// @brief 今の進行状況を、保存する形にする
+	State GetState() const;
+	/// @brief 進行状況を反映する。演出は見せず、最初からその状態だったように置く
+	void RestoreState(const State& state);
 
 	Phase GetPhase() const { return phase_; }
 	/// @brief 道になっているか (壊れた後、道へ補完し始めた)
@@ -63,9 +77,6 @@ private:
 
 	/// @brief 壁を壊す演出のグラフを (保存データが無ければ) コードで組み立て、引数をBindする
 	void SetupBreakGraphs();
-
-	/// @brief インタラクト 1 回分の処理
-	Event Interact(const Vector3& playerPosition);
 
 	/// @brief 壁の半分の大きさ (エミッターのローカル, x:幅 y:高さ)
 	Vector2 GetWallHalfSize() const;
@@ -159,7 +170,7 @@ private:
 	static constexpr uint32_t kParticleCount = 1024 * 256;
 
 	MoveLimitSystem* moveLimit_;
-	InteractAreaSystem* interactArea_;
+	InteractAreaHandle* area_;
 
 	const std::string bezierName_ = "StartPoint";
 	const std::string pathProfileName_ = "StartPoint";
@@ -205,6 +216,7 @@ private:
 	static constexpr float kNoRipple = 1000.0f;	// 波が壁の外へ抜けきっている秒数
 	float rippleTime_ = kNoRipple;	// 最後に叩いて波が立ってからの秒数
 	Vector3 lastHitPosition_ = {};	// エミッターのローカル
+	bool snapToRoad_ = false;		// 次の更新で、補完せずに道の座標へ置く (セーブの復元用)
 
 	// ---- エディタ ----
 	BezierEditor* bezierEditor_ = nullptr;

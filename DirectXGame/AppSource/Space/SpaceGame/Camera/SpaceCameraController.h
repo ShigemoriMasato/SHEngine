@@ -44,6 +44,9 @@ public:
 	/// @brief 視点入力で回転し、プロファイルの補完を進め、注視点を補間して追従する
 	void Update(float deltaTime, const Vector3& target, const SpaceInput& input);
 
+	/// @brief 注視点と向きを、補間せずに合わせる(セーブの復元用)
+	void Warp(const Vector3& target, float yaw, float pitch);
+
 	void DrawImGui();
 	/// @brief 操作系の設定とプロファイル一覧を保存する
 	void SaveConfig() const;

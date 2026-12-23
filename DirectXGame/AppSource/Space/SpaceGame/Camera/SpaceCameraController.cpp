@@ -138,6 +138,13 @@ void SpaceCameraController::Initialize(const Vector2& screenSize, const Vector3&
 	ApplyMatrix();
 }
 
+void SpaceCameraController::Warp(const Vector3& target, float yaw, float pitch) {
+	focus_ = target;
+	yaw_ = std::remainder(yaw, 2.0f * std::numbers::pi_v<float>);
+	pitch_ = std::clamp(pitch, view_.minPitch, view_.maxPitch);
+	ApplyMatrix();
+}
+
 void SpaceCameraController::Update(float deltaTime, const Vector3& target, const SpaceInput& input) {
 	// ImGuiで範囲外の値が入っても破綻しないよう、毎フレーム検証する
 	config_.Validate();

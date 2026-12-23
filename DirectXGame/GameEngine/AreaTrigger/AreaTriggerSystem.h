@@ -25,6 +25,10 @@ public:
 	/// @brief トリガーを登録する
 	/// @return 同名が既にあれば false(登録しない)
 	bool RegisterTrigger(const std::string& name);
+	/// @brief トリガーを登録し、範囲が1つも配置されていなければ defaultShape を置く。Initialize より後に呼ぶ
+	/// @note 範囲を全て消して保存しても、次の起動でまた defaultShape が置かれる
+	/// @return 同名が既にあれば false(登録しないが、範囲は同じように補う)
+	bool RegisterTrigger(const std::string& name, const AreaShape& defaultShape);
 
 	/// @brief 対象の位置で判定し直す。位置が確定した後に1フレーム1回呼ぶ
 	void Update();

@@ -45,10 +45,11 @@ xcopy "%REPO_ROOT%\DirectXGame\Compiled\*" "%SUBMIT_DIR%\Compiled\" /E /I /Y /Q
 if errorlevel 1 goto :error
 
 echo [5/6] 起動に不要なファイルを削除...
-rem Debug用のシェーダー、ImGui用のフォント、以前の形式で保存された画像
+rem Debug用のシェーダー、ImGui用のフォント、以前の形式で保存された画像、手元のセーブデータ
 if exist "%SUBMIT_DIR%\Compiled\Shader\Debug" rmdir /s /q "%SUBMIT_DIR%\Compiled\Shader\Debug"
 if exist "%SUBMIT_DIR%\Compiled\.EngineResource\Fonts\MPLUS1p-Medium.ttf.dat" del /q "%SUBMIT_DIR%\Compiled\.EngineResource\Fonts\MPLUS1p-Medium.ttf.dat"
 del /s /q "%SUBMIT_DIR%\Compiled\*.dds" >nul 2>&1
+if exist "%SUBMIT_DIR%\Compiled\SaveData" rmdir /s /q "%SUBMIT_DIR%\Compiled\SaveData"
 
 echo [6/6] ライセンス文書をコピー...
 xcopy "%REPO_ROOT%\Docs\Licenses\*" "%SUBMIT_DIR%\Licenses\" /E /I /Y /Q

@@ -8,10 +8,17 @@
 #include <Particle/EmitFunc/PathEmit.h>
 #include <imgui/imgui.h>
 #include <Space/SpaceGame/Common/MoveLimitGroups.h>
-#include <Space/SpaceGame/Common/InteractAreaNames.h>
+
+namespace {
+	// ---- セーブの復元用 ----
+	constexpr float kFinishedPhaseTime = 1000.0f;		// 道への補完が終わっている秒数
+	constexpr float kFarHitPosition = 1.0e6f;			// 衝撃が壁に届かない位置
+	constexpr float kSnapSharpness = 1.0e6f;			// 1フレームで補完しきる速さ
+	constexpr float kMinSnapDeltaTime = 1.0f / 60.0f;
+}
 
 StartWall::StartWall(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezierEditor, PathProfileEditor* pathProfileEditor,
-	SHEngine::BufferContainer* container, MoveLimitSystem* moveLimit, InteractAreaSystem* interactArea) {
+	SHEngine::BufferContainer* container, MoveLimitSystem* moveLimit, InteractAreaHandle* area) {
 	container_ = container;
 	// エミッター名は ComputeGraph の保存名 ("Particle/StartPoint/...") に使われるので変えない
 	emitter_ = cubeParticle->CreateEmitter(kParticleCount, icc, "StartPoint");
@@ -40,7 +47,7 @@ StartWall::StartWall(ParticleSystem* cubeParticle, ICC* icc, BezierEditor* bezie
 	moveLimit_ = moveLimit;
 	moveLimit_->RegisterGroup(MoveLimitGroup::kStartPoint, true);
 
-	interactArea_ = interactArea;
+	area_ = area;
 
 	bezierEditor_ = bezierEditor;
 	pathProfileEditor_ = pathProfileEditor;
@@ -119,12 +126,13 @@ void StartWall::ResetWall() {
 	hitCount_ = 0;
 	phaseTime_ = 0.0f;
 	rippleTime_ = kNoRipple;
+	snapToRoad_ = false;
 
 	// 壊したときに無効にした移動制限を戻す
 	moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, true);
 
-	interactArea_->SetState(InteractAreaName::kWall, InteractAreaSystem::State::Active);
-	interactArea_->SetAcceptInput(InteractAreaName::kWall, true);
+	area_->SetState(InteractAreaSystem::State::Active);
+	area_->SetAcceptInput(true);
 
 	// Initialize (壁と道の座標) -> BreakReset (速度・ほぐれ・光) の順に実行される
 	emitter_->Request("Initialize");
@@ -132,7 +140,38 @@ void StartWall::ResetWall() {
 	// 状態は次の Update で GPU へ送る (同じフレームで二重に書き込まない)
 }
 
-StartWall::Event StartWall::Update(float deltaTime, const Vector3& playerPosition) {
+StartWall::State StartWall::GetState() const {
+	State state;
+	// 吹き飛んでいる最中も、道として保存する
+	state.isRoad = phase_ != Phase::Wall;
+	state.hitCount = hitCount_;
+	return state;
+}
+
+void StartWall::RestoreState(const State& state) {
+	ResetWall();
+
+	if (state.isRoad) {
+		moveLimit_->SetGroupEnabled(MoveLimitGroup::kStartPoint, false);
+		area_->SetState(InteractAreaSystem::State::WaitInitialize);
+		hitCount_ = data_.breakConfig.hitsToBreak;
+		phase_ = Phase::Road;
+		phaseTime_ = kFinishedPhaseTime;
+		snapToRoad_ = true;
+		return;
+	}
+
+	// 保存した後に「壊れるまでの回数」を減らしても、叩かずに壊れた扱いにならないようにする
+	hitCount_ = std::min(state.hitCount, data_.breakConfig.hitsToBreak - 1);
+	if (hitCount_ > 0) {
+		// ほぐれる深さは hitCount だけで決まるので、1回の実行で全部の分がほぐれる。
+		// 衝撃と光が出ないよう、叩いた位置は壁から遠く離す
+		lastHitPosition_ = { kFarHitPosition, kFarHitPosition, -0.01f };
+		emitter_->Request("BreakInteract");
+	}
+}
+
+void StartWall::Update(float deltaTime) {
 #ifndef SH_RELEASE
 	const uint32_t pathRevision = bezierEditor_->GetRevision(bezierName_);
 	const uint32_t profileRevision = pathProfileEditor_->GetRevision(pathProfileName_);
@@ -148,28 +187,16 @@ StartWall::Event StartWall::Update(float deltaTime, const Vector3& playerPositio
 	phaseTime_ += deltaTime;
 	rippleTime_ = std::min(rippleTime_ + deltaTime, kNoRipple);
 
-	Event event = Event::None;
-	if (interactArea_->IsInteracted(InteractAreaName::kWall)) {
-		if (phase_ == Phase::Road) {
-			// 道になった後は、壁に戻す
-			ResetWall();
-		} else {
-			event = Interact(playerPosition);
-		}
-	}
-
 	// 壊れてから brokenDuration 秒後に、道の座標へ補完し始める
 	if (phase_ == Phase::Broken && phaseTime_ >= data_.breakConfig.brokenDuration) {
 		phase_ = Phase::Road;
 		phaseTime_ = 0.0f;
 		// 連打が収まる頃なので、壁に戻す入力を受け付ける
-		interactArea_->SetAcceptInput(InteractAreaName::kWall, true);
+		area_->SetAcceptInput(true);
 	}
 
 	// Request したグラフ・毎フレームの更新は、この後の ParticleSystem::Update で実行される
 	UploadBreakState(deltaTime);
-
-	return event;
 }
 
 StartWall::Event StartWall::Interact(const Vector3& playerPosition) {
@@ -200,8 +227,8 @@ StartWall::Event StartWall::Interact(const Vector3& playerPosition) {
 	phase_ = Phase::Broken;
 	phaseTime_ = 0.0f;
 	// 次に押すと壁に戻る。壊した勢いの連打で戻らないよう、道になり始めるまで入力を受け付けない
-	interactArea_->SetState(InteractAreaName::kWall, InteractAreaSystem::State::WaitInitialize);
-	interactArea_->SetAcceptInput(InteractAreaName::kWall, false);
+	area_->SetState(InteractAreaSystem::State::WaitInitialize);
+	area_->SetAcceptInput(false);
 	emitter_->Request("Broken");
 	return Event::Broken;
 }
@@ -240,6 +267,12 @@ void StartWall::UploadBreakState(float deltaTime) {
 	state.roadStagger = config.roadStagger;
 	state.roadBlendTime = config.roadBlendTime;
 	state.rippleTime = rippleTime_;
+	if (snapToRoad_) {
+		// 1フレームで補完しきる。補完の量は 1 - exp(-速さ * deltaTime) なので、deltaTime が 0 にならないようにする
+		state.roadSharpness = kSnapSharpness;
+		state.deltaTime = std::max(deltaTime, kMinSnapDeltaTime);
+		snapToRoad_ = false;
+	}
 	breakStateBuffer_->CopyBuffer(&state, sizeof(state));
 }
 

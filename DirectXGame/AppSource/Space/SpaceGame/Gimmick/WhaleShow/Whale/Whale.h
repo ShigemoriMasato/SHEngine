@@ -46,6 +46,14 @@ public:
 	/// @brief 途中でもクジラを消す。飛んでいる飛沫と波はそのまま残る
 	void Stop(OceanSystem& ocean);
 	bool IsPlaying() const { return isPlaying_; }
+	/// @brief ImGui で一時停止しているか (時刻のスライダーを動かしたときも止まる)
+	bool IsPaused() const { return isPaused_; }
+
+	/// @brief アニメーションの時刻 [s]。「再生の速さ」を掛けた後の時刻
+	float GetTime() const { return time_; }
+	float GetDuration() const { return animator_.GetDuration(); }
+	/// @brief 再生中なら、時刻を動かして一時停止する (ImGui の時刻スライダーと同じ)
+	void Seek(float time);
 
 	/// @brief クジラの親行列 (行ベクトル v * M)。高さ 0 を水面に合わせること。Update より前に呼ぶ
 	void SetParentMatrix(const Matrix4x4& matrix) { parentMatrix_ = matrix; }

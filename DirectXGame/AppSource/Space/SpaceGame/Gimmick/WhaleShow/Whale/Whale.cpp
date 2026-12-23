@@ -61,6 +61,14 @@ void Whale::Stop(OceanSystem& ocean) {
 	RemoveBodies(ocean);
 }
 
+void Whale::Seek(float time) {
+	if (!isPlaying_) {
+		return;
+	}
+	time_ = std::clamp(time, 0.0f, animator_.GetDuration());
+	isPaused_ = true;
+}
+
 Whale::Event Whale::Update(float deltaTime, OceanSystem& ocean) {
 	if (!isPlaying_) {
 		return Event::None;

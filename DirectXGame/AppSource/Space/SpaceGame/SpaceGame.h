@@ -10,8 +10,7 @@
 #include <Space/SpaceGame/Common/SpaceInput.h>
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
 #include <Space/SpaceGame/Player/SpacePlayer.h>
-#include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
-#include <Space/SpaceGame/Gimmick/WhaleShow/WhaleShow.h>
+#include <Space/SpaceGame/Gimmick/Gimmick.h>
 #include <MoveLimit/MoveLimitSystem.h>
 #include <AreaTrigger/AreaTriggerSystem.h>
 #include <InteractArea/InteractAreaSystem.h>
@@ -67,6 +66,11 @@ private:
 
 	void SaveConfigs() const;
 
+	/// @brief 進行状況を集めて保存する / 読み込んで反映する
+	bool SaveProgress() const;
+	bool LoadProgress();
+	void DrawSaveDataImGui();
+
 	/// @brief KeyManager・Inputの結果をゲーム用の入力へ変換する
 	SpaceInput MakeInput() const;
 	/// @brief カメラのヨーを基準に、入力の移動方向をワールドXZへ変換する
@@ -78,8 +82,6 @@ private:
 	void RegisterMoveLimitGroups();
 	/// @brief エリアトリガーを登録する。増やすときは AreaTriggerNames.h に名前を足してここで登録する
 	void RegisterAreaTriggers();
-	/// @brief インタラクトエリアを登録する。増やすときは InteractAreaNames.h に名前を足してここで登録する
-	void RegisterInteractAreas();
 
 	// ================- 外部(非所有) -================
 	SHEngine::Engine* engine_ = nullptr;
@@ -110,26 +112,18 @@ private:
 	ParticleSystem planeParticle_;	// ビルボードしない板 (画像のパーティクル用)
 	ParticleSystem fieldParticle_;	// スタート地点の線路・汽車・地面専用。ビルボードする板 (プール全体が波打つ。StartScenery が ParticleWave をかける)
 	// cubeParticle_ / planeParticle_ / fieldParticle_ のエミッターを使うため、それらより後に宣言する(先に破棄される)
-	std::unique_ptr<StartPoint> startPoint_;
-	// 海とクジラ。粒のプールも自分で持つ
-	std::unique_ptr<WhaleShow> whaleShow_;
+	// 増やすときは、SpaceGame のコンストラクタで足す。更新も描画もこの順に行う
+	std::vector<std::unique_ptr<Gimmick>> gimmicks_;
 	// インタラクトエリアの柱と誘導線。これも cubeParticle_ より後に宣言する
 	InteractAreaRenderer interactAreaRenderer_;
 
-	// カメラシェイク
-	struct ShakeParam {
-		float amplitude;
-		float duration;
-		float frequency;
-	};
-	static constexpr ShakeParam kWallHitShake = { 0.15f, 0.25f, 25.0f };		// 壁にインタラクトしたとき
-	static constexpr ShakeParam kWallBreakShake = { 0.6f, 0.8f, 18.0f };		// 壁を完全に壊したとき
-	static constexpr ShakeParam kWhaleBreachShake = { 0.12f, 0.9f, 14.0f };	// クジラが飛び出したとき
-	static constexpr ShakeParam kWhaleLandingShake = { 0.4f, 1.0f, 12.0f };	// クジラが水面に落ちたとき
+	// ================- セーブデータ -================
+	bool isInitialized_ = false;	// 再初期化(最初からやり直す)では、セーブを読まない
+	bool autoSave_ = true;			// 起動時に読み込み、インタラクトしたときと終了時に保存する
+	bool skipSaveOnExit_ = false;	// 削除した直後に終了しても、書き直さないようにする
 
 	// ================- 音 -================
 	SHEngine::Sound bgm_;
-	SHEngine::Sound wallBreakSound_;
 
 	// ================- 描画 -================
 	std::unique_ptr<InstancedModelRenderer> playerRenderer_;

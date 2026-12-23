@@ -2,6 +2,7 @@
 #include <Tool/Binary/BinaryManager.h>
 #include <Tool/Binary/ConfigFile.h>
 #include <algorithm>
+#include <cassert>
 #include <imgui/imgui.h>
 
 // ================================================================
@@ -113,6 +114,16 @@ void Particle::Image::SetVisibility(float visibility) {
 
 void Particle::Image::SetTransform(const Matrix4x4& world) {
 	emitter_->SetParentMatrix(world);
+}
+
+void Particle::Image::ChengeTexture(SHEngine::TextureData* texture) {
+	const auto [width, height] = texture->GetSize();
+	assert(width * height <= emitter_->GetParticleCount() && "最初の画像より大きい画像には差し替えられない");
+
+	imageSize_[0] = width;
+	imageSize_[1] = height;
+	emitter_->GetTrigger("Update")->Bind("Image", texture);
+	Upload();
 }
 
 void Particle::Image::SetConfig(const Config& config) {

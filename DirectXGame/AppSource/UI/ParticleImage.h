@@ -67,6 +67,8 @@ namespace Particle {
 		/// @brief 調整値と visibility を編集する (Begin/End は呼び出し側)
 		void DrawImGui();
 
+		/// @brief 表示する画像を差し替える。見た目はすぐに変わるので、霧散しきっている間に呼ぶと自然に切り替わる
+		/// @note 粒の数は最初の画像のピクセル数のまま変わらない。それより大きい画像は渡さないこと
 		void ChengeTexture(SHEngine::TextureData* texture);
 
 	private:

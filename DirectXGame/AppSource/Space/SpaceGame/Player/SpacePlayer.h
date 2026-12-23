@@ -41,6 +41,8 @@ public:
 	const Vector3& GetPosition() const { return position_; }
 	/// @brief 移動制限などで補正した位置を反映する(速度は変えない)
 	void SetPosition(const Vector3& position) { position_ = position; }
+	/// @brief 止まった状態で position に置く(セーブの復元用)
+	void Warp(const Vector3& position);
 	const Vector3& GetVelocity() const { return velocity_; }
 	float GetRadius() const { return config_.radius; }
 
