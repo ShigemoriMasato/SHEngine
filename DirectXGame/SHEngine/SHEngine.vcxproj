@@ -188,6 +188,10 @@
     <ClCompile Include="Tool\PathProfileEditor\Data\PathProfileIO.cpp" />
     <ClCompile Include="Tool\PathProfileEditor\PathPartEditor.cpp" />
     <ClCompile Include="Tool\PathProfileEditor\PathProfileEditor.cpp" />
+    <ClCompile Include="Tool\SoundCueEditor\Data\SoundCueAsset.cpp" />
+    <ClCompile Include="Tool\SoundCueEditor\Data\SoundCueAssetIO.cpp" />
+    <ClCompile Include="Tool\SoundCueEditor\SoundCueEditor.cpp" />
+    <ClCompile Include="Tool\SoundCueEditor\SoundCuePlayer.cpp" />
     <ClCompile Include="Tool\Viewport\ViewportProjector.cpp" />
     <ClCompile Include="Tool\CurveEditor\Binding\CurveBinder.cpp" />
     <ClCompile Include="Tool\CurveEditor\CurveEditor.cpp" />
@@ -313,6 +317,11 @@
     <ClInclude Include="Tool\PathProfileEditor\PathPartEditor.h" />
     <ClInclude Include="Tool\PathProfileEditor\PathProfileEditor.h" />
     <ClInclude Include="Tool\PathProfileEditor\PathProfileEditorLog.h" />
+    <ClInclude Include="Tool\SoundCueEditor\Data\SoundCueAsset.h" />
+    <ClInclude Include="Tool\SoundCueEditor\Data\SoundCueAssetIO.h" />
+    <ClInclude Include="Tool\SoundCueEditor\SoundCueEditor.h" />
+    <ClInclude Include="Tool\SoundCueEditor\SoundCueEditorLog.h" />
+    <ClInclude Include="Tool\SoundCueEditor\SoundCuePlayer.h" />
     <ClInclude Include="Tool\Viewport\ViewportProjector.h" />
     <ClInclude Include="Tool\CurveEditor\Binding\CurveBinder.h" />
     <ClInclude Include="Tool\CurveEditor\CurveEditor.h" />
