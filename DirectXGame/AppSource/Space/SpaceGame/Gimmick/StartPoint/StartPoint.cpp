@@ -39,6 +39,7 @@ StartPoint::StartPoint(ParticleSystem* cubeParticle, ParticleSystem* planePartic
 
 	areaTrigger_->RegisterTrigger(AreaTriggerName::kTutorial, kDefaultTutorialArea);
 	tutorialMessage_ = std::make_unique<TutorialMessage>(textureManager, planeParticle, icc, areaTrigger_);
+	interactMessage_ = std::make_unique<InteractMessage>(textureManager, planeParticle, icc, &area_);
 
 	LoadConfig();
 }
@@ -85,6 +86,7 @@ void StartPoint::OnUpdate(const GimmickUpdateContext& context) {
 	titleImage_->SetTransform(Matrix::MakeTranslationMatrix(titleImagePosition_));
 
 	tutorialMessage_->Update(deltaTime, context.device);
+	interactMessage_->Update(deltaTime, context.device, context.camera.GetYaw());
 }
 
 void StartPoint::OnSaveState(BinaryManager& file) const {
@@ -127,6 +129,12 @@ void StartPoint::DrawImGui() {
 		ImGui::PopID();
 	}
 
+	if (ImGui::CollapsingHeader("ボタンの案内")) {
+		ImGui::PushID("InteractMessage");
+		interactMessage_->DrawImGui();
+		ImGui::PopID();
+	}
+
 	if (ImGui::CollapsingHeader("壁", ImGuiTreeNodeFlags_DefaultOpen)) {
 		ImGui::PushID("Wall");
 		wall_->DrawImGui();
@@ -149,6 +157,7 @@ void StartPoint::SaveConfig() {
 	titleImageConfig_.Save(file);
 	file.Register(titleImagePosition_);
 	tutorialMessage_->SaveData(file);
+	interactMessage_->SaveData(file);
 	try {
 		file.Write(kFileName);
 	} catch (const std::exception&) {
@@ -182,6 +191,10 @@ bool StartPoint::LoadConfig() {
 	}
 	// 操作説明が増える前のファイルはここで終わる。そのときは既定値のまま使う
 	if (!file.IsEnd() && !tutorialMessage_->LoadData(file)) {
+		return false;
+	}
+	// ボタンの案内も同じ
+	if (!file.IsEnd() && !interactMessage_->LoadData(file)) {
 		return false;
 	}
 	return sceneryResult;

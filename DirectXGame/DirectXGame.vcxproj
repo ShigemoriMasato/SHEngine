@@ -217,6 +217,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Test\TestScene.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\TutorialMessage.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\Message\InteractMessage.cpp" />
     <ClInclude Include="GameEngine\Render\InstancedModelRenderer.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.h" />
     <ClInclude Include="AppSource\Common\DeltaTime\DeltaTimeManager.h" />
@@ -282,6 +283,7 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Test\TestScene.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\AreaMessage.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\TutorialMessage.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\Message\InteractMessage.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>

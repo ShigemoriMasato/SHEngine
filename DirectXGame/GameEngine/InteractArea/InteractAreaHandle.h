@@ -15,6 +15,8 @@ public:
 		system_->Register(name_, defaultShape);
 	}
 
+	/// @brief 中にいて、反応する対象になっているか
+	bool IsInside() const { return system_ && system_->IsInside(name_); }
 	/// @brief このフレームに、中でインタラクトを押したか
 	bool IsInteracted() const { return system_ && system_->IsInteracted(name_); }
 	InteractAreaSystem::State GetState() const {
