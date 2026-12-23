@@ -10,7 +10,7 @@ namespace {
 	AreaMessage::Config MakeDefaultConfig() {
 		AreaMessage::Config config;
 		config.position = { -14.0f, -3.0f, -45.0f };
-		config.image.pixelSize = 0.1f;
+		config.image.pixelSize = 0.05f;
 		return config;
 	}
 }
