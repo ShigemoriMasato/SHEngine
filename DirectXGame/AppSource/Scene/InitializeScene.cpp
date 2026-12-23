@@ -109,10 +109,13 @@ void InitializeScene::Initialize() {
 	keyManager->SetKey(Key::Ascend, DIK_SPACE, KeyState::Hold);
 	keyManager->SetButton(Key::Ascend, XBoxController::kRightTrigger, KeyState::Hold);
 
-	keyManager->SetKey(Key::Descend, DIK_LCONTROL, KeyState::Hold);
+	keyManager->SetKey(Key::Descend, DIK_LSHIFT, KeyState::Hold);
+	keyManager->SetKey(Key::Descend, DIK_RSHIFT, KeyState::Hold);
 	keyManager->SetButton(Key::Descend, XBoxController::kLeftTrigger, KeyState::Hold);
 
 	keyManager->SetKey(Key::Interact, DIK_E, KeyState::Trigger);
+	keyManager->SetKey(Key::Interact, DIK_F, KeyState::Trigger);
+	keyManager->SetMouse(Key::Interact, 0, KeyState::Trigger);
 	keyManager->SetButton(Key::Interact, XBoxController::kA, KeyState::Trigger);
 
 	keyManager->SetStickDeadZone(0.2f, 0.25f);
