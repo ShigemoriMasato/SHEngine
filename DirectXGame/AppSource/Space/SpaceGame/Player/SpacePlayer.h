@@ -1,4 +1,5 @@
 #pragma once
+#include <Common/Player/PlayerModel.h>
 #include <Utility/Vector.h>
 #include <cstdint>
 #include <string>
@@ -45,6 +46,8 @@ public:
 	void Warp(const Vector3& position);
 	const Vector3& GetVelocity() const { return velocity_; }
 	float GetRadius() const { return config_.radius; }
+	/// @brief PlayerModel に渡す今の状態
+	PlayerPose GetPose() const { return { position_, velocity_, config_.radius }; }
 
 private:
 

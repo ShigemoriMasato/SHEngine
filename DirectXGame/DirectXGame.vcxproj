@@ -165,6 +165,37 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.cpp" />
     <ClCompile Include="AppSource\Common\DeltaTime\DeltaTimeManager.cpp" />
     <ClCompile Include="AppSource\Space\SpaceScene.cpp" />
+    <ClCompile Include="AppSource\Common\Player\PlayerModel.cpp" />
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Player.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Walls.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Rubble.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Tutorial.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Game.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\RubbleParticles.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\GameCamera.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\Hud.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\GameSound.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="AppSource\MiniGame\RubbleDash\RubbleDashScene.cpp">
+      <ObjectFileName>$(IntDir)MiniGame\RubbleDash\</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="AppSource\Space\SpaceGame\SpaceGame.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Player\SpacePlayer.cpp" />
     <ClCompile Include="GameEngine\MoveLimit\MoveLimitSystem.cpp" />
@@ -222,6 +253,18 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Space\SpaceGame\Render\InfiniteGuideGrid.h" />
     <ClInclude Include="AppSource\Common\DeltaTime\DeltaTimeManager.h" />
     <ClInclude Include="AppSource\Space\SpaceScene.h" />
+    <ClInclude Include="AppSource\Common\Player\PlayerModel.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Tuning.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Player.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Walls.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Rubble.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Tutorial.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Game.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\RubbleParticles.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\GameCamera.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\Hud.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\GameSound.h" />
+    <ClInclude Include="AppSource\MiniGame\RubbleDash\RubbleDashScene.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\SpaceGame.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Common\SpaceInput.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Player\SpacePlayer.h" />

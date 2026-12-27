@@ -5,7 +5,7 @@
 #include <vector>
 
 #include <Common/KeyConfig/InputDevice.h>
-#include <Render/InstancedModelRenderer.h>
+#include <Common/Player/PlayerModel.h>
 #include <Space/SpaceGame/Render/InfiniteGuideGrid.h>
 #include <Space/SpaceGame/Common/SpaceInput.h>
 #include <Space/SpaceGame/Camera/SpaceCameraController.h>
@@ -76,7 +76,7 @@ private:
 	/// @brief カメラのヨーを基準に、入力の移動方向をワールドXZへ変換する
 	Vector2 ToWorldMove(const Vector2& move) const;
 
-	void UpdateRenderers();
+	void UpdateRenderers(float deltaTime);
 
 	/// @brief 移動制限のグループを登録する。グループを増やすときは MoveLimitGroups.h に名前を足してここで登録する
 	void RegisterMoveLimitGroups();
@@ -126,8 +126,7 @@ private:
 	SHEngine::Sound bgm_;
 
 	// ================- 描画 -================
-	std::unique_ptr<InstancedModelRenderer> playerRenderer_;
-	std::vector<ModelInstance> playerInstances_;
+	PlayerModel playerModel_;
 
 	// 何も無い空間だと移動が分からないため、プレイヤー周辺に目印の格子を無限に続いて見せる(デバッグ用, 保存しない)
 	InfiniteGuideGrid guideGrid_;

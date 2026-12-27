@@ -63,14 +63,11 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	player_.Initialize();
 	cameraController_.Initialize(screenSize, player_.GetPosition());
 
-	// モデルの設定(テスト用の球を白で描く)
+	// モデルの設定
 	SHEngine::ModelManager* modelManager = engine_->GetModelManager();
-	const ModelData* sphere = modelManager->GetModelData(SHEngine::TestModel::Sphere);
 	const ModelData* octa = modelManager->GetModelData(SHEngine::TestModel::Octahedron);
 
-	playerRenderer_ = std::make_unique<InstancedModelRenderer>(sphere, 1);
-	playerRenderer_->Initialize();
-	playerInstances_.resize(1);
+	playerModel_.Initialize(modelManager);
 	guideGrid_.Initialize(octa, gameContainer_);
 
 	// 移動制限
@@ -196,7 +193,7 @@ void SpaceGame::Update(float deltaTime) {
 		gimmick->SetCamera(cameraController_.GetCamera());
 	}
 
-	UpdateRenderers();
+	UpdateRenderers(deltaTime);
 }
 
 void SpaceGame::DrawParticle() {
@@ -214,7 +211,7 @@ void SpaceGame::Draw() {
 	guideGrid_.Draw(directContext_, camera);
 	moveLimit_.Draw(directContext_, camera);
 	areaTrigger_.Draw(directContext_, camera);
-	playerRenderer_->Draw(directContext_, camera);
+	playerModel_.Draw(directContext_, camera);
 	// 透けるもの(潜るときのクジラ)があるので、最後に描く
 	for (const auto& gimmick : gimmicks_) {
 		gimmick->Draw(directContext_, camera);
@@ -379,16 +376,8 @@ Vector2 SpaceGame::ToWorldMove(const Vector2& move) const {
 	};
 }
 
-void SpaceGame::UpdateRenderers() {
-	// プレイヤー: 描画半径 = config.radius になるようモデルの実寸からスケールする
-	{
-		const float scale = player_.GetRadius() / playerRenderer_->GetModelRadius();
-		ModelInstance& instance = playerInstances_.front();
-		instance.world = Matrix::MakeScaleTranslationMatrix(scale, player_.GetPosition());
-		instance.color = { 1.0f, 1.0f, 1.0f, 1.0f };
-		instance.param = { 0.0f, 0.0f, 0.0f, 0.0f };
-		playerRenderer_->SetInstances(playerInstances_);
-	}
+void SpaceGame::UpdateRenderers(float deltaTime) {
+	playerModel_.Update(deltaTime, player_.GetPose());
 
 	// 目印の格子はプレイヤーを中心に並べ直す
 	guideGrid_.Update(player_.GetPosition(), cameraController_.GetCamera()->GetPosition());
