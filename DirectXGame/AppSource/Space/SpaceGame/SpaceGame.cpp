@@ -7,6 +7,8 @@
 #include <Space/SpaceGame/Common/AreaTriggerNames.h>
 #include <Space/SpaceGame/Gimmick/StartPoint/StartPoint.h>
 #include <Space/SpaceGame/Gimmick/WhaleShow/WhaleShow.h>
+#include <Space/SpaceGame/Gimmick/RubbleDashGate/RubbleDashGate.h>
+#include <Scene/Transition/SceneTransition.h>
 #include <Space/SpaceGame/Save/SpaceSaveData.h>
 #include <Tool/Binary/BinaryManager.h>
 #include <algorithm>
@@ -22,6 +24,7 @@ SpaceGame::SpaceGame(const InitElement& element)
 	, imguiManager_(element.imguiManager)
 	, bezierEditor_(element.bezierEditor)
 	, pathProfileEditor_(element.pathProfileEditor)
+	, transition_(element.transition)
 	, cameraController_(engine_->GetInput())
 	, gameContainer_(element.bufferContainer->CreateChild("SpaceGame"))
 	, cubeParticle_(kCubeParticleCount, true, gameContainer_)
@@ -42,6 +45,7 @@ SpaceGame::SpaceGame(const InitElement& element)
 		pathProfileEditor_, gameContainer_,
 		&moveLimit_, &areaTrigger_));
 	gimmicks_.push_back(std::make_unique<WhaleShow>(gameContainer_->CreateChild("WhaleShow"), &areaTrigger_));
+	gimmicks_.push_back(std::make_unique<RubbleDashGate>(gameContainer_->CreateChild("RubbleDashGate"), &areaTrigger_, computeContext_));
 	cubeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	planeParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
 	fieldParticle_.SetBlendMode(SHEngine::PSO::BlendStateID::Normal);
@@ -81,7 +85,7 @@ void SpaceGame::Initialize(const Vector2& screenSize) {
 	fieldParticle_.SetCamera(cameraController_.GetCamera());
 
 	// ギミック(インタラクトエリアもここで登録される)
-	const GimmickInitContext gimmickContext = { engine_->GetTextureManager(), engine_->GetModelManager(), &interactArea_ };
+	const GimmickInitContext gimmickContext = { engine_->GetTextureManager(), engine_->GetModelManager(), &interactArea_, transition_ };
 	for (const auto& gimmick : gimmicks_) {
 		gimmick->SetCamera(cameraController_.GetCamera());
 		gimmick->Initialize(gimmickContext);
@@ -322,6 +326,10 @@ SpaceInput SpaceGame::MakeInput() const {
 
 	SpaceInput input;
 	input.device = keyManager_->GetActiveDevice();
+	// 画面遷移の間は、操作を受け付けない
+	if (transition_->IsInputLocked()) {
+		return input;
+	}
 
 	// ================- 水平移動 -================
 	// スティックはデッドゾーン適用後のアナログ量をそのまま使う(一律に長さ1へ正規化しない)

@@ -5,4 +5,5 @@
 namespace InteractAreaName {
 	inline constexpr const char* kWall = "Wall";	// スタート地点の壁の前
 	inline constexpr const char* kWhale = "Whale";	// 海のほとり。クジラが現れる
+	inline constexpr const char* kRubbleDash = "RubbleDash";	// ミニゲーム「突っ切る」の入口
 }

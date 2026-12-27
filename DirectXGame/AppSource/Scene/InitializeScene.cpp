@@ -2,7 +2,6 @@
 #include <imgui/imgui.h>
 #include <Test/TestScene.h>
 #include <Space/SpaceScene.h>
-#include <MiniGame/RubbleDash/RubbleDashScene.h>
 #include <Particle/EmitFunc/InnerModel.h>
 
 #ifdef USE_IMGUI
@@ -153,8 +152,7 @@ void InitializeScene::Initialize() {
 }
 
 std::unique_ptr<IScene> InitializeScene::Update() {
-	// 起動するシーン。本編に戻すときは、次の行を消す
-	return std::make_unique<RubbleDash::RubbleDashScene>();
+	// 起動するシーン。ミニゲームだけを試すときは、RubbleDash::RubbleDashScene を先に返す
 	return std::make_unique<SpaceScene>();
 	return std::make_unique<TestScene>();
 	return nullptr;

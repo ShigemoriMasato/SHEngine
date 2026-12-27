@@ -67,16 +67,18 @@ namespace RubbleDash {
 		}
 
 		// 遊び方は説明しない。出すのは操作だけ
-		AddRect(12.0f, 600.0f, 250.0f, 108.0f, kPanel);
-		AddText(L"動く : WASD / 左スティック", 22.0f, 608.0f, 17.0f, kWhite);
-		AddText(L"撃つ : Space / A", 22.0f, 632.0f, 17.0f, kWhite);
-		AddText(L"やり直し : R / Start", 22.0f, 656.0f, 17.0f, kWhite);
+		AddRect(12.0f, 576.0f, 250.0f, 132.0f, kPanel);
+		AddText(L"動く : WASD / 左スティック", 22.0f, 584.0f, 17.0f, kWhite);
+		AddText(L"撃つ : Space / A", 22.0f, 608.0f, 17.0f, kWhite);
+		AddText(L"やり直し : R / Start", 22.0f, 632.0f, 17.0f, kWhite);
+		AddText(L"戻る : Esc / Back", 22.0f, 656.0f, 17.0f, kWhite);
 		AddText(std::format(L"速さ : J / K   {:.1f}倍", speedScale), 22.0f, 680.0f, 17.0f, kWhite);
 
 		AddGauge(game);
 		AddLesson(game);
 		if (game.GetPhase() == Game::Phase::Clear && game.GetPhaseTime() > 2.5f) {
 			AddMessage(L"R / Start でもう一度", 580.0f, 28.0f, kWhite);
+			AddMessage(L"Esc / Back で戻る", 636.0f, 28.0f, kWhite);
 		}
 
 		if (!rects_.empty()) {

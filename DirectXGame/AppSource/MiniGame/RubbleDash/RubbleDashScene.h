@@ -24,6 +24,8 @@ namespace RubbleDash {
 	private:
 
 		void Restart();
+		/// @brief 本編へ戻る
+		void BackToSpace();
 		Input ReadInput(float deltaTime);
 		/// @brief Game を進める。途中でカクついても遊びの速さが変わらないよう、細かく分ける
 		/// @return 起きたことの合計
@@ -58,5 +60,6 @@ namespace RubbleDash {
 		bool wasShootPressed_ = false;
 		bool wasSkipPressed_ = false;
 		bool wasRestartPressed_ = false;
+		bool wasBackPressed_ = false;
 	};
 }

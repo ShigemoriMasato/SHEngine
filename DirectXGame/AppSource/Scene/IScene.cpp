@@ -17,6 +17,10 @@ void IScene::DefaultPostDraw() {
 	auto window = commonData_->window.get();
 
 	display->ToTexture(directContext_);
+	if (initialized_) {
+		commonData_->transition.Draw(&pec_, display);
+		display->ToTexture(directContext_);
+	}
 
 	display->DrawImGui();
 

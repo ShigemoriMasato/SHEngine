@@ -24,6 +24,9 @@ void SceneManager::Update() {
 
 	if (currentScene_) {
 		nextScene_ = currentScene_->Update();
+		if (auto scene = commonData_->transition.Update(engine_->GetDeltaTime())) {
+			nextScene_ = std::move(scene);
+		}
 	}
 }
 

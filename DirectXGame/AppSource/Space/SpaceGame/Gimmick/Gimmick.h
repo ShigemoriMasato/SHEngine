@@ -6,6 +6,7 @@
 
 class BinaryManager;
 class Camera;
+class SceneTransition;
 class SpaceCameraController;
 
 namespace SHEngine {
@@ -18,6 +19,7 @@ struct GimmickInitContext {
 	SHEngine::TextureManager* textureManager = nullptr;
 	SHEngine::ModelManager* modelManager = nullptr;
 	InteractAreaSystem* interactArea = nullptr;
+	SceneTransition* transition = nullptr;	// 別のシーンへ移るときに使う
 };
 
 /// @brief Gimmick の1フレーム分の更新に必要なもの

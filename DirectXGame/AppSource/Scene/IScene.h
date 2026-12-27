@@ -35,7 +35,7 @@ protected:
 
 	/// @brief 描画先をメインのDisplayにする
 	void DefaultPreDraw();
-	/// @brief Displayをテクスチャ化し、ImGui(ゲーム画面・各種ツール)を描画する
+	/// @brief Displayをテクスチャ化して画面遷移をかけ、ImGui(ゲーム画面・各種ツール)を描画する
 	void DefaultPostDraw();
 
 	/// @brief DefaultPostDraw の中で、Display(ゲーム画面)のImGui描画の直後に呼ばれる。

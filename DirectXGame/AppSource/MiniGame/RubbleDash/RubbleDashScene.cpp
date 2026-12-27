@@ -1,5 +1,7 @@
 #include "RubbleDashScene.h"
 #include <Common/KeyConfig/KeyManager.h>
+#include <Scene/Transition/FadeTransition.h>
+#include <Space/SpaceScene.h>
 
 namespace RubbleDash {
 
@@ -50,14 +52,23 @@ namespace RubbleDash {
 		hitStop_ = 0.0f;
 	}
 
+	void RubbleDashScene::BackToSpace() {
+		commonData_->transition.Start(std::make_unique<FadeTransition>(), [] { return std::make_unique<SpaceScene>(); });
+	}
+
 	std::unique_ptr<IScene> RubbleDashScene::Update() {
 		commonData_->keyManager->Update();
 		gpuProfiler_.Collect(computeContext_, directContext_);
 
 		const float realDeltaTime = std::min(engine_->GetDeltaTime(), kMaxDeltaTime);
 		const bool isRestartPressed = IsButtonTriggered(XBoxController::kStart, wasRestartPressed_);
-		if (IsKeyTriggered(DIK_R) || isRestartPressed) {
-			Restart();
+		const bool isBackPressed = IsButtonTriggered(XBoxController::kSelect, wasBackPressed_);
+		if (!commonData_->transition.IsInputLocked()) {
+			if (IsKeyTriggered(DIK_ESCAPE) || isBackPressed) {
+				BackToSpace();
+			} else if (IsKeyTriggered(DIK_R) || isRestartPressed) {
+				Restart();
+			}
 		}
 
 		const Input input = ReadInput(realDeltaTime);
@@ -75,9 +86,6 @@ namespace RubbleDash {
 		hud_.Update(realDeltaTime, game_, events, speedScale_);
 
 #ifdef SH_DEBUG
-		if (IsKeyTriggered(DIK_ESCAPE)) {
-			commonData_->shutDown_ = true;
-		}
 		if (IsKeyTriggered(DIK_F12)) {
 			commonData_->display->RequestScreenshot("RubbleDash/GameScreen");
 		}
@@ -108,6 +116,14 @@ namespace RubbleDash {
 		const float change = ((input_->GetKeyState(DIK_K) & 0x80) ? 1.0f : 0.0f) - ((input_->GetKeyState(DIK_J) & 0x80) ? 1.0f : 0.0f);
 		speedScale_ = std::clamp(speedScale_ + change * 0.5f * deltaTime, 0.3f, 4.0f);
 		input.speedScale = speedScale_;
+
+		// 画面遷移の間は、操作を受け付けない
+		if (commonData_->transition.IsInputLocked()) {
+			shotBuffer_ = 0.0f;
+			input.move = {};
+			input.shoot = false;
+			input.skipTutorial = false;
+		}
 		return input;
 	}
 

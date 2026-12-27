@@ -219,6 +219,10 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\Whale\Whale.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\Sea\Sea.cpp" />
     <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\WhaleShow.cpp" />
+    <ClCompile Include="AppSource\Scene\Transition\SceneTransition.cpp" />
+    <ClCompile Include="AppSource\Scene\Transition\FadeTransition.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\RubbleDashGate\RubbleDashGate.cpp" />
+    <ClCompile Include="AppSource\Space\SpaceGame\Gimmick\RubbleDashGate\RubbleDashMiniature.cpp" />
     <ClCompile Include="GameEngine\Animation\SkeletonAnimator.cpp" />
     <ClCompile Include="GameEngine\Animation\BoneCapsule.cpp" />
     <ClCompile Include="GameEngine\Render\SkinnedModelRenderer.cpp" />
@@ -293,6 +297,11 @@ copy /Y "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\Whale\Whale.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\Sea\Sea.h" />
     <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\WhaleShow\WhaleShow.h" />
+    <ClInclude Include="AppSource\Scene\Transition\ITransition.h" />
+    <ClInclude Include="AppSource\Scene\Transition\SceneTransition.h" />
+    <ClInclude Include="AppSource\Scene\Transition\FadeTransition.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\RubbleDashGate\RubbleDashGate.h" />
+    <ClInclude Include="AppSource\Space\SpaceGame\Gimmick\RubbleDashGate\RubbleDashMiniature.h" />
     <ClInclude Include="GameEngine\Animation\SkeletonAnimator.h" />
     <ClInclude Include="GameEngine\Animation\BoneCapsule.h" />
     <ClInclude Include="GameEngine\Render\SkinnedModelRenderer.h" />

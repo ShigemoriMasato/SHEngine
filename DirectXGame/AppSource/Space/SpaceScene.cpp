@@ -47,6 +47,7 @@ void SpaceScene::Initialize() {
 		init.bezierEditor = bezierEditor_.get();
 		init.pathProfileEditor = pathProfileEditor_.get();
 		init.bufferContainer = container_.get();
+		init.transition = &commonData_->transition;
 		spaceGame_ = std::make_unique<SpaceGame>(init);
 	}
 

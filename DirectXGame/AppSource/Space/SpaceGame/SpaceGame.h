@@ -22,6 +22,7 @@
 
 class KeyManager;
 class ImGuiWindowManager;
+class SceneTransition;
 
 /// @brief 宇宙空間ゲーム本体。白い球(プレイヤー)を三人称カメラで操作する。
 /// KeyManager・ImGuiWindowManagerは所有せず、外部から受け取る。
@@ -36,6 +37,7 @@ public:
 		BezierEditor* bezierEditor;
 		PathProfileEditor* pathProfileEditor;
 		SHEngine::BufferContainer* bufferContainer;
+		SceneTransition* transition;
 	};
 
 	/// @param keyManager 入力取得用(非所有, 更新は呼び出し側)
@@ -92,6 +94,7 @@ private:
 	ImGuiWindowManager* imguiManager_ = nullptr;
 	BezierEditor* bezierEditor_ = nullptr;
 	PathProfileEditor* pathProfileEditor_ = nullptr;
+	SceneTransition* transition_ = nullptr;
 
 	// ================- ゲーム -================
 	SpacePlayer player_;
